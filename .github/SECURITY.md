@@ -8,9 +8,9 @@ Actualmente, solo las versiones más recientes reciben parches de seguridad y so
 
 | Versión | Estado de Soporte |
 | ------- | ----------------- |
-| 3.2.x   | :white_check_mark: Soportada |
-| 3.1.x   | :white_check_mark: Solo parches críticos |
-| < 3.0   | :x: Fin de vida útil (No soportada) |
+| 3.4.x   | :white_check_mark: Soportada (Versión actual) |
+| 3.3.x   | :white_check_mark: Solo parches críticos |
+| < 3.3   | :x: Fin de vida útil (No soportada) |
 
 ## Cómo reportar una vulnerabilidad
 
@@ -18,19 +18,19 @@ Si eres un investigador de ciberseguridad, un desarrollador o un usuario que ha 
 
 En su lugar, te pedimos que reportes el problema de forma privada:
 
-1. Envía un correo electrónico directamente al desarrollador principal a: tremend67@gmail.com
+1. Envía un correo electrónico directamente al desarrollador principal a: `tremend67@gmail.com`
 2. En el asunto del correo, escribe: `[REPORTE DE SEGURIDAD TREMEND] - Breve descripción del fallo`.
 
 ### ¿Qué debe incluir tu reporte?
 Para ayudarnos a solucionar el problema lo más rápido posible, por favor incluye:
-* El tipo de vulnerabilidad (Ej: Inyección de comandos, desbordamiento de búfer, escalada de privilegios).
+* El tipo de vulnerabilidad (Ej: Inyección de comandos, manejo inseguro de rutas o privilegios).
 * Pasos detallados para reproducir el fallo.
-* Si es posible, capturas de pantalla o un pequeño fragmento de código demostrativo (PoC - Proof of Concept).
-* El impacto potencial (qué podría hacer un atacante si explota este fallo).
+* Si es posible, capturas de pantalla o un pequeño fragmento de código demostrativo (PoC).
+* El impacto potencial y la versión de TREMEND Toolkit (Ej: `v3.4`).
 
 ## Nuestro compromiso
 * Acusaremos recibo de tu reporte en un plazo máximo de **48 horas**.
-* Trabajaremos de la mano contigo para entender el problema y desarrollar un parche.
-* Te daremos el crédito correspondiente en nuestras notas de la versión cuando la vulnerabilidad haya sido solucionada (si así lo deseas).
+* Trabajaremos contigo para validar el problema y desarrollar un parche.
+* Te daremos el crédito correspondiente en las notas de la versión cuando la vulnerabilidad haya sido solucionada (si así lo deseas).
 
 ¡Gracias por ayudar a mantener el ecosistema de TREMEND Toolkit seguro y confiable para todos!

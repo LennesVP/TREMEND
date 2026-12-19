@@ -3,28 +3,26 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    
-    <!-- 1. META TÍTULOS Y DESCRIPCIONES (SEO) -->
-    <title>TREMEND Toolkit | Herramienta de Soporte Técnico</title>
-    <meta name="description" content="TREMEND Toolkit es la herramienta definitiva para soporte técnico. Optimiza, repara y audita sistemas Windows, Linux, Mac y Android con IA integrada.">
-    <meta name="keywords" content="soporte técnico, reparar windows, optimizar pc, auditoría redes, TREMEND">
-    
-    <!-- 2. FAVICON RÁPIDO (Icono de la pestaña) -->
-    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🛠️</text></svg>">
 
-    <!-- 3. DATOS ESTRUCTURADOS (Para que Google entienda que vendes/ofreces software) -->
+    <title>TREMEND Toolkit v3.4 | IT Operations, Diagnostics & Systems Suite</title>
+    <meta name="description" content="TREMEND Toolkit v3.4: suite portátil open-source en Python con 48 súper-módulos de diagnóstico, redes, Stacer Pro Kernel RAM, Entropy Privacy Shield y soporte técnico.">
+    <meta name="keywords" content="soporte técnico, reparar windows, optimizar ram kernel, auditoría redes, TREMEND Toolkit v3.4, open source">
+
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='%230F1724'/><text x='50%' y='66%' text-anchor='middle' font-family='Segoe UI,Arial' font-weight='900' font-size='56' fill='%2338BDF8'>T</text></svg>">
+
     <script type="application/ld+json">
     {
       "@context": "https://schema.org",
       "@type": "SoftwareApplication",
       "name": "TREMEND Toolkit",
-      "operatingSystem": "Windows, Linux, macOS, Android",
+      "softwareVersion": "3.4",
+      "operatingSystem": "Windows, Linux, macOS, Android, iOS",
       "applicationCategory": "UtilitiesApplication",
-      "description": "El Kit Definitivo para Soporte Técnico. Optimiza, repara y audita sistemas con una herramienta ultraligera.",
+      "description": "Suite portátil open-source con 48 módulos unificados de soporte técnico, diagnóstico nativo, redes, optimización Kernel RAM y auditoría de privacidad.",
       "offers": {
         "@type": "Offer",
         "price": "0",
-        "priceCurrency": "COP"
+        "priceCurrency": "USD"
       },
       "author": {
         "@type": "Person",
@@ -33,251 +31,261 @@
     }
     </script>
 
-    <!-- 4. ANALÍTICA INSTALADA (Marcador de posición para Google Analytics) -->
-    <!-- Reemplaza 'G-XXXXXXXXXX' con tu ID real de Google Analytics cuando lo tengas -->
-    <script async src="https://www.googletagmanager.com/gtag/js?id=G-XXXXXXXXXX"></script>
-    <script>
-      window.dataLayer = window.dataLayer || [];
-      function gtag(){dataLayer.push(arguments);}
-      gtag('js', new Date());
-      gtag('config', 'G-XXXXXXXXXX');
-    </script>
-
     <script src="https://cdn.tailwindcss.com"></script>
     <style>
-        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;700;900&display=swap');
-        body { font-family: 'Inter', sans-serif; background-color: #090D1A; color: #ffffff; }
-        .neon-text { text-shadow: 0 0 10px #38BDF8, 0 0 20px #38BDF8; color: #38BDF8; }
-        .card-glass { background: rgba(30, 41, 59, 0.5); backdrop-filter: blur(10px); border: 1px solid rgba(255, 255, 255, 0.1); transition: all 0.3s ease; }
-        .card-glass:hover { transform: translateY(-5px); }
-        .border-enciclopedia { border-top: 4px solid #38BDF8; }
-        .border-manual { border-top: 4px solid #10B981; }
-        .border-tienda { border-top: 4px solid #F59E0B; }
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap');
+        body { font-family: 'Inter', 'Segoe UI', sans-serif; background-color: #0B111B; color: #F1F5F9; }
+        .font-mono-tech { font-family: 'JetBrains Mono', Consolas, monospace; }
+        .surface-card {
+            background: #111A29;
+            border: 1px solid #1E2D42;
+            transition: border-color 0.2s ease, transform 0.2s ease, background-color 0.2s ease;
+        }
+        .surface-card:hover {
+            border-color: #2E476B;
+            background: #141F30;
+            transform: translateY(-2px);
+        }
     </style>
 </head>
-<body class="min-h-screen flex flex-col selection:bg-emerald-500 selection:text-white">
+<body class="min-h-screen flex flex-col selection:bg-blue-600 selection:text-white">
 
-    <nav class="p-4 border-b border-gray-800 bg-[#090D1A]/90 sticky top-0 z-50 backdrop-blur-md">
-        <div class="container mx-auto flex justify-between items-center relative">
-            <div class="text-2xl font-black tracking-widest text-[#00FFCC]">TREMEND</div>
-            
-            <button id="menu-btn" class="md:hidden text-emerald-400 focus:outline-none p-2" aria-label="Abrir menú">
-                <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path></svg>
+    <nav class="border-b border-[#1E2D42] bg-[#0B111B]/90 sticky top-0 z-50 backdrop-blur-md">
+        <div class="container mx-auto px-6 py-4 flex justify-between items-center relative">
+            <a href="#inicio" class="flex items-center gap-3">
+                <span class="text-xl font-extrabold tracking-tight text-slate-100">TREMEND</span>
+                <span class="font-mono-tech text-xs font-bold px-2 py-0.5 rounded bg-[#172554] text-[#60A5FA] border border-blue-500/30">v3.4</span>
+            </a>
+
+            <button id="menu-btn" class="md:hidden text-slate-300 hover:text-white focus:outline-none p-2" aria-label="Abrir menú">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path></svg>
             </button>
 
-            <div id="menu-links" class="hidden absolute top-full left-0 w-full bg-[#090D1A]/95 border-b border-gray-800 md:static md:w-auto md:bg-transparent md:border-none md:flex flex-col md:flex-row space-y-4 md:space-y-0 md:space-x-6 text-sm font-bold text-gray-300 p-6 md:p-0 shadow-xl md:shadow-none">
-                <a href="#inicio" class="hover:text-[#00FFCC] transition block">Inicio</a>
-                <a href="#novedades" class="hover:text-[#38BDF8] transition block">V3.3</a>
-                <a href="#enciclopedia" class="hover:text-[#38BDF8] transition block">Apps</a>
-                <a href="#manuales" class="hover:text-[#10B981] transition block">Manuales</a>
-                <a href="#tienda" class="hover:text-[#F59E0B] transition block">Licencias</a>
-                <a href="#apoyo" class="hover:text-[#EF4444] transition block">Apoyar</a>
+            <div id="menu-links" class="hidden absolute top-full left-0 w-full bg-[#0F1724] border-b border-[#1E2D42] md:static md:w-auto md:bg-transparent md:border-none md:flex flex-col md:flex-row space-y-4 md:space-y-0 md:space-x-7 text-sm font-semibold text-slate-300 p-6 md:p-0">
+                <a href="#inicio" class="hover:text-sky-400 transition block">Inicio</a>
+                <a href="#novedades" class="hover:text-sky-400 transition block">Novedades v3.4</a>
+                <a href="#enciclopedia" class="hover:text-sky-400 transition block">Apps</a>
+                <a href="#manuales" class="hover:text-sky-400 transition block">Manuales</a>
+                <a href="#tienda" class="hover:text-sky-400 transition block">Licencias</a>
+                <a href="#apoyo" class="hover:text-sky-400 transition block">Apoyar</a>
             </div>
-            
-            <div class="hidden md:block w-[100px]"></div> <!-- Espaciador para centrar menú -->
         </div>
     </nav>
 
-    <main id="inicio" class="container mx-auto px-6 py-20 flex flex-col items-center text-center">
-        <div class="inline-block mb-4 px-4 py-1 rounded-full border border-emerald-500/50 bg-emerald-500/10 text-emerald-400 text-xs font-bold uppercase tracking-wide shadow-[0_0_10px_rgba(16,185,129,0.2)]">
-            🚀 NUEVA VERSIÓN 3.3 STABLE DISPONIBLE
+    <main id="inicio" class="container mx-auto px-6 pt-20 pb-14 flex flex-col items-center text-center">
+        <div class="inline-flex items-center gap-2 mb-6 px-3.5 py-1.5 rounded-full border border-blue-500/30 bg-[#111A29] text-sky-400 text-xs font-semibold tracking-wide font-mono-tech">
+            <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+            TREMEND TOOLKIT v3.4 — PRECISION SLATE &amp; COBALT
         </div>
-        <h1 class="text-5xl md:text-7xl font-black mb-6 leading-tight">El Kit Definitivo para <br><span class="neon-text">Soporte Técnico</span></h1>
-        <p class="text-lg text-gray-400 max-w-2xl mb-10">Optimiza, repara y audita sistemas con una herramienta ultraligera. Ahora con Motor HUD Nativo C++, IA Local Offline y Protocolo Modo Dios.</p>
-        
-        <div class="flex flex-col sm:flex-row items-center gap-4 mt-4 w-full sm:w-auto">
-            
-            <!-- 5. UNA SOLA LLAMADA A LA ACCIÓN PRINCIPAL -->
-            <div class="relative inline-flex shadow-[0_0_20px_rgba(16,185,129,0.4)] rounded-full w-full sm:w-auto group">
-                <a href="https://github.com/LennesVP/TREMEND/releases/latest/download/TREMEND.exe" class="w-full sm:w-auto bg-emerald-500 hover:bg-emerald-400 text-gray-900 font-bold py-4 px-8 rounded-full transition flex items-center justify-center text-lg shadow-xl">
-                    <svg class="w-6 h-6 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
-                    Descargar TREMEND (Gratis)
-                </a>
-            </div>
 
-            <a href="https://github.com/LennesVP/TREMEND" target="_blank" class="w-full sm:w-auto card-glass hover:bg-gray-800 text-white font-bold py-4 px-6 sm:px-8 rounded-full transition flex items-center justify-center text-lg border border-blue-500/30 hover:border-blue-400">
-                Ver Repositorio y Código
+        <h1 class="text-4xl md:text-6xl font-extrabold mb-6 leading-tight tracking-tight text-slate-50 max-w-4xl">
+            Suite Open-Source de <span class="text-sky-400">Soporte Técnico</span> y Diagnóstico Nativo
+        </h1>
+
+        <p class="text-base md:text-lg text-slate-400 max-w-2xl mb-10 leading-relaxed">
+            De 100 herramientas sueltas a <strong class="text-slate-200">48 súper-módulos unificados</strong> en una interfaz profesional: reparación de red, motor Kernel RAM estilo RAMMap, bloqueo persistente anti-reinicio, Entropy Privacy Shield y telemetría en vivo sin librerías innecesarias.
+        </p>
+
+        <div class="flex flex-col sm:flex-row items-center gap-4 w-full sm:w-auto">
+            <a href="https://github.com/LennesVP/TREMEND/releases/latest/download/TREMEND.exe" class="w-full sm:w-auto bg-blue-600 hover:bg-blue-500 text-white font-semibold py-3.5 px-7 rounded-lg transition flex items-center justify-center text-base shadow-lg shadow-blue-950/50">
+                <svg class="w-5 h-5 mr-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+                Descargar TREMEND v3.4 (Gratis)
             </a>
+            <a href="https://github.com/LennesVP/TREMEND" target="_blank" class="w-full sm:w-auto surface-card text-slate-200 font-semibold py-3.5 px-7 rounded-lg transition flex items-center justify-center text-base">
+                Ver Código en GitHub
+            </a>
+        </div>
+
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mt-14 w-full max-w-3xl">
+            <div class="surface-card rounded-lg p-4">
+                <div class="font-mono-tech text-2xl font-bold text-sky-400">48</div>
+                <div class="text-xs text-slate-400 mt-1">Súper-Módulos Windows</div>
+            </div>
+            <div class="surface-card rounded-lg p-4">
+                <div class="font-mono-tech text-2xl font-bold text-emerald-400">5 OS</div>
+                <div class="text-xs text-slate-400 mt-1">Win · Linux · Mac · Android · iOS</div>
+            </div>
+            <div class="surface-card rounded-lg p-4">
+                <div class="font-mono-tech text-2xl font-bold text-blue-400">Kernel</div>
+                <div class="text-xs text-slate-400 mt-1">RAMMap + Anti-Reinicio</div>
+            </div>
+            <div class="surface-card rounded-lg p-4">
+                <div class="font-mono-tech text-2xl font-bold text-slate-100">100%</div>
+                <div class="text-xs text-slate-400 mt-1">Open Source (GPL-3.0)</div>
+            </div>
         </div>
     </main>
 
-    <section id="novedades" class="container mx-auto px-6 py-12">
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-6 text-left">
-            <div class="card-glass p-6 rounded-xl border-t-2 border-[#10B981]">
-                <span class="text-4xl mb-4 block">🎛️</span>
-                <h3 class="text-xl font-bold text-white mb-2">Motor HUD Nativo</h3>
-                <p class="text-gray-400 text-sm">Monitoreo de CPU, RAM y Red conectado directamente al núcleo de Windows mediante C++ para latencia cero y máxima estabilidad.</p>
+    <section id="novedades" class="container mx-auto px-6 py-14">
+        <div class="mb-10">
+            <span class="font-mono-tech text-xs uppercase tracking-wider text-sky-400">Arquitectura v3.4</span>
+            <h2 class="text-3xl font-bold text-slate-100 mt-1">Qué trae de nuevo el Reboot v3.4</h2>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 text-left">
+            <div class="surface-card p-6 rounded-xl border-l-4 border-l-blue-500">
+                <h3 class="text-lg font-bold text-slate-100 mb-2">Interfaz Precision Slate &amp; Cobalt</h3>
+                <p class="text-slate-400 text-sm leading-relaxed">Rediseño profesional con paleta azul-pizarra, tipografía Segoe UI / Consolas, estado activo en navegación, tarjetas con hover real y HUD modular en vivo.</p>
             </div>
-            <div class="card-glass p-6 rounded-xl border-t-2 border-[#38BDF8]">
-                <span class="text-4xl mb-4 block">🤖</span>
-                <h3 class="text-xl font-bold text-white mb-2">IA Local & Modo Dios</h3>
-                <p class="text-gray-400 text-sm">Visión artificial para escaneo de códigos, validación matemática de IMEIs en vivo y borrado de fondos con redes neuronales offline.</p>
+            <div class="surface-card p-6 rounded-xl border-l-4 border-l-emerald-500">
+                <h3 class="text-lg font-bold text-slate-100 mb-2">Stacer Pro + Motor Kernel RAM</h3>
+                <p class="text-slate-400 text-sm leading-relaxed">Purga real de RAM a nivel de Kernel (Working Sets, Modified, Standby List, System File Cache y deduplicación) más bloqueo persistente anti-reinicio de servicios y tareas.</p>
             </div>
-            <div class="card-glass p-6 rounded-xl border-t-2 border-[#F59E0B]">
-                <span class="text-4xl mb-4 block">🛡️</span>
-                <h3 class="text-xl font-bold text-white mb-2">Seguridad y Anti-Phishing</h3>
-                <p class="text-gray-400 text-sm">Escudo UWP anti-crasheos, laboratorios forenses integrados, visualizador web encriptado y auditoría de red avanzada multiplataforma.</p>
+            <div class="surface-card p-6 rounded-xl border-l-4 border-l-sky-400">
+                <h3 class="text-lg font-bold text-slate-100 mb-2">Entropy Privacy Shield &amp; Onion Drop</h3>
+                <p class="text-slate-400 text-sm leading-relaxed">11 perfiles DNS/DoH, Cloudflare WARP, Tor/I2P aislado, Auditoría Wi-Fi/VPN (0–100 pts + Anti-MITM ARP), consulta de caché DNS y compartición efímera .onion v3.</p>
+            </div>
+            <div class="surface-card p-6 rounded-xl border-l-4 border-l-indigo-400">
+                <h3 class="text-lg font-bold text-slate-100 mb-2">Modo Streamer con Censura Retroactiva</h3>
+                <p class="text-slate-400 text-sm leading-relaxed">Graba demostraciones seleccionando con el cursor qué zonas difuminar (IPs, MACs, claves) con barras fantasma excluidas de captura y seguimiento retroactivo en MP4.</p>
+            </div>
+            <div class="surface-card p-6 rounded-xl border-l-4 border-l-amber-500">
+                <h3 class="text-lg font-bold text-slate-100 mb-2">Centro de Arranque y Rescate Seguro</h3>
+                <p class="text-slate-400 text-sm leading-relaxed">Chequeo previo de BitLocker antes de reiniciar, Modo Seguro de una sola vez sin bucles, salto directo a BIOS UEFI, WinRE y exportación de script .BAT de rescate.</p>
+            </div>
+            <div class="surface-card p-6 rounded-xl border-l-4 border-l-rose-500">
+                <h3 class="text-lg font-bold text-slate-100 mb-2">Cyber Kill Chain, DirBuster y Voz v4.1</h3>
+                <p class="text-slate-400 text-sm leading-relaxed">Laboratorio defensivo con mapa de 7 fases de la Cyber Kill Chain, auditoría real de defensas del equipo, Cotizador ROI por valor y Guía de Voz clicable sincronizada.</p>
             </div>
         </div>
     </section>
 
-    <section id="enciclopedia" class="container mx-auto px-6 py-16">
-        <div class="flex items-center mb-8">
-            <span class="text-3xl mr-3">📚</span>
-            <h2 class="text-3xl font-bold text-[#38BDF8]">Enciclopedia de Apps</h2>
+    <section id="enciclopedia" class="container mx-auto px-6 py-16 border-t border-[#1E2D42]">
+        <div class="mb-8">
+            <span class="font-mono-tech text-xs uppercase tracking-wider text-sky-400">Catálogo Cloud</span>
+            <h2 class="text-3xl font-bold text-slate-100 mt-1">Enciclopedia de Apps</h2>
         </div>
         <div id="grid-enciclopedia" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            <p class="text-gray-500">Cargando base de datos desde GitHub...</p>
+            <p class="text-slate-500">Cargando base de datos desde GitHub...</p>
         </div>
     </section>
 
-    <section id="manuales" class="container mx-auto px-6 py-16 bg-[#050810]">
-        <div class="flex items-center mb-8">
-            <span class="text-3xl mr-3">📖</span>
-            <h2 class="text-3xl font-bold text-[#10B981]">Manuales y Trucos</h2>
+    <section id="manuales" class="container mx-auto px-6 py-16 bg-[#0F1724]/60 border-t border-[#1E2D42]">
+        <div class="mb-8">
+            <span class="font-mono-tech text-xs uppercase tracking-wider text-emerald-400">Documentación Técnica</span>
+            <h2 class="text-3xl font-bold text-slate-100 mt-1">Manuales y Trucos</h2>
         </div>
         <div id="grid-manuales" class="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <p class="text-gray-500">Cargando base de datos desde GitHub...</p>
+            <p class="text-slate-500">Cargando base de datos desde GitHub...</p>
         </div>
     </section>
 
-    <section id="tienda" class="container mx-auto px-6 py-16">
-        <div class="flex items-center mb-8">
-            <span class="text-3xl mr-3">🛒</span>
-            <h2 class="text-3xl font-bold text-[#F59E0B]">Venta de Licencias Oficiales</h2>
+    <section id="tienda" class="container mx-auto px-6 py-16 border-t border-[#1E2D42]">
+        <div class="mb-8">
+            <span class="font-mono-tech text-xs uppercase tracking-wider text-amber-400">Servicios y Licenciamiento</span>
+            <h2 class="text-3xl font-bold text-slate-100 mt-1">Licencias Oficiales</h2>
         </div>
         <div id="grid-tienda" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            <p class="text-gray-500">Cargando base de datos desde GitHub...</p>
+            <p class="text-slate-500">Cargando base de datos desde GitHub...</p>
         </div>
     </section>
 
-    <section id="apoyo" class="container mx-auto px-6 py-16 bg-[#050810]">
-        <div class="flex items-center mb-6">
-            <span class="text-3xl mr-3">💖</span>
-            <h2 class="text-3xl font-bold text-[#EF4444]">Apoya el Desarrollo</h2>
+    <section id="apoyo" class="container mx-auto px-6 py-16 bg-[#0F1724]/60 border-t border-[#1E2D42]">
+        <div class="mb-6">
+            <span class="font-mono-tech text-xs uppercase tracking-wider text-blue-400">Open Source Sostenible</span>
+            <h2 class="text-3xl font-bold text-slate-100 mt-1">Apoya el Desarrollo</h2>
         </div>
-        <p class="text-gray-400 mb-10 max-w-3xl text-lg">TREMEND Toolkit es y será de código abierto. Si esta herramienta te ha ahorrado horas de trabajo o te ha ayudado a generar ingresos, considera invitarme un café o convertirte en patrocinador para mantener los servidores vivos y el desarrollo activo.</p>
-        
+        <p class="text-slate-400 mb-10 max-w-3xl text-base leading-relaxed">
+            TREMEND Toolkit es gratuito y de código abierto. Si esta suite te ha ahorrado horas de trabajo técnico, puedes apoyar el proyecto con una estrella en GitHub o invitando un café.
+        </p>
+
         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            <div class="card-glass p-6 rounded-xl border-t-4 border-[#FFDD00] flex flex-col h-full hover:shadow-[0_0_20px_rgba(255,221,0,0.2)] transition">
-                <h3 class="text-xl font-bold text-white mb-2">☕ Buy Me a Coffee</h3>
-                <p class="text-sm text-gray-400 mb-4 flex-grow">La forma más rápida y amigable de invitarme un café si una herramienta te salvó de un apuro técnico.</p>
-                <a href="https://ko-fi.com/ldvp55" target="_blank" class="w-full text-center bg-[#FFDD00] hover:bg-[#E6C700] text-gray-900 font-bold py-3 rounded-lg transition">Invitar un Café</a>
+            <div class="surface-card p-6 rounded-xl flex flex-col h-full">
+                <h3 class="text-lg font-bold text-slate-100 mb-2">Ko-fi</h3>
+                <p class="text-sm text-slate-400 mb-5 flex-grow">La forma más rápida de apoyar el mantenimiento del proyecto y nuevas versiones.</p>
+                <a href="https://ko-fi.com/ldvp55" target="_blank" class="w-full text-center bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold py-2.5 rounded-lg transition">Apoyar en Ko-fi</a>
             </div>
-            <div class="card-glass p-6 rounded-xl border-t-4 border-[#E10098] flex flex-col h-full hover:shadow-[0_0_20px_rgba(225,0,152,0.2)] transition">
-                <h3 class="text-xl font-bold text-white mb-2">📱 Transferencia/Bre-B</h3>
-                <p class="text-sm text-gray-400 mb-4 flex-grow">Para la gente de Colombia. Transferencias directas, al toque y sin comisiones.</p>
-                <a href="@LVP671" target="_blank" class="w-full text-center bg-[#E10098] hover:bg-[#C00082] text-white font-bold py-3 rounded-lg transition">Transferir Breve</a>
+            <div class="surface-card p-6 rounded-xl flex flex-col h-full">
+                <h3 class="text-lg font-bold text-slate-100 mb-2">Bre-B / Nequi (Colombia)</h3>
+                <p class="text-sm text-slate-400 mb-5 flex-grow">Transferencias directas en Colombia sin comisiones usando la llave <span class="font-mono-tech text-sky-400">@LVP671</span>.</p>
+                <button id="btn-copy-breb" type="button" class="w-full text-center bg-blue-600 hover:bg-blue-500 text-white font-semibold py-2.5 rounded-lg transition">Copiar llave @LVP671</button>
             </div>
-            <div class="card-glass p-6 rounded-xl border-t-4 border-[#00B1EA] flex flex-col h-full hover:shadow-[0_0_20px_rgba(0,177,234,0.2)] transition">
-                <h3 class="text-xl font-bold text-white mb-2">🤝 Mercado Pago</h3>
-                <p class="text-sm text-gray-400 mb-4 flex-grow">Aportes 100% seguros con tarjeta o saldo en tu cuenta para toda Latinoamérica.</p>
-                <a href="https://link.mercadopago.com.co/tremend" target="_blank" class="w-full text-center bg-[#00B1EA] hover:bg-[#0098C9] text-white font-bold py-3 rounded-lg transition">Aportar con Mercado Pago</a>
+            <div class="surface-card p-6 rounded-xl flex flex-col h-full">
+                <h3 class="text-lg font-bold text-slate-100 mb-2">Mercado Pago</h3>
+                <p class="text-sm text-slate-400 mb-5 flex-grow">Aportes seguros con tarjeta o saldo para toda Latinoamérica.</p>
+                <a href="https://link.mercadopago.com.co/tremend" target="_blank" class="w-full text-center bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold py-2.5 rounded-lg transition">Aportar con Mercado Pago</a>
             </div>
-            <div class="card-glass p-6 rounded-xl border-t-4 border-[#FAFBFC] flex flex-col h-full hover:shadow-[0_0_20px_rgba(250,251,252,0.2)] transition">
-                <h3 class="text-xl font-bold text-white mb-2">🐙 GitHub Sponsors</h3>
-                <p class="text-sm text-gray-400 mb-4 flex-grow">Apoyo directo desde la plataforma de desarrolladores para financiar las horas de código abierto.</p>
-                <a href="https://github.com/sponsors/LennesVP" target="_blank" class="w-full text-center bg-[#FAFBFC] hover:bg-[#E1E4E8] text-gray-900 font-bold py-3 rounded-lg transition">Patrocinar en GitHub</a>
+            <div class="surface-card p-6 rounded-xl flex flex-col h-full">
+                <h3 class="text-lg font-bold text-slate-100 mb-2">GitHub Sponsors</h3>
+                <p class="text-sm text-slate-400 mb-5 flex-grow">Patrocinio directo desde GitHub para respaldar el desarrollo open-source.</p>
+                <a href="https://github.com/sponsors/LennesVP" target="_blank" class="w-full text-center bg-slate-100 hover:bg-white text-slate-950 font-bold py-2.5 rounded-lg transition">Patrocinar en GitHub</a>
             </div>
-            <div class="card-glass p-6 rounded-xl border-t-4 border-[#FF9900] flex flex-col h-full hover:shadow-[0_0_20px_rgba(255,153,0,0.2)] transition">
-                <h3 class="text-xl font-bold text-white mb-2">📦 Amazon Wishlist</h3>
-                <p class="text-sm text-gray-400 mb-4 flex-grow">¿Prefieres apoyar regalando hardware o libros? Échale un vistazo a mi lista de deseos para mejorar mi entorno de pruebas.</p>
-                <a href="https://www.amazon.com/hz/wishlist/ls/3129WX8TBY0J6?ref_=wl_share" target="_blank" class="w-full text-center bg-[#FF9900] hover:bg-[#E68A00] text-gray-900 font-bold py-3 rounded-lg transition">Ver Lista de Amazon</a>
+            <div class="surface-card p-6 rounded-xl flex flex-col h-full">
+                <h3 class="text-lg font-bold text-slate-100 mb-2">PayPal Internacional</h3>
+                <p class="text-sm text-slate-400 mb-5 flex-grow">Aportes directos internacionales desde cualquier país.</p>
+                <a href="https://paypal.me/LDVP472" target="_blank" class="w-full text-center bg-[#0070BA] hover:bg-[#005EA6] text-white font-semibold py-2.5 rounded-lg transition">Donar vía PayPal</a>
+            </div>
+            <div class="surface-card p-6 rounded-xl flex flex-col h-full">
+                <h3 class="text-lg font-bold text-slate-100 mb-2">Amazon Hardware Wishlist</h3>
+                <p class="text-sm text-slate-400 mb-5 flex-grow">Componentes y equipo de laboratorio para seguir probando hardware real.</p>
+                <a href="https://www.amazon.com/hz/wishlist/ls/3129WX8TBY0J6?ref_=wl_share" target="_blank" class="w-full text-center bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-100 font-semibold py-2.5 rounded-lg transition">Ver Lista de Amazon</a>
             </div>
         </div>
     </section>
 
-    <!-- 6. BOTÓN FLOTANTE DE WHATSAPP VISIBLE EN TODA LA WEB -->
-    <a href="https://wa.me/573028384292" target="_blank" class="fixed bottom-6 right-6 bg-[#25D366] hover:bg-[#1DA851] text-white p-4 rounded-full shadow-[0_4px_15px_rgba(37,211,102,0.4)] transition-transform hover:scale-110 z-50 flex items-center justify-center group" aria-label="Contactar por WhatsApp">
-        <svg class="w-8 h-8" fill="currentColor" viewBox="0 0 24 24"><path d="M.057 24l1.687-6.163c-1.041-1.804-1.588-3.849-1.587-5.946.003-6.556 5.338-11.891 11.893-11.891 3.181.001 6.167 1.24 8.413 3.488 2.245 2.248 3.481 5.236 3.48 8.414-.003 6.557-5.338 11.892-11.893 11.892-1.99-.001-3.951-.5-5.688-1.448l-6.305 1.654zm6.597-3.807c1.676.995 3.276 1.591 5.392 1.592 5.448 0 9.886-4.434 9.889-9.885.002-5.462-4.415-9.89-9.881-9.892-5.452 0-9.887 4.434-9.889 9.884-.001 2.225.651 3.891 1.746 5.634l-.999 3.648 3.742-.981zm11.387-5.464c-.074-.124-.272-.198-.57-.347-.297-.149-1.758-.868-2.031-.967-.272-.099-.47-.149-.669.149-.198.297-.768.967-.941 1.165-.173.198-.347.223-.644.074-.297-.149-1.255-.462-2.39-1.475-.88-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.297-.347.446-.521.151-.172.2-.296.3-.495.099-.198.05-.372-.025-.521-.075-.148-.669-1.611-.916-2.206-.242-.579-.487-.501-.669-.51l-.57-.01c-.198 0-.52.074-.792.347-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.876 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.263.489 1.694.626.712.226 1.36.194 1.872.118.571-.085 1.758-.719 2.006-1.413.248-.695.248-1.291.173-1.414z"/></svg>
-        <span class="absolute right-14 bg-gray-900 text-white text-xs px-3 py-1 rounded shadow-lg opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap pointer-events-none border border-gray-700">Chatea con nosotros</span>
+    <a href="https://wa.me/573028384292" target="_blank" class="fixed bottom-6 right-6 bg-emerald-600 hover:bg-emerald-500 text-white p-3.5 rounded-full shadow-xl transition-transform hover:scale-105 z-50 flex items-center justify-center group" aria-label="Contactar por WhatsApp">
+        <svg class="w-7 h-7" fill="currentColor" viewBox="0 0 24 24"><path d="M.057 24l1.687-6.163c-1.041-1.804-1.588-3.849-1.587-5.946.003-6.556 5.338-11.891 11.893-11.891 3.181.001 6.167 1.24 8.413 3.488 2.245 2.248 3.481 5.236 3.48 8.414-.003 6.557-5.338 11.892-11.893 11.892-1.99-.001-3.951-.5-5.688-1.448l-6.305 1.654zm6.597-3.807c1.676.995 3.276 1.591 5.392 1.592 5.448 0 9.886-4.434 9.889-9.885.002-5.462-4.415-9.89-9.881-9.892-5.452 0-9.887 4.434-9.889 9.884-.001 2.225.651 3.891 1.746 5.634l-.999 3.648 3.742-.981zm11.387-5.464c-.074-.124-.272-.198-.57-.347-.297-.149-1.758-.868-2.031-.967-.272-.099-.47-.149-.669.149-.198.297-.768.967-.941 1.165-.173.198-.347.223-.644.074-.297-.149-1.255-.462-2.39-1.475-.88-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.297-.347.446-.521.151-.172.2-.296.3-.495.099-.198.05-.372-.025-.521-.075-.148-.669-1.611-.916-2.206-.242-.579-.487-.501-.669-.51l-.57-.01c-.198 0-.52.074-.792.347-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.876 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.263.489 1.694.626.712.226 1.36.194 1.872.118.571-.085 1.758-.719 2.006-1.413.248-.695.248-1.291.173-1.414z"/></svg>
+        <span class="absolute right-14 bg-[#0F1724] text-slate-100 text-xs px-3 py-1.5 rounded-md shadow-lg opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap pointer-events-none border border-[#1E2D42]">Soporte por WhatsApp</span>
     </a>
 
-    <!-- 7. AVISO DE COOKIES INTEGRADO -->
-    <div id="cookie-banner" class="fixed bottom-0 left-0 w-full bg-gray-900 border-t border-gray-800 p-4 z-50 flex flex-col sm:flex-row justify-between items-center transition-transform transform translate-y-full duration-500 hidden">
-        <p class="text-sm text-gray-400 mb-4 sm:mb-0 text-center sm:text-left">Usamos cookies para mejorar tu experiencia de navegación y analizar nuestro tráfico. <a href="#" class="text-emerald-400 hover:text-emerald-300 underline">Leer Política de Cookies</a>.</p>
-        <div class="flex gap-4">
-            <button id="accept-cookies" class="bg-emerald-500 hover:bg-emerald-400 text-gray-900 font-bold py-2 px-6 rounded transition shadow-md">Aceptar</button>
-            <button id="reject-cookies" class="bg-gray-700 hover:bg-gray-600 text-white font-bold py-2 px-6 rounded transition">Rechazar</button>
-        </div>
-    </div>
+    <footer class="border-t border-[#1E2D42] py-10 px-6 text-center text-slate-500 mt-auto bg-[#080D15]">
+        <h2 class="text-lg font-bold text-slate-200 mb-1">TREMEND Toolkit v3.4</h2>
+        <p class="text-sm mb-4">Soporte Técnico Especializado · Candelaria, Valle del Cauca, Colombia</p>
 
-    <!-- 8. ENLACES LEGALES EN EL FOOTER -->
-    <footer class="border-t border-gray-800 p-10 text-center text-gray-500 mt-auto bg-[#050810]">
-        <h2 class="text-xl font-bold text-gray-300 mb-2">TREMEND Toolkit</h2>
-        <p class="mb-4">Soporte Técnico Especializado | Candelaria, Valle del Cauca, Colombia</p>
-        
-        <div class="flex justify-center space-x-6 mb-6 text-sm text-gray-400">
-            <a href="#" class="hover:text-emerald-400 transition">Aviso Legal</a>
-            <a href="#" class="hover:text-emerald-400 transition">Política de Privacidad</a>
-            <a href="#" class="hover:text-emerald-400 transition">Aviso de Cookies</a>
+        <div class="flex justify-center space-x-6 mb-5 text-xs font-medium text-slate-400">
+            <a href="https://github.com/LennesVP/TREMEND/blob/main/LICENSE" target="_blank" class="hover:text-sky-400 transition">Licencia GPL-3.0</a>
+            <a href="https://github.com/LennesVP/TREMEND/blob/main/SECURITY.md" target="_blank" class="hover:text-sky-400 transition">Política de Seguridad</a>
+            <a href="https://github.com/LennesVP/TREMEND/blob/main/CONTRIBUTING.md" target="_blank" class="hover:text-sky-400 transition">Contribuir</a>
         </div>
-        
-        <p class="text-xs">&copy; 2026. Diseñado y programado por Lennes Daniel Varela Poveda.</p>
+
+        <p class="text-xs text-slate-600">&copy; 2026 Lennes Daniel Varela Poveda. Proyecto de código abierto.</p>
     </footer>
 
     <script>
-        // --- LÓGICA DE MENÚS Y AVISO DE COOKIES ---
         const menuBtn = document.getElementById('menu-btn');
         const menuLinks = document.getElementById('menu-links');
-        
-        menuBtn.addEventListener('click', () => {
-            menuLinks.classList.toggle('hidden');
-        });
+        menuBtn.addEventListener('click', () => menuLinks.classList.toggle('hidden'));
 
-        // Control del Banner de Cookies
-        const cookieBanner = document.getElementById('cookie-banner');
-        const acceptCookies = document.getElementById('accept-cookies');
-        const rejectCookies = document.getElementById('reject-cookies');
-
-        if (!localStorage.getItem('cookies_handled')) {
-            cookieBanner.classList.remove('hidden');
-            setTimeout(() => cookieBanner.classList.remove('translate-y-full'), 100);
+        const btnCopyBreb = document.getElementById('btn-copy-breb');
+        if (btnCopyBreb) {
+            btnCopyBreb.addEventListener('click', () => {
+                navigator.clipboard?.writeText('@LVP671');
+                const orig = btnCopyBreb.textContent;
+                btnCopyBreb.textContent = 'Llave @LVP671 copiada';
+                setTimeout(() => { btnCopyBreb.textContent = orig; }, 2200);
+            });
         }
 
-        acceptCookies.addEventListener('click', () => {
-            localStorage.setItem('cookies_handled', 'true');
-            cookieBanner.classList.add('translate-y-full');
-            setTimeout(() => cookieBanner.classList.add('hidden'), 500);
-        });
-
-        rejectCookies.addEventListener('click', () => {
-            localStorage.setItem('cookies_handled', 'true');
-            cookieBanner.classList.add('translate-y-full');
-            setTimeout(() => cookieBanner.classList.add('hidden'), 500);
-        });
-
-        // --- LÓGICA DE CARGA DE APPS (Enciclopedias, Manuales, Tienda) ---
         const timestamp = new Date().getTime();
 
         fetch(`https://raw.githubusercontent.com/LennesVP/Encyclopedia-of-Tools/main/enciclopedia.json?t=${timestamp}`)
             .then(res => res.json())
             .then(data => {
                 document.getElementById('grid-enciclopedia').innerHTML = data.map(item => `
-                    <div class="card-glass p-6 rounded-xl border-enciclopedia flex flex-col h-full hover:shadow-[0_0_15px_rgba(56,189,248,0.15)]">
-                        <h3 class="text-xl font-bold text-white mb-1">${item.titulo || 'App'}</h3>
-                        <span class="text-xs font-bold text-[#A78BFA] mb-3">${item.categoria || 'Herramienta'}</span>
-                        <p class="text-sm text-gray-400 flex-grow mb-4">${item.descripcion || ''}</p>
-                        ${item.advertencia ? `<p class="text-xs text-red-400 font-bold mb-4 bg-red-900/20 p-2 rounded">${item.advertencia}</p>` : ''}
+                    <div class="surface-card p-6 rounded-xl border-t-2 border-t-sky-400 flex flex-col h-full">
+                        <h3 class="text-lg font-bold text-slate-100 mb-1">${item.titulo || 'App'}</h3>
+                        <span class="font-mono-tech text-xs text-sky-400 mb-3">${item.categoria || 'Herramienta'}</span>
+                        <p class="text-sm text-slate-400 flex-grow mb-4">${item.descripcion || ''}</p>
+                        ${item.advertencia ? `<p class="text-xs text-rose-400 font-semibold mb-4 bg-rose-950/30 border border-rose-500/20 p-2 rounded">${item.advertencia}</p>` : ''}
                         <div class="mt-auto">
-                            <span class="text-xs text-gray-500 font-mono bg-gray-800 px-2 py-1 rounded">Autor: ${item.autor || 'Desconocido'}</span>
+                            <span class="font-mono-tech text-xs text-slate-400 bg-[#0B111B] border border-[#1E2D42] px-2.5 py-1 rounded">Autor: ${item.autor || 'Desconocido'}</span>
                         </div>
                     </div>
                 `).join('');
-            }).catch(() => document.getElementById('grid-enciclopedia').innerHTML = '<p class="text-red-500">Error cargando apps.</p>');
+            }).catch(() => document.getElementById('grid-enciclopedia').innerHTML = '<p class="text-rose-400">No se pudo cargar la enciclopedia desde GitHub.</p>');
 
         fetch(`https://raw.githubusercontent.com/LennesVP/Encyclopedia-of-Tools/main/manuales.json?t=${timestamp}`)
             .then(res => res.json())
             .then(data => {
                 document.getElementById('grid-manuales').innerHTML = data.map(item => `
-                    <div class="card-glass p-6 rounded-xl border-manual flex flex-col h-full hover:shadow-[0_0_15px_rgba(16,185,129,0.15)]">
-                        <h3 class="text-xl font-bold text-white mb-1">${item.titulo}</h3>
-                        <span class="text-xs font-bold text-[#38BDF8] mb-3">🖥️ ${item.plataforma || 'General'}</span>
-                        <p class="text-sm text-gray-300 whitespace-pre-line mb-4 flex-grow">${item.descripcion}</p>
-                        ${item.advertencia ? `<p class="text-xs text-yellow-500 font-bold mt-4 bg-yellow-900/20 p-2 rounded">${item.advertencia}</p>` : ''}
+                    <div class="surface-card p-6 rounded-xl border-t-2 border-t-emerald-400 flex flex-col h-full">
+                        <h3 class="text-lg font-bold text-slate-100 mb-1">${item.titulo}</h3>
+                        <span class="font-mono-tech text-xs text-emerald-400 mb-3">${item.plataforma || 'General'}</span>
+                        <p class="text-sm text-slate-300 whitespace-pre-line mb-4 flex-grow">${item.descripcion}</p>
+                        ${item.advertencia ? `<p class="text-xs text-amber-400 font-semibold mt-4 bg-amber-950/30 border border-amber-500/20 p-2 rounded">${item.advertencia}</p>` : ''}
                     </div>
                 `).join('');
-            }).catch(() => document.getElementById('grid-manuales').innerHTML = '<p class="text-red-500">Error cargando manuales.</p>');
+            }).catch(() => document.getElementById('grid-manuales').innerHTML = '<p class="text-rose-400">No se pudieron cargar los manuales desde GitHub.</p>');
 
         fetch(`https://raw.githubusercontent.com/LennesVP/Encyclopedia-of-Tools/main/tienda.json?t=${timestamp}`)
             .then(res => res.json())
@@ -286,21 +294,21 @@
                 document.getElementById('grid-tienda').innerHTML = data.map(item => {
                     const mensajeWA = encodeURIComponent(`Hola Lennes, me interesa adquirir la licencia de: ${item.producto} que vi en la web de TREMEND.`);
                     return `
-                    <div class="card-glass p-6 rounded-xl border-tienda flex flex-col h-full hover:shadow-[0_0_15px_rgba(245,158,11,0.15)]">
-                        <h3 class="text-lg font-bold text-[#FCD34D] mb-2">${item.producto}</h3>
-                        <div class="flex items-center mb-3">
-                            <span class="text-2xl font-black text-[#10B981] mr-3">${item.precio_tremend}</span>
-                            <span class="text-sm text-gray-500 line-through">${item.precio_oficial}</span>
+                    <div class="surface-card p-6 rounded-xl border-t-2 border-t-amber-400 flex flex-col h-full">
+                        <h3 class="text-base font-bold text-slate-100 mb-2">${item.producto}</h3>
+                        <div class="flex items-baseline mb-3">
+                            <span class="font-mono-tech text-2xl font-bold text-emerald-400 mr-3">${item.precio_tremend}</span>
+                            <span class="text-sm text-slate-500 line-through">${item.precio_oficial}</span>
                         </div>
-                        <p class="text-sm text-gray-400 mb-4 flex-grow">${item.descripcion}</p>
-                        <p class="text-xs text-gray-300 font-mono mb-4 bg-gray-800/50 p-2 rounded">${item.caracteristicas}</p>
-                        <a href="https://wa.me/${numeroWA}?text=${mensajeWA}" target="_blank" class="w-full text-center bg-[#25D366] hover:bg-[#1DA851] text-white font-bold py-2 rounded transition shadow-md hover:shadow-lg">
-                            📲 Comprar por WhatsApp
+                        <p class="text-sm text-slate-400 mb-4 flex-grow">${item.descripcion}</p>
+                        <p class="font-mono-tech text-xs text-slate-300 mb-4 bg-[#0B111B] border border-[#1E2D42] p-2.5 rounded">${item.caracteristicas}</p>
+                        <a href="https://wa.me/${numeroWA}?text=${mensajeWA}" target="_blank" class="w-full text-center bg-emerald-600 hover:bg-emerald-500 text-white font-semibold py-2.5 rounded-lg transition">
+                            Consultar por WhatsApp
                         </a>
                     </div>
-                    `
+                    `;
                 }).join('');
-            }).catch(() => document.getElementById('grid-tienda').innerHTML = '<p class="text-red-500">Error cargando tienda.</p>');
+            }).catch(() => document.getElementById('grid-tienda').innerHTML = '<p class="text-rose-400">No se pudo cargar el catálogo de licencias.</p>');
     </script>
 </body>
 </html>

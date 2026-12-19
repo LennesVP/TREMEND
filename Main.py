@@ -64,7 +64,7 @@ def notificar_voz(mensaje):
         print(f"[-] No se pudo reproducir la voz: {e}")
 
 # Define la versión de este archivo físico
-VERSION_ACTUAL = "3.3"
+VERSION_ACTUAL = "3.4"
 
 # ============================================================================
 # 0. ESCUDO DE ADMINISTRADOR AUTOMÁTICO (UAC)
@@ -78,19 +78,47 @@ if not is_admin():
     sys.exit()
 
 # ============================================================================
-# 1. MOTOR DE ADAPTABILIDAD FLUIDA (LIQUID UI)
+# 1. MOTOR DE ADAPTABILIDAD FLUIDA (LIQUID UI · PRECISION SLATE & COBALT V3.4)
 # ============================================================================
 ctk.set_appearance_mode("dark")
 ctk.set_default_color_theme("blue")
 
+UI = {
+    "bg_app":        "#0B111B",
+    "bg_sidebar":    "#0F1724",
+    "bg_panel":      "#111A29",
+    "bg_card":       "#141F30",
+    "bg_card_hover": "#1A2840",
+    "bg_sub":        "#0D1522",
+    "bg_nav_active": "#172742",
+    "bg_nav_hover":  "#152236",
+    "border":        "#1E2D42",
+    "border_strong": "#2C4263",
+    "accent":        "#2563EB",
+    "accent_hover":  "#1D4ED8",
+    "sky":           "#38BDF8",
+    "badge_bg":      "#172554",
+    "badge_fg":      "#60A5FA",
+    "text":          "#F1F5F9",
+    "text_sec":      "#94A3B8",
+    "text_mute":     "#64748B",
+    "ok":            "#10B981",
+    "warn":          "#D97706",
+    "danger":        "#DC2626",
+    "danger_hover":  "#B91C1C",
+    "font_ui":       "Segoe UI",
+    "font_mono":     "Consolas",
+}
+
 app = ctk.CTk()
+app.configure(fg_color=UI["bg_app"])
 
 # 1. Analizamos el hardware de la pantalla en tiempo real
 ancho_pantalla = app.winfo_screenwidth()
 alto_pantalla = app.winfo_screenheight()
 
-# 2. Geometría porcentual: La app ocupará el 85% de la pantalla (se auto-acopla)
-factor_escala = 0.85 
+# 2. Geometría porcentual: La app ocupará el 86% de la pantalla (se auto-acopla)
+factor_escala = 0.86
 ancho_app = int(ancho_pantalla * factor_escala)
 alto_app = int(alto_pantalla * factor_escala)
 
@@ -101,92 +129,407 @@ x_pos = int((ancho_pantalla - ancho_app) / 2)
 y_pos = int((alto_pantalla - alto_app) / 2)
 app.geometry(f"+{x_pos}+{y_pos}")
 
-app.title("TREMEND Toolkit V3.3 [ESTABLE Y BLINDADO]")
+app.title("TREMEND Toolkit v3.4  —  IT Diagnostics & Systems Suite")
+
+# ============================================================================
+# 1.5 MOTOR DE VENTANAS MULTITAREA (SOLO FUNCIONES DE WINDOWS)
+# ============================================================================
+_CTkToplevelOriginal = ctk.CTkToplevel
+
+# Ventanas principales e informativas que se mantienen 100% tal cual estaban antes
+_VENTANAS_CLASICAS = {
+    "mostrar_filosofia",
+    "mostrar_inicios",
+    "mostrar_cartel_meta_version",
+    "abrir_guia_asistente",
+}
+
+def _es_categoria_windows_activa():
+    """Verifica recursivamente si el panel central muestra una subcategoría de Windows."""
+    titulos_windows = (
+        "Redes e Internet",
+        "Mantenimiento y Optimización",
+        "Diagnóstico e Info del Sistema",
+        "Software y Licencias",
+        "Soporte Técnico y Utilidades",
+    )
+    def _buscar_texto(widget):
+        try:
+            txt = str(widget.cget("text"))
+            if any(t in txt for t in titulos_windows):
+                return True
+        except Exception:
+            pass
+        try:
+            for ch in widget.winfo_children():
+                if _buscar_texto(ch):
+                    return True
+        except Exception:
+            pass
+        return False
+
+    try:
+        if "tools_frame" not in globals():
+            return False
+        return _buscar_texto(tools_frame)
+    except Exception:
+        return False
+
+class VentanaMultitareaTREMEND(_CTkToplevelOriginal):
+    """Habilita Minimizar, Maximizar, Cerrar y apertura al frente solo en funciones de Windows."""
+    def __new__(cls, *args, **kwargs):
+        try:
+            caller = sys._getframe(1).f_code.co_name
+        except Exception:
+            caller = ""
+
+        # 1. Cartel de estrellas GitHub, Mis Inicios, Filosofía y Guía de Voz quedan intactos
+        if caller in _VENTANAS_CLASICAS:
+            return _CTkToplevelOriginal(*args, **kwargs)
+
+        # 2. Consolas lanzadas fuera de Windows (Linux, Mac, Portables, Enciclopedia) quedan igual
+        if caller == "abrir_consola_y_ejecutar" and not _es_categoria_windows_activa():
+            return _CTkToplevelOriginal(*args, **kwargs)
+
+        instancia = super().__new__(cls)
+        instancia._caller_origen = caller
+        return instancia
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self._permitir_topmost_fijo = False
+        self._creada_en = time.monotonic()
+        super().resizable(True, True)
+        self.minsize(360, 180)
+
+        # Se mantiene al frente mientras CustomTkinter termina su carga en Windows
+        super().attributes("-topmost", True)
+        self.lift()
+
+        # Si una herramienta abre consola + GUI al tiempo, la GUI queda encima de la consola
+        espera_soltar = 380 if getattr(self, "_caller_origen", "") == "abrir_consola_y_ejecutar" else 500
+        self.after(80, self._activar_controles_nativos)
+        self.after(espera_soltar, self._soltar_topmost_al_frente)
+
+    def transient(self, master=None):
+        # Evita que Windows oculte los botones de Minimizar y Maximizar
+        return
+
+    def resizable(self, width=None, height=None):
+        if width is None and height is None:
+            return super().resizable()
+        return super().resizable(True, True)
+
+    def attributes(self, *args):
+        # Ignora bloqueos o liberaciones prematuras durante los primeros 400ms de arranque
+        if len(args) == 2 and args[0] == "-topmost":
+            if args[1] and not self._permitir_topmost_fijo:
+                return super().attributes("-topmost", True)
+            if not args[1] and not self._permitir_topmost_fijo and (time.monotonic() - self._creada_en) < 0.40:
+                return
+        return super().attributes(*args)
+
+    def fijar_encima(self, estado: bool):
+        """Permite fijar o soltar la ventana encima manualmente (Botón Pin)."""
+        self._permitir_topmost_fijo = bool(estado)
+        if self.winfo_exists():
+            super().attributes("-topmost", self._permitir_topmost_fijo)
+            if self._permitir_topmost_fijo:
+                self.lift()
+
+    def _activar_controles_nativos(self):
+        try:
+            if not self.winfo_exists():
+                return
+            if os.name == "nt":
+                self.update_idletasks()
+                hwnd = ctypes.windll.user32.GetParent(self.winfo_id()) or self.winfo_id()
+                GWL_STYLE = -16
+                WS_MINIMIZEBOX = 0x00020000
+                WS_MAXIMIZEBOX = 0x00010000
+                WS_THICKFRAME  = 0x00040000
+                SWP_FRAME = 0x0027  # NOMOVE | NOSIZE | NOZORDER | FRAMECHANGED
+
+                style = ctypes.windll.user32.GetWindowLongW(hwnd, GWL_STYLE)
+                style |= (WS_MINIMIZEBOX | WS_MAXIMIZEBOX | WS_THICKFRAME)
+                ctypes.windll.user32.SetWindowLongW(hwnd, GWL_STYLE, style)
+                ctypes.windll.user32.SetWindowPos(hwnd, 0, 0, 0, 0, 0, SWP_FRAME)
+            self.lift()
+            self.focus_force()
+        except Exception:
+            pass
+
+    def _soltar_topmost_al_frente(self):
+        try:
+            if not self.winfo_exists():
+                return
+            if not self._permitir_topmost_fijo:
+                super().attributes("-topmost", False)
+            # Sube la ventana al frente de la app principal y le da el foco real
+            self.lift()
+            self.focus_force()
+            if os.name == "nt":
+                hwnd = ctypes.windll.user32.GetParent(self.winfo_id()) or self.winfo_id()
+                HWND_TOP = 0
+                SWP_FLAGS = 0x0043  # NOSIZE | NOMOVE | SHOWWINDOW
+                ctypes.windll.user32.SetWindowPos(hwnd, HWND_TOP, 0, 0, 0, 0, SWP_FLAGS)
+                ctypes.windll.user32.BringWindowToTop(hwnd)
+                ctypes.windll.user32.SetForegroundWindow(hwnd)
+        except Exception:
+            pass
+
+# Activa el gestor selectivo (Windows = Multitarea | Resto = Clásico Original)
+ctk.CTkToplevel = VentanaMultitareaTREMEND
 
 # ============================================================================
 # 2. MOTOR DE TERMINAL NATIVA Y EJECUCIÓN (SEGURO CONTRA CRASHES)
 # ============================================================================
+# --- HELPERS DE RENDERIZADO CONSOLA (INSPIRADOS EN CONSOLEMONSTER POR EVOTECIT) ---
+def cm_panel(titulo, lineas, ancho=82):
+    """Dibuja un panel limpio con bordes Unicode estilo ConsoleMonster."""
+    borde_sup = f"┌─ {titulo} " + "─" * max(2, ancho - len(titulo) - 4) + "┐"
+    cuerpo = [f"│ {str(l)[:ancho-4].ljust(ancho-4)} │" for l in lineas]
+    borde_inf = "└" + "─" * (ancho - 2) + "┘"
+    return "\n".join([borde_sup] + cuerpo + [borde_inf])
+
+def cm_barra(porcentaje, largo=24):
+    """Genera una barra de progreso textual limpia para logs y métricas."""
+    pct = max(0.0, min(100.0, float(porcentaje)))
+    llenos = int((pct / 100.0) * largo)
+    return f"{'━' * llenos}{'─' * (largo - llenos)} {pct:5.1f}%"
+
+def cm_tabla(encabezados, filas):
+    """Formatea listas de datos en una tabla alineada con bordes Unicode."""
+    anchos = [len(str(h)) for h in encabezados]
+    for fila in filas:
+        for i, val in enumerate(fila):
+            if i < len(anchos):
+                anchos[i] = max(anchos[i], len(str(val)))
+    sep_sup = "┌" + "┬".join("─" * (w + 2) for w in anchos) + "┐"
+    sep_med = "├" + "┼".join("─" * (w + 2) for w in anchos) + "┤"
+    sep_inf = "└" + "┴".join("─" * (w + 2) for w in anchos) + "┘"
+    header = "│" + "│".join(f" {str(h).ljust(anchos[i])} " for i, h in enumerate(encabezados)) + "│"
+    cuerpo = [
+        "│" + "│".join(f" {str(fila[i] if i < len(fila) else '').ljust(anchos[i])} " for i in range(len(anchos))) + "│"
+        for fila in filas
+    ]
+    return "\n".join([sep_sup, header, sep_med] + cuerpo + [sep_inf])
+
 def abrir_consola_y_ejecutar(titulo, funcion_python_nativa):
+    """
+    Motor de terminal nativa TREMEND con telemetría en vivo, resaltado semántico,
+    paneles Unicode y exportación limpia.
+    Diseño visual inspirado en ConsoleMonster (EvotecIT / Przemysław Kłys - MIT).
+    """
     global app
+    from tkinter import filedialog
+
     win_term = ctk.CTkToplevel(app)
     win_term.title(f"Terminal TREMEND: {titulo}")
-    win_term.geometry("950x650") 
-    
-    # --- FIX: FORZAR LA VENTANA AL FRENTE SIEMPRE ---
-    win_term.lift() # Levanta la ventana en la jerarquía del sistema
-    win_term.attributes("-topmost", True) # La bloquea arriba de todo
-    # Soltamos el bloqueo después de 100 milisegundos para que no estorbe a otras apps
-    win_term.after(100, lambda: win_term.attributes("-topmost", False)) 
+    win_term.geometry("980x660")
+
+    win_term.lift()
+    win_term.attributes("-topmost", True)
+    win_term.after(100, lambda: win_term.attributes("-topmost", False))
     win_term.focus_force()
-    
-    # --- BARRA SUPERIOR DE HERRAMIENTAS (HEADER) ---
-    top_frame = ctk.CTkFrame(win_term, fg_color="transparent")
-    top_frame.pack(fill="x", padx=10, pady=(10, 0))
-    
-    lbl_estado = ctk.CTkLabel(top_frame, text="⚡ ESTADO: En Ejecución...", font=("Consolas", 14, "bold"), text_color="#F59E0B")
-    lbl_estado.pack(side="left")
-    
+
+    # --- BARRA SUPERIOR DE TELEMETRÍA (ESTILO CONSOLEMONSTER) ---
+    top_frame = ctk.CTkFrame(win_term, fg_color="#0F172A", corner_radius=8, border_width=1, border_color="#1E293B")
+    top_frame.pack(fill="x", padx=10, pady=(10, 4))
+
+    lbl_estado = ctk.CTkLabel(top_frame, text="⚡ En Ejecución...", font=("Consolas", 13, "bold"), text_color="#F59E0B")
+    lbl_estado.pack(side="left", padx=(12, 10), pady=8)
+
+    lbl_tiempo = ctk.CTkLabel(top_frame, text="⏱ 00:00:00", font=("Consolas", 13, "bold"), text_color="#38BDF8")
+    lbl_tiempo.pack(side="left", padx=6, pady=8)
+
+    lbl_metricas = ctk.CTkLabel(top_frame, text="│  ✔ 0   ▲ 0   ✖ 0", font=("Consolas", 13, "bold"), text_color="#94A3B8")
+    lbl_metricas.pack(side="left", padx=8, pady=8)
+
     def copiar_log():
         win_term.clipboard_clear()
         win_term.clipboard_append(txt_consola.get("1.0", "end"))
         btn_copiar.configure(text="✔️ ¡Copiado!", text_color="#10B981")
-        win_term.after(2000, lambda: btn_copiar.configure(text="📋 Copiar Registro", text_color="#FFFFFF"))
+        win_term.after(2000, lambda: btn_copiar.configure(text="📋 Copiar", text_color="#FFFFFF"))
 
-    btn_copiar = ctk.CTkButton(top_frame, text="📋 Copiar Registro", width=120, fg_color="#334155", hover_color="#475569", command=copiar_log)
-    btn_copiar.pack(side="right")
-    
-    # --- LA CONSOLA TIPO MATRIX ---
-    txt_consola = ctk.CTkTextbox(win_term, width=930, height=560, fg_color="#0A0A0A", text_color="#00FFCC", font=("Consolas", 13), wrap="word", border_width=1, border_color="#334155")
-    txt_consola.pack(padx=10, pady=10, fill="both", expand=True)
-    
-    # NUEVO: Menú Contextual Elegante (Click Derecho)
+    def guardar_log_txt():
+        nombre_limpio = "".join(c if c.isalnum() or c in (" ", "_", "-") else "_" for c in titulo).strip().replace(" ", "_")
+        ruta_out = filedialog.asksaveasfilename(
+            title="Exportar registro limpio (.txt)",
+            defaultextension=".txt",
+            initialfile=f"TREMEND_{nombre_limpio}.txt",
+            filetypes=[("Archivo de Texto", "*.txt"), ("Logs", "*.log")],
+            parent=win_term
+        )
+        if ruta_out:
+            try:
+                with open(ruta_out, "w", encoding="utf-8") as f:
+                    f.write(txt_consola.get("1.0", "end"))
+                btn_export.configure(text="✔️ Guardado", text_color="#10B981")
+                win_term.after(2000, lambda: btn_export.configure(text="💾 Guardar", text_color="#FFFFFF"))
+            except Exception:
+                pass
+
+    btn_copiar = ctk.CTkButton(top_frame, text="📋 Copiar", width=95, height=30, fg_color="#334155", hover_color="#475569", command=copiar_log)
+    btn_copiar.pack(side="right", padx=(4, 10), pady=6)
+
+    btn_export = ctk.CTkButton(top_frame, text="💾 Guardar", width=95, height=30, fg_color="#334155", hover_color="#475569", command=guardar_log_txt)
+    btn_export.pack(side="right", padx=4, pady=6)
+
+    estado_pin = {"fijado": False}
+    def alternar_pin():
+        estado_pin["fijado"] = not estado_pin["fijado"]
+        if hasattr(win_term, "fijar_encima"):
+            win_term.fijar_encima(estado_pin["fijado"])
+        else:
+            win_term.attributes("-topmost", estado_pin["fijado"])
+        if estado_pin["fijado"]:
+            btn_pin.configure(text="📌 Fijada", fg_color="#10B981", text_color="#000000")
+        else:
+            btn_pin.configure(text="📌 Fijar", fg_color="#334155", text_color="#FFFFFF")
+
+    btn_pin = ctk.CTkButton(top_frame, text="📌 Fijar", width=85, height=30, fg_color="#334155", hover_color="#475569", command=alternar_pin)
+    btn_pin.pack(side="right", padx=4, pady=6)
+
+    # Barra de actividad fina (estilo live run)
+    pb_run = ctk.CTkProgressBar(win_term, height=4, corner_radius=2, mode="indeterminate", progress_color="#38BDF8", fg_color="#0F172A")
+    pb_run.pack(fill="x", padx=12, pady=(2, 0))
+    pb_run.start()
+
+    # --- LA CONSOLA CON RESALTADO SEMÁNTICO ---
+    txt_consola = ctk.CTkTextbox(
+        win_term, width=400, height=250, fg_color="#070B14", text_color="#E2E8F0",
+        font=("Consolas", 13), wrap="word", border_width=1, border_color="#334155"
+    )
+    txt_consola.pack(padx=10, pady=(6, 4), fill="both", expand=True)
+
+    # Pie discreto con atribución del motor visual
+    ctk.CTkLabel(
+        win_term,
+        text="TREMEND Console Engine • Diseño de paneles/telemetría inspirado en ConsoleMonster (EvotecIT / Przemysław Kłys)",
+        font=("Consolas", 10), text_color="#475569"
+    ).pack(anchor="e", padx=14, pady=(0, 6))
+
+    # Configuración de etiquetas de color (sin 'font' para compatibilidad total con CustomTkinter)
+    try:
+        txt_consola.tag_config("ok", foreground="#10B981")
+        txt_consola.tag_config("err", foreground="#EF4444")
+        txt_consola.tag_config("warn", foreground="#F59E0B")
+        txt_consola.tag_config("cmd", foreground="#38BDF8")
+        txt_consola.tag_config("border", foreground="#64748B")
+        txt_consola.tag_config("accent", foreground="#00FFCC")
+    except Exception:
+        pass
+
+    # Menú Contextual (Click Derecho)
     def menu_click_derecho(event):
         menu = tk.Menu(win_term, tearoff=0, bg="#0A0A0A", fg="#00FFCC", activebackground="#334155", activeforeground="white")
-        
+
         def copiar_seleccion():
             try:
                 texto_seleccionado = txt_consola.selection_get()
                 win_term.clipboard_clear()
                 win_term.clipboard_append(texto_seleccionado)
-            except: pass
-            
+            except Exception:
+                pass
+
         def limpiar_pantalla():
             txt_consola.configure(state="normal")
             txt_consola.delete("1.0", "end")
-            txt_consola.insert("end", "[*] Consola limpiada por el usuario.\n" + "="*85 + "\n")
+            txt_consola.insert("end", "[*] Consola limpiada por el usuario.\n" + "─" * 85 + "\n", "cmd")
             txt_consola.configure(state="disabled")
 
         menu.add_command(label="📋 Copiar Selección", command=copiar_seleccion)
+        menu.add_command(label="💾 Exportar Log (.txt)", command=guardar_log_txt)
         menu.add_separator()
         menu.add_command(label="🧹 Limpiar Consola", command=limpiar_pantalla)
         menu.tk_popup(event.x_root, event.y_root)
 
     txt_consola.bind("<Button-3>", menu_click_derecho)
 
-    # Inyección asíncrona de la UI
+    # Estado del cronómetro y contadores en vivo
+    estado_ejec = {"activo": True, "inicio": time.monotonic(), "ok": 0, "warn": 0, "err": 0}
+
+    def actualizar_reloj():
+        if estado_ejec["activo"] and lbl_tiempo.winfo_exists():
+            seg = int(time.monotonic() - estado_ejec["inicio"])
+            h, rem = divmod(seg, 3600)
+            m, s = divmod(rem, 60)
+            lbl_tiempo.configure(text=f"⏱ {h:02d}:{m:02d}:{s:02d}")
+            win_term.after(1000, actualizar_reloj)
+
+    win_term.after(1000, actualizar_reloj)
+
+    def clasificar_linea(linea):
+        l = linea.strip()
+        l_up = l.upper()
+        if any(k in l for k in ("[-]", "❌", "🔴", "[🔥]")) or any(k in l_up for k in ("ERROR CRÍTICO", "ALERTA ROJA", "ACCESO DENEGADO", "FALLO DE CONEXIÓN")):
+            return "err"
+        if any(k in l for k in ("[+]", "✅", "🟢", "✔")) or "ÉXITO" in l_up:
+            return "ok"
+        if any(k in l for k in ("[!]", "⚠️", "🟡", "🟠")) or any(k in l_up for k in ("ADVERTENCIA", "AVISO", "PRECAUCIÓN")):
+            return "warn"
+        if l.startswith(("===", "---", "───", "┌", "└", "├")):
+            return "border"
+        if any(k in l for k in ("[*]", "[TREMEND]>", "->")):
+            return "cmd"
+        return "accent"
+
+    # Inyección asíncrona con resaltado por línea
     def log(texto):
         def update_ui():
-            # ESCUDO: Solo escribe si la ventana de la consola sigue abierta
-            if txt_consola.winfo_exists():
-                txt_consola.configure(state="normal")
-                txt_consola.insert("end", str(texto) + "\n")
-                txt_consola.see("end")
-                txt_consola.configure(state="disabled")
+            if not txt_consola.winfo_exists():
+                return
+            txt_consola.configure(state="normal")
+            for linea in str(texto).splitlines() or [""]:
+                tag = clasificar_linea(linea)
+                if tag == "ok":
+                    estado_ejec["ok"] += 1
+                elif tag == "warn":
+                    estado_ejec["warn"] += 1
+                elif tag == "err":
+                    estado_ejec["err"] += 1
+                try:
+                    txt_consola.insert("end", linea + "\n", tag)
+                except Exception:
+                    txt_consola.insert("end", linea + "\n")
+            txt_consola.see("end")
+            txt_consola.configure(state="disabled")
+            if lbl_metricas.winfo_exists():
+                lbl_metricas.configure(
+                    text=f"│  ✔ {estado_ejec['ok']}   ▲ {estado_ejec['warn']}   ✖ {estado_ejec['err']}"
+                )
         app.after(0, update_ui)
 
     def correr_proceso():
-        try: funcion_python_nativa(log)
-        except Exception as e: log(f"\n[!] ERROR CRÍTICO: {e}")
-        log("\n" + "="*85 + "\n[+] SECUENCIA FINALIZADA. Puedes cerrar esta ventana.")
-        
-        # Actualizar el indicador de estado al terminar
+        try:
+            funcion_python_nativa(log)
+        except Exception as e:
+            log(f"\n[!] ERROR CRÍTICO: {e}")
+
+        duracion = time.monotonic() - estado_ejec["inicio"]
+        resumen = cm_panel(
+            f"SECUENCIA FINALIZADA ({duracion:.1f}s)",
+            [
+                f"Módulo   : {titulo}",
+                f"Balance  : ✔ {estado_ejec['ok']} OK  |  ▲ {estado_ejec['warn']} Avisos  |  ✖ {estado_ejec['err']} Errores",
+                "Estado   : Operación concluida. Puedes copiar, guardar el log o cerrar esta ventana."
+            ]
+        )
+        log("\n" + resumen)
+
         def finalizar_ui():
-            # ESCUDO: Solo actualiza el estado si la etiqueta sigue existiendo
+            estado_ejec["activo"] = False
             if lbl_estado.winfo_exists():
-                lbl_estado.configure(text="✅ ESTADO: Finalizado", text_color="#10B981")
+                color_fin = "#EF4444" if estado_ejec["err"] > 0 else "#10B981"
+                txt_fin = "⚠️ Finalizado con errores" if estado_ejec["err"] > 0 else "✅ Finalizado"
+                lbl_estado.configure(text=txt_fin, text_color=color_fin)
+            if pb_run.winfo_exists():
+                pb_run.stop()
+                pb_run.configure(mode="determinate", progress_color="#10B981" if estado_ejec["err"] == 0 else "#EF4444")
+                pb_run.set(1.0)
         app.after(0, finalizar_ui)
 
-    import threading
     threading.Thread(target=correr_proceso, daemon=True).start()
 
 def run_cmd(log, comando_str):
@@ -227,64 +570,234 @@ def logica_info_red(log):
     except: log("[-] Error IP Pública.")
     run_cmd(log, "ipconfig /all")
 
-def logica_reparacion_red(log):
-    import subprocess
-    log("[*] Iniciando Diagnóstico y Reparación Profunda de Red...")
-    
-    # 1. Nivel Básico (Liberar y Renovar IP)
-    log("[*] Liberando direcciones IP actuales (ipconfig /release)...")
-    subprocess.run("ipconfig /release", shell=True, capture_output=True)
-    
-    log("[*] Vaciando caché de resolución DNS (ipconfig /flushdns)...")
-    subprocess.run("ipconfig /flushdns", shell=True, capture_output=True)
-    
-    log("[*] Solicitando nueva asignación IP al router (ipconfig /renew)...")
-    log("[!] Esto puede tardar unos segundos, la red parpadeará...")
-    subprocess.run("ipconfig /renew", shell=True, capture_output=True)
-    
-    # 2. Restauración Profunda
-    log("[*] Restableciendo el catálogo Winsock (netsh winsock reset)...")
-    subprocess.run("netsh winsock reset", shell=True, capture_output=True)
-    
-    log("[*] Restableciendo la pila TCP/IP a valores de fábrica (netsh int ip reset)...")
-    subprocess.run("netsh int ip reset", shell=True, capture_output=True)
+def logica_reparacion_red(log, modo="rapido", adaptador_objetivo="TODOS_FISICOS", restaurar_hosts=False):
+    """
+    Reparador de Red en 2 niveles con orden corregido (DHCP -> Release -> Renew -> FlushDNS)
+    y verificación real de conectividad Antes/Después con tablas estilo ConsoleMonster.
+    Flujo de rescate rápido inspirado en el script de gestión IP de PC Fácil Digital.
+    """
+    import os, re, subprocess
 
-    # 2.5 Destrucción de Proxies Maliciosos y Restauración de Hosts (NUEVO)
-    log("[*] Purgando configuraciones de servidores Proxy inyectados por malware...")
-    subprocess.run('reg add "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Internet Settings" /v ProxyEnable /t REG_DWORD /d 0 /f', shell=True, capture_output=True)
-    subprocess.run("netsh winhttp reset proxy", shell=True, capture_output=True)
-    
-    log("[*] Restaurando el archivo 'Hosts' a sus valores de fábrica...")
-    hosts_path = r"C:\Windows\System32\drivers\etc\hosts"
+    startupinfo = subprocess.STARTUPINFO()
+    startupinfo.dwFlags |= subprocess.STARTF_USESHOWWINDOW
+
+    def ps_texto(cmd):
+        return subprocess.run(
+            ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", cmd],
+            capture_output=True, text=True, encoding="utf-8", errors="ignore", startupinfo=startupinfo
+        ).stdout.strip()
+
+    def probar_internet():
+        res_ip = subprocess.run(["ping", "-n", "1", "-w", "1200", "1.1.1.1"], capture_output=True, text=True, startupinfo=startupinfo)
+        res_dns = subprocess.run(["ping", "-n", "1", "-w", "1500", "google.com"], capture_output=True, text=True, startupinfo=startupinfo)
+        ok_ip = (res_ip.returncode == 0)
+        ok_dns = (res_dns.returncode == 0)
+        m_ms = re.search(r'(?:tiempo|time)[=<]\s*(\d+)\s*ms', res_dns.stdout or res_ip.stdout, re.IGNORECASE)
+        lat = f"{m_ms.group(1)} ms" if m_ms else "Sin respuesta"
+        return ok_ip, ok_dns, lat
+
+    def obtener_adaptadores_objetivo():
+        if adaptador_objetivo and adaptador_objetivo != "TODOS_FISICOS":
+            return [adaptador_objetivo]
+        # Excluye adaptadores virtuales (VMware, VirtualBox, Hyper-V, WSL, VPNs) para no romper redes locales
+        script_if = (
+            "Get-NetAdapter | Where-Object { $_.Status -ne 'Not Present' -and "
+            "$_.InterfaceDescription -notmatch 'Virtual|VMware|Hyper-V|TAP|Loopback|Bluetooth|WSL' } | "
+            "Select-Object -ExpandProperty Name"
+        )
+        out = ps_texto(script_if)
+        lista = [l.strip() for l in out.splitlines() if l.strip()]
+        if not lista:
+            out_up = ps_texto("Get-NetAdapter | Where-Object { $_.Status -eq 'Up' } | Select-Object -ExpandProperty Name")
+            lista = [l.strip() for l in out_up.splitlines() if l.strip()]
+        return lista
+
+    titulo_modo = "RESCATE RÁPIDO (SIN REINICIO)" if modo == "rapido" else "REPARACIÓN PROFUNDA DE NÚCLEO"
+    log("\n" + cm_panel(f"CENTRO DE RESCATE DE RED — {titulo_modo}", [
+        f"Objetivo        : {adaptador_objetivo}",
+        f"Restaurar Hosts : {'SÍ' if restaurar_hosts else 'NO (Conserva tus bloqueos del módulo #11)'}"
+    ]))
+
+    # --- DIAGNÓSTICO PREVIO ---
+    ok_ip_0, ok_dns_0, lat_0 = probar_internet()
+    log(f"[*] Estado inicial -> Salida IP (1.1.1.1): {'OK' if ok_ip_0 else 'SIN RED'} | Resolución DNS (google.com): {'OK' if ok_dns_0 else 'FALLO'} ({lat_0})")
+
+    # --- FASE 1: HABILITAR DHCP ANTES DE LIBERAR/RENOVAR (ORDEN CORRECTO) ---
+    interfaces = obtener_adaptadores_objetivo()
+    log(f"\n[1/4] Forzando modo Automático (DHCP para IP y DNS) en {len(interfaces)} adaptador(es)...")
+    if not interfaces:
+        log("[-] No se detectaron adaptadores de red físicos activos.")
+    else:
+        for iface in interfaces:
+            log(f"    -> Habilitando DHCP IPv4 y DNS en: '{iface}'")
+            subprocess.run(f'netsh interface ip set address name="{iface}" source=dhcp', shell=True, capture_output=True, startupinfo=startupinfo)
+            subprocess.run(f'netsh interface ip set dns name="{iface}" source=dhcp', shell=True, capture_output=True, startupinfo=startupinfo)
+
+    # --- FASE 2: LIBERAR, RENOVAR Y PURGAR DNS (SECUENCIA DE RESCATE) ---
+    log("\n[2/4] Ejecutando secuencia de rescate (Release -> Renew -> FlushDNS -> RegisterDNS)...")
+    for iface in interfaces:
+        subprocess.run(f'ipconfig /release "{iface}"', shell=True, capture_output=True, startupinfo=startupinfo)
+    if not interfaces:
+        subprocess.run("ipconfig /release", shell=True, capture_output=True, startupinfo=startupinfo)
+    log("    [+] Direcciones IP antiguas liberadas.")
+
+    log("    [*] Solicitando nueva IP al router (la red puede parpadear unos segundos)...")
+    for iface in interfaces:
+        subprocess.run(f'ipconfig /renew "{iface}"', shell=True, capture_output=True, startupinfo=startupinfo)
+    if not interfaces:
+        subprocess.run("ipconfig /renew", shell=True, capture_output=True, startupinfo=startupinfo)
+    log("    [+] Renovación DHCP solicitada.")
+
+    subprocess.run("ipconfig /flushdns", shell=True, capture_output=True, startupinfo=startupinfo)
+    subprocess.run("ipconfig /registerdns", shell=True, capture_output=True, startupinfo=startupinfo)
+    log("    [+] Caché DNS purgada y re-registrada.")
+
+    # --- FASE 3: REPARACIÓN PROFUNDA (SOLO MODO PROFUNDO) ---
+    if modo == "profundo":
+        log("\n[3/4] Aplicando reparación profunda de núcleo (ARP + Proxies + Winsock + TCP/IP)...")
+        subprocess.run("arp -d *", shell=True, capture_output=True, startupinfo=startupinfo)
+        subprocess.run('reg add "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Internet Settings" /v ProxyEnable /t REG_DWORD /d 0 /f', shell=True, capture_output=True, startupinfo=startupinfo)
+        subprocess.run("netsh winhttp reset proxy", shell=True, capture_output=True, startupinfo=startupinfo)
+        log("    [+] Tabla ARP purgada y proxies maliciosos desactivados.")
+
+        subprocess.run("netsh winsock reset", shell=True, capture_output=True, startupinfo=startupinfo)
+        subprocess.run("netsh int ip reset", shell=True, capture_output=True, startupinfo=startupinfo)
+        log("    [+] Catálogo Winsock y pila TCP/IP restablecidos a fábrica.")
+
+        if restaurar_hosts:
+            hosts_path = r"C:\Windows\System32\drivers\etc\hosts"
+            try:
+                with open(hosts_path, "w", encoding="utf-8") as f:
+                    f.write("# Archivo HOSTS restaurado por TREMEND Toolkit\n127.0.0.1       localhost\n::1             localhost\n")
+                log("    [+] Archivo 'hosts' restaurado a valores de fábrica.")
+            except Exception as e:
+                log(f"    [-] No se pudo restaurar el archivo hosts (posible bloqueo antivirus): {e}")
+    else:
+        log("\n[3/4] Modo Rápido: omitiendo reseteo de Winsock/hosts para no exigir reinicio.")
+
+    # --- FASE 4: VERIFICACIÓN REAL Y TABLA DE RESULTADOS ---
+    log("\n[4/4] Verificando nueva configuración IP y salida real a internet...")
+    filas_res = []
+    for iface in interfaces:
+        ip_v4 = ps_texto(f"(Get-NetIPAddress -InterfaceAlias '{iface}' -AddressFamily IPv4 -ErrorAction SilentlyContinue | Select-Object -First 1).IPAddress") or "Sin IP"
+        gw = ps_texto(f"(Get-NetRoute -InterfaceAlias '{iface}' -DestinationPrefix '0.0.0.0/0' -ErrorAction SilentlyContinue | Select-Object -First 1).NextHop") or "N/A"
+        dns_s = ps_texto(f"((Get-DnsClientServerAddress -InterfaceAlias '{iface}' -AddressFamily IPv4 -ErrorAction SilentlyContinue).ServerAddresses) -join ', '") or "DHCP"
+        filas_res.append([iface[:20], ip_v4, gw, dns_s[:28]])
+
+    if filas_res:
+        log("\n" + cm_tabla(["Adaptador", "IPv4 Actual", "Puerta Enlace", "Servidores DNS"], filas_res))
+
+    ok_ip_1, ok_dns_1, lat_1 = probar_internet()
+    log("\n" + cm_panel("VERIFICACIÓN FINAL DE CONECTIVIDAD", [
+        f"Antes   : IP={'OK' if ok_ip_0 else 'FALLO'} | DNS={'OK' if ok_dns_0 else 'FALLO'} | Latencia={lat_0}",
+        f"Después : IP={'OK' if ok_ip_1 else 'FALLO'} | DNS={'OK' if ok_dns_1 else 'FALLO'} | Latencia={lat_1}",
+        "Resultado: ¡CONEXIÓN A INTERNET RESTABLECIDA!" if (ok_ip_1 and ok_dns_1) else "Aviso: Si sigue sin red, ejecuta el Modo Profundo y reinicia el PC."
+    ]))
+
+    if modo == "profundo":
+        log("[!] NOTA: Para que los cambios de Winsock y TCP/IP surtan efecto total, reinicia el equipo.")
+
+    try: notificar_voz("La reparación de red ha finalizado.")
+    except Exception: pass
+
+
+def exportar_bat_rescate_red():
+    """Genera un script .bat portable y con autoelevación UAC para clientes sin Python."""
+    import os
+    from tkinter import messagebox
+
+    escritorio = os.path.join(os.environ.get("USERPROFILE", ""), "Desktop")
+    if not os.path.exists(escritorio):
+        escritorio = os.path.join(os.environ.get("USERPROFILE", ""), "Escritorio")
+    ruta_bat = os.path.join(escritorio, "Rescate_Red_TREMEND.bat")
+
+    contenido_bat = r"""@echo off
+chcp 65001 >nul
+title TREMEND - Rescate Rápido de Red e Internet
+
+:: Autoelevación a Administrador automática
+net session >nul 2>&1
+if %errorLevel% neq 0 (
+    powershell -Command "Start-Process -FilePath '%~f0' -Verb RunAs"
+    exit /b
+)
+
+:menu
+cls
+echo ============================================================
+echo        TREMEND TOOLKIT - RESCATE RAPIDO DE RED (.BAT)
+echo ============================================================
+echo  1. Ver nombres de adaptadores de red (Wi-Fi / Ethernet)
+echo  2. Rescate Rapido (DHCP + Release + Renew + FlushDNS)
+echo  3. Reparacion Profunda (Todo + Winsock + TCP/IP + Proxy)
+echo  4. Salir
+echo ============================================================
+set /p op="Elige una opcion (1-4): "
+
+if "%op%"=="1" goto ver_redes
+if "%op%"=="2" goto rescate_rapido
+if "%op%"=="3" goto reparacion_profunda
+if "%op%"=="4" exit /b
+goto menu
+
+:ver_redes
+cls
+echo [*] Adaptadores detectados en este equipo:
+echo.
+netsh interface show interface
+echo.
+pause
+goto menu
+
+:rescate_rapido
+cls
+echo [*] Adaptadores disponibles:
+netsh interface show interface
+echo.
+set /p nombre="Escribe el nombre exacto del adaptador (Ej: Wi-Fi o Ethernet): "
+if "%nombre%"=="" goto menu
+echo.
+echo [1/4] Habilitando DHCP de IP y DNS en "%nombre%"...
+netsh interface ip set address name="%nombre%" source=dhcp
+netsh interface ip set dns name="%nombre%" source=dhcp
+echo [2/4] Liberando IP anterior...
+ipconfig /release "%nombre%"
+echo [3/4] Renovando IP con el router...
+ipconfig /renew "%nombre%"
+echo [4/4] Limpiando cache DNS...
+ipconfig /flushdns
+echo.
+echo [*] Probando conexion a internet (google.com)...
+ping -n 2 google.com
+echo.
+pause
+goto menu
+
+:reparacion_profunda
+cls
+echo [*] Ejecutando reparacion profunda de red...
+ipconfig /flushdns
+arp -d *
+netsh winhttp reset proxy
+netsh winsock reset
+netsh int ip reset
+echo.
+echo [+] Completado. Reinicia tu computadora para aplicar los cambios de Winsock.
+pause
+goto menu
+"""
     try:
-        if os.path.exists(hosts_path): os.remove(hosts_path)
-        with open(hosts_path, "w") as f:
-            f.write("# Archivo HOSTS restaurado por TREMEND Toolkit\n# localhost name resolution is handled within DNS itself.\n#\t127.0.0.1       localhost\n#\t::1             localhost\n")
-    except: log("[-] No se pudo restaurar el archivo Hosts (Posible bloqueo por Antivirus).")
-    
-    # 3. Forzado Autónomo de DHCP (Detección automática)
-    log("[*] Escaneando adaptadores de red activos para forzar modo Automático (DHCP)...")
-    try:
-        ps_script = "Get-NetAdapter | Where-Object {$_.Status -eq 'Up'} | Select-Object -ExpandProperty Name"
-        resultado = subprocess.run(["powershell", "-NoProfile", "-Command", ps_script], capture_output=True, text=True)
-        interfaces = resultado.stdout.strip().split('\n')
-        
-        if not interfaces or interfaces == ['']:
-            log("[-] No se detectaron adaptadores de red activos.")
-        else:
-            for iface in interfaces:
-                nombre_red = iface.strip()
-                if nombre_red:
-                    log(f"    -> Configurando IPv4 y DNS por DHCP en: '{nombre_red}'")
-                    subprocess.run(f'netsh interface ip set address name="{nombre_red}" source=dhcp', shell=True, capture_output=True)
-                    subprocess.run(f'netsh interface ip set dns name="{nombre_red}" source=dhcp', shell=True, capture_output=True)
+        with open(ruta_bat, "w", encoding="utf-8") as f:
+            f.write(contenido_bat)
+        messagebox.showinfo(
+            "Script Portable Generado",
+            f"Se creó el rescatador portable en tu Escritorio:\n{ruta_bat}\n\n"
+            "Puedes copiarlo a una USB o dejárselo a cualquier cliente (se ejecuta como Administrador automáticamente sin necesitar Python)."
+        )
+        try: os.startfile(escritorio)
+        except Exception: pass
     except Exception as e:
-        log(f"[-] Error al configurar el DHCP automático: {e}")
-
-    log("\n=======================================================")
-    log(" ✅ REPARACIÓN DE RED COMPLETADA CON ÉXITO ")
-    log("=======================================================")
-    log("[!] NOTA: Para que los cambios en Winsock surtan efecto total, debes reiniciar la computadora.")
+        messagebox.showerror("Error", f"No se pudo crear el archivo .bat: {e}")
 
 def logica_visibilidad_lan(log):
     log("\n[*] Forzando configuración de Visibilidad de Red (Network Discovery)...")
@@ -700,30 +1213,1641 @@ def logica_optimizar_dns(log, opcion):
         run_ps_script(log, 'Get-NetAdapter | Where-Object {{$_.Status -eq "Up"}} | Set-DnsClientServerAddress -ResetServerAddresses')
         log("[+] DNS restaurados a la configuración de fábrica de tu proveedor de internet.")
         run_cmd(log, "ipconfig /flushdns")
+    elif opcion == '13':
+        import os, subprocess, webbrowser
+        log("\n[*] Verificando motor de túnel cifrado Cloudflare WARP (1.1.1.1)...")
+        ruta_warp = r"C:\Program Files\Cloudflare\Cloudflare WARP\Cloudflare WARP.exe"
+
+        if os.path.exists(ruta_warp):
+            log("[+] Cloudflare WARP ya está instalado. Abriendo cliente en la bandeja del sistema...")
+            subprocess.Popen([ruta_warp])
+            log("[!] Haz clic en la flecha (^) junto al reloj y activa el interruptor WARP para cambiar tu ruta de IP.")
+        else:
+            log("[*] Cloudflare WARP no detectado. Instalando versión oficial vía Winget...")
+            run_cmd(log, "winget install --id Cloudflare.Warp --exact --accept-package-agreements --accept-source-agreements")
+            if os.path.exists(ruta_warp):
+                log("[+] ¡Cloudflare WARP instalado con éxito! Lanzando cliente...")
+                subprocess.Popen([ruta_warp])
+                log("[!] Revisa la flecha (^) en la barra de tareas, acepta los términos y activa el interruptor.")
+            else:
+                log("[-] Winget no completó la instalación. Abriendo descarga oficial (.msi) en el navegador...")
+                webbrowser.open("https://developers.cloudflare.com/cloudflare-one/connections/connect-devices/warp/download-warp/")
     else:
         log("[-] Operación cancelada u opción inválida.")
 
-def logica_reinicio_bios(log):
-    log("\n[*] Iniciando secuencia de reinicio forzado hacia la BIOS/UEFI...")
-    log("[!] ATENCIÓN: El equipo se reiniciará INMEDIATAMENTE. Cierra tus trabajos.")
-    
-    script_ps = """
-    try {
-        Write-Host "[*] Comprobando compatibilidad de firmware de la Placa Base..."
-        # Verifica si el sistema arranca con UEFI (Requisito para el reinicio remoto a BIOS)
-        if (Test-Path "HKLM:\\System\\CurrentControlSet\\Control\\SecureBoot\\State") {
-            Write-Host "[+] Sistema UEFI detectado. Ejecutando reinicio en 3 segundos..." -ForegroundColor Green
-            Start-Sleep -Seconds 3
-            shutdown.exe /r /fw /t 0
-        } else {
-            Write-Host "[-] Tu sistema utiliza BIOS Legacy antigua." -ForegroundColor Red
-            Write-Host "[-] El salto directo a BIOS solo es soportado por placas base UEFI modernas." -ForegroundColor Yellow
-        }
-    } catch {
-        Write-Host "[-] Error al invocar el comando de energía."
-    }
+# ============================================================================
+# 3.0.5 ESCUDO DE PRIVACIDAD Y RED CIFRADA (INSPIRADO EN ENTROPY SHIELD · MIT)
+# ============================================================================
+def logica_privacy_shield_studio(log=None, modo="windows"):
     """
-    run_ps_script(log, script_ps)
+    Escudo de Privacidad y Red Cifrada Multiplataforma (Windows + Linux/WSL).
+    Fusiona el Optimizador DNS (#16) + Cifrado DoH nativo + Cloudflare WARP +
+    Tor (SOCKS5 / Tor Browser) + I2P (perfil navegador aislado) + Anti-IPv6 Leak +
+    Auditoría de Fugas (Leak Test: Tor/DNS/IPv6/WebRTC) + Botón Panic.
+    Diseño y arquitectura inspirados en Entropy Shield por berk-kucuk
+    (github.com/berk-kucuk/entropy-shield • Licencia MIT).
+    """
+    import os, re, json, time, socket, shutil, datetime, subprocess, threading, webbrowser, urllib.request
+    from tkinter import messagebox
+    import customtkinter as ctk
+    import psutil
+
+    if log:
+        log(f"\n[*] Desplegando TREMEND Privacy Shield Studio (Modo: {modo.upper()})...")
+
+    es_win_nativo = (os.name == "nt")
+    modo_linux = (modo == "linux")
+    tiene_wsl = bool(shutil.which("wsl")) if es_win_nativo else False
+
+    startupinfo = None
+    if es_win_nativo:
+        startupinfo = subprocess.STARTUPINFO()
+        startupinfo.dwFlags |= subprocess.STARTF_USESHOWWINDOW
+
+    # Matriz unificada de perfiles DNS + Plantillas DoH (DNS-over-HTTPS)
+    PERFILES_DNS = {
+        "1. Cloudflare (1.1.1.1 — Rápido y Privado)":        (["1.1.1.1", "1.0.0.1"], "https://cloudflare-dns.com/dns-query"),
+        "2. Google (8.8.8.8 — Alta Estabilidad)":            (["8.8.8.8", "8.8.4.4"], "https://dns.google/dns-query"),
+        "3. AdGuard (Bloqueo de Anuncios y Trackers)":       (["94.140.14.14", "94.140.15.15"], "https://dns.adguard-dns.com/dns-query"),
+        "4. Mullvad (Cero Rastreadores y Anti-Ads)":         (["194.242.2.3", "194.242.2.4"], "https://dns.mullvad.net/dns-query"),
+        "5. Quad9 (9.9.9.9 — Escudo Anti-Malware)":          (["9.9.9.9", "149.112.112.112"], "https://dns.quad9.net/dns-query"),
+        "6. Cloudflare Security (Bloqueo Malware)":          (["1.1.1.2", "1.0.0.2"], "https://security.cloudflare-dns.com/dns-query"),
+        "7. ControlD (Bloqueo Malware y Phishing)":          (["76.76.2.1", "76.76.2.0"], "https://freedns.controld.com/p1"),
+        "8. Cloudflare Family (Malware + Anti-Adulto)":      (["1.1.1.3", "1.0.0.3"], "https://family.cloudflare-dns.com/dns-query"),
+        "9. CleanBrowsing (Filtro Familiar Estricto)":       (["185.228.168.168", "185.228.169.168"], "https://doh.cleanbrowsing.org/doh/family-filter/"),
+        "10. AdGuard Family (Anuncios + Anti-Adulto)":       (["94.140.14.15", "94.140.15.16"], "https://family.adguard-dns.com/dns-query"),
+        "11. OpenDNS Family Shield (Filtro Familiar)":       (["208.67.222.123", "208.67.220.123"], ""),
+    }
+
+    def ps_run(cmd, timeout=18):
+        if not es_win_nativo:
+            return ""
+        try:
+            r = subprocess.run(
+                ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", cmd],
+                capture_output=True, text=True, encoding="utf-8", errors="ignore",
+                startupinfo=startupinfo, timeout=timeout
+            )
+            return (r.stdout or "").strip()
+        except Exception as e:
+            return f"ERR: {e}"
+
+    def bash_run(cmd, timeout=18):
+        try:
+            if not es_win_nativo:
+                r = subprocess.run(["bash", "-c", cmd], capture_output=True, text=True, encoding="utf-8", errors="ignore", timeout=timeout)
+            elif tiene_wsl:
+                r = subprocess.run(["wsl", "bash", "-c", cmd], capture_output=True, text=True, encoding="utf-8", errors="ignore", startupinfo=startupinfo, timeout=timeout)
+            else:
+                return ""
+            return (r.stdout or r.stderr or "").strip()
+        except Exception as e:
+            return f"ERR: {e}"
+
+    def puerto_local_abierto(puerto):
+        try:
+            with socket.create_connection(("127.0.0.1", puerto), timeout=0.45):
+                return True
+        except Exception:
+            return False
+
+    def localizar_tor_browser():
+        if not es_win_nativo:
+            return shutil.which("torbrowser-launcher") or shutil.which("tor-browser") or ""
+        rutas_posibles = [
+            os.path.join(os.environ.get("USERPROFILE", ""), "Desktop", "Tor Browser", "Browser", "firefox.exe"),
+            os.path.join(os.environ.get("USERPROFILE", ""), "Escritorio", "Tor Browser", "Browser", "firefox.exe"),
+            os.path.join(os.environ.get("LOCALAPPDATA", ""), "Tor Browser", "Browser", "firefox.exe"),
+            r"C:\Program Files\Tor Browser\Browser\firefox.exe",
+            r"C:\Tor Browser\Browser\firefox.exe",
+        ]
+        for rp in rutas_posibles:
+            if rp and os.path.exists(rp):
+                return rp
+        return ""
+
+    def localizar_navegador_aislado():
+        if not es_win_nativo:
+            for b in ("firefox", "chromium", "google-chrome", "brave-browser"):
+                p = shutil.which(b)
+                if p:
+                    return p, ("firefox" if "firefox" in b else "chromium")
+            return "", ""
+        candidatos = [
+            (r"C:\Program Files\Mozilla Firefox\firefox.exe", "firefox"),
+            (r"C:\Program Files (x86)\Mozilla Firefox\firefox.exe", "firefox"),
+            (r"C:\Program Files\BraveSoftware\Brave-Browser\Application\brave.exe", "chromium"),
+            (r"C:\Program Files\Google\Chrome\Application\chrome.exe", "chromium"),
+            (r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe", "chromium"),
+        ]
+        for ruta, motor in candidatos:
+            if os.path.exists(ruta):
+                return ruta, motor
+        return "", ""
+
+    estado = {
+        "dns_activo": False,
+        "doh_activo": False,
+        "tor_activo": False,
+        "tunel_activo": False,
+        "ipv6_bloqueado": False,
+        "adaptadores_ipv6_editados": [],
+        "historial": [],
+        "ip_actual": "Sin verificar",
+        "es_tor": False,
+    }
+
+    # --- VENTANA PRINCIPAL ESTILO ENTROPY SHIELD ---
+    win = ctk.CTkToplevel(app)
+    titulo_modo = "Linux / WSL Stack" if modo_linux else "Windows Privacy Stack"
+    win.title(f"TREMEND - Entropy Privacy Shield ({titulo_modo})")
+    win.geometry("980x740")
+    win.minsize(840, 620)
+    win.configure(fg_color="#090D16")
+
+    # 1. BARRA SUPERIOR (BRANDING + BOTÓN PANIC)
+    top_bar = ctk.CTkFrame(win, fg_color="#0F172A", corner_radius=0, height=54, border_width=1, border_color="#1E293B")
+    top_bar.pack(fill="x")
+    top_bar.pack_propagate(False)
+
+    ctk.CTkLabel(
+        top_bar, text="🛡️ Entropy Privacy Shield", font=("Arial", 18, "bold"), text_color="#F8FAFC"
+    ).pack(side="left", padx=(18, 8))
+    ctk.CTkLabel(
+        top_bar, text=f"for TREMEND · {titulo_modo}", font=("Consolas", 11, "bold"),
+        fg_color="#1E293B", text_color="#38BDF8", corner_radius=6, padx=8, pady=3
+    ).pack(side="left")
+
+    # Botón Panic al estilo Entropy Shield
+    btn_panic = ctk.CTkButton(
+        top_bar, text="🚨 PANIC · Restaurar Red", width=185, height=34,
+        font=("Arial", 12, "bold"), fg_color="#991B1B", hover_color="#DC2626",
+        border_width=1, border_color="#EF4444", text_color="#FFFFFF"
+    )
+    btn_panic.pack(side="right", padx=16)
+
+    # 2. CONTENEDOR CON SCROLL PRINCIPAL (SEGURIDAD PARA PANTALLAS 768p/1080p)
+    cuerpo = ctk.CTkScrollableFrame(win, fg_color="transparent")
+    cuerpo.pack(fill="both", expand=True, padx=16, pady=(10, 8))
+
+    # 3. TARJETA HERO DE ESTADO + TELEMETRÍA EN VIVO
+    hero = ctk.CTkFrame(cuerpo, fg_color="#111827", corner_radius=14, border_width=1, border_color="#334155")
+    hero.pack(fill="x", pady=(0, 10))
+
+    hero_izq = ctk.CTkFrame(hero, fg_color="transparent")
+    hero_izq.pack(side="left", fill="x", expand=True, padx=18, pady=14)
+
+    lbl_badge_estado = ctk.CTkLabel(
+        hero_izq, text="● NOT PROTECTED", font=("Consolas", 11, "bold"),
+        fg_color="#2A1215", text_color="#F87171", corner_radius=6, padx=8, pady=2
+    )
+    lbl_badge_estado.pack(anchor="w")
+
+    lbl_titulo_estado = ctk.CTkLabel(
+        hero_izq, text="Sin Capas Activas", font=("Arial", 22, "bold"), text_color="#EF4444"
+    )
+    lbl_titulo_estado.pack(anchor="w", pady=(4, 2))
+
+    lbl_sub_estado = ctk.CTkLabel(
+        hero_izq, text="Activa las capas de privacidad abajo o ejecuta Leak Test para auditar tu conexión.",
+        font=("Arial", 12), text_color="#94A3B8"
+    )
+    lbl_sub_estado.pack(anchor="w")
+
+    hero_der = ctk.CTkFrame(hero, fg_color="#0B1120", corner_radius=10, border_width=1, border_color="#1E293B", width=230)
+    hero_der.pack(side="right", padx=16, pady=14)
+    hero_der.pack_propagate(False)
+
+    lbl_ip_hero = ctk.CTkLabel(hero_der, text="IP Salida: ---", font=("Consolas", 12, "bold"), text_color="#E2E8F0")
+    lbl_ip_hero.pack(anchor="w", padx=12, pady=(10, 2))
+    lbl_dl_hero = ctk.CTkLabel(hero_der, text="↓ Download: 0.0 KB/s", font=("Consolas", 11), text_color="#38BDF8")
+    lbl_dl_hero.pack(anchor="w", padx=12, pady=1)
+    lbl_ul_hero = ctk.CTkLabel(hero_der, text="↑ Upload  : 0.0 KB/s", font=("Consolas", 11), text_color="#A78BFA")
+    lbl_ul_hero.pack(anchor="w", padx=12, pady=(1, 10))
+
+    # 4. SECCIÓN CAPAS DE PRIVACIDAD (PRIVACY LAYERS)
+    hdr_capas = ctk.CTkFrame(cuerpo, fg_color="transparent")
+    hdr_capas.pack(fill="x", pady=(2, 4))
+    ctk.CTkLabel(hdr_capas, text="PRIVACY LAYERS", font=("Consolas", 12, "bold"), text_color="#64748B").pack(side="left")
+    ctk.CTkLabel(hdr_capas, text="Combina capas libremente y pulsa 'Aplicar Escudo'", font=("Arial", 11), text_color="#64748B").pack(side="right")
+
+    card_capas = ctk.CTkFrame(cuerpo, fg_color="#111827", corner_radius=14, border_width=1, border_color="#1F2937")
+    card_capas.pack(fill="x", pady=(0, 10))
+
+    var_capa_dns = ctk.BooleanVar(value=True)
+    var_doh = ctk.BooleanVar(value=True)
+    var_perfil_dns = ctk.StringVar(value=list(PERFILES_DNS.keys())[0])
+    var_capa_tor = ctk.BooleanVar(value=False)
+    var_capa_tunel = ctk.BooleanVar(value=False)
+    var_capa_ipv6 = ctk.BooleanVar(value=False)
+
+    def _crear_fila_capa(parent, icono, titulo, subtitulo, var_sw, color_acc):
+        fila = ctk.CTkFrame(parent, fg_color="#0F172A", corner_radius=10, border_width=1, border_color="#1E293B")
+        fila.pack(fill="x", padx=12, pady=5)
+        izq = ctk.CTkFrame(fila, fg_color="transparent")
+        izq.pack(side="left", fill="x", expand=True, padx=12, pady=8)
+        ctk.CTkLabel(izq, text=f"{icono}  {titulo}", font=("Arial", 13, "bold"), text_color="#F1F5F9").pack(anchor="w")
+        ctk.CTkLabel(izq, text=subtitulo, font=("Arial", 11), text_color="#94A3B8").pack(anchor="w")
+        der = ctk.CTkFrame(fila, fg_color="transparent")
+        der.pack(side="right", padx=12, pady=8)
+        pill = ctk.CTkLabel(der, text="READY", font=("Consolas", 10, "bold"), fg_color="#1E293B", text_color="#94A3B8", corner_radius=5, padx=8, pady=2)
+        pill.pack(side="left", padx=(0, 10))
+        sw = ctk.CTkSwitch(der, text="", variable=var_sw, width=44, progress_color=color_acc)
+        sw.pack(side="right")
+        return fila, pill
+
+    # Capa 1: DNS Cifrado (DoH / DNSCrypt) + Selector de los 11 perfiles del módulo #16
+    _, pill_dns = _crear_fila_capa(
+        card_capas, "🔐",
+        "DNSCrypt / DNS Cifrado (DoH — 11 Perfiles)" if not modo_linux else "DNSCrypt-Proxy (DNS Cifrado Linux)",
+        "Cifra tus consultas DNS contra espionaje de ISP, bloquea anuncios, malware o contenido adulto.",
+        var_capa_dns, "#38BDF8"
+    )
+    sub_dns = ctk.CTkFrame(card_capas, fg_color="#0B1120", corner_radius=8)
+    sub_dns.pack(fill="x", padx=24, pady=(0, 6))
+    ctk.CTkOptionMenu(
+        sub_dns, values=list(PERFILES_DNS.keys()), variable=var_perfil_dns,
+        font=("Arial", 12), fg_color="#1E293B", button_color="#334155", width=360
+    ).pack(side="left", padx=10, pady=8)
+    ctk.CTkCheckBox(
+        sub_dns, text="Forzar Cifrado DoH (DNS-over-HTTPS) en Windows 11/10",
+        variable=var_doh, font=("Arial", 12, "bold"), text_color="#38BDF8", fg_color="#0284C7"
+    ).pack(side="left", padx=12, pady=8)
+
+    # Capa 2: Tor
+    _, pill_tor = _crear_fila_capa(
+        card_capas, "🧅",
+        "Red Tor (Enrutamiento Cebolla · SOCKS5 9050/9150)",
+        "Oculta tu IP real saltando por 3 nodos (Entrada → Medio → Salida) y habilita verificación check.torproject.org.",
+        var_capa_tor, "#A855F7"
+    )
+
+    # Capa 3: Cloudflare WARP (Windows) / I2P (Linux)
+    _, pill_tunel = _crear_fila_capa(
+        card_capas, "⚡" if not modo_linux else "🕸️",
+        "Túnel Cifrado Cloudflare WARP (1.1.1.1) + Detector I2P" if not modo_linux else "Red I2P (i2pd · Overlay Anónimo .i2p)",
+        "Cifra todo el tráfico saliente del equipo y desbloquea IPs restringidas (Outlook/Hotmail) o detecta router I2P local." if not modo_linux else "Activa el demonio i2pd (HTTP 4444 / SOCKS5 4447) para navegar en la red descentralizada .i2p.",
+        var_capa_tunel, "#F59E0B"
+    )
+
+    # Capa 4: Escudo Anti-Fuga IPv6
+    _, pill_ipv6 = _crear_fila_capa(
+        card_capas, "🧱",
+        "Escudo Anti-Fuga IPv6 (Bloquear IPv6 en Adaptadores Físicos)",
+        "Evita que tu IP pública IPv6 real se filtre fuera de túneles IPv4/VPN (se restaura automáticamente con Panic).",
+        var_capa_ipv6, "#10B981"
+    )
+
+    # Botón Principal de Conexión / Aplicación
+    btn_conectar = ctk.CTkButton(
+        cuerpo, text="🛡️ APLICAR CAPAS DE PRIVACIDAD SELECCIONADAS",
+        height=44, font=("Arial", 14, "bold"),
+        fg_color="#10B981", hover_color="#059669", text_color="#000000"
+    )
+    btn_conectar.pack(fill="x", pady=(0, 10))
+
+    # 5. BARRA DE ACCIONES RÁPIDAS (8 BOTONES TÁCTICOS ESTILO ENTROPY SHIELD)
+    grid_acc = ctk.CTkFrame(cuerpo, fg_color="transparent")
+    grid_acc.pack(fill="x", pady=(0, 10))
+    for col in range(4):
+        grid_acc.grid_columnconfigure(col, weight=1)
+
+    # 6. CONSOLA DE ACTIVIDAD EN VIVO (ACTIVITY LOG)
+    act_box = ctk.CTkFrame(cuerpo, fg_color="#0B1120", corner_radius=12, border_width=1, border_color="#1E293B")
+    act_box.pack(fill="both", expand=True)
+
+    act_hdr = ctk.CTkFrame(act_box, fg_color="#111827", corner_radius=0, height=34)
+    act_hdr.pack(fill="x")
+    act_hdr.pack_propagate(False)
+    ctk.CTkLabel(act_hdr, text="ACTIVITY · TELEMETRÍA Y AUDITORÍA DE FUGAS", font=("Consolas", 11, "bold"), text_color="#94A3B8").pack(side="left", padx=12)
+
+    txt_act = ctk.CTkTextbox(act_box, height=175, font=("Consolas", 12), fg_color="#050811", text_color="#00FFCC", wrap="word")
+    txt_act.pack(fill="both", expand=True, padx=10, pady=8)
+    txt_act.configure(state="disabled")
+
+    def log_s(msg):
+        sello = datetime.datetime.now().strftime("%H:%M:%S")
+        linea = f"[{sello}] {msg}"
+        estado["historial"].append(linea)
+        if log:
+            try: log(linea)
+            except Exception: pass
+        def _upd():
+            if txt_act.winfo_exists():
+                txt_act.configure(state="normal")
+                txt_act.insert("end", linea + "\n")
+                txt_act.see("end")
+                txt_act.configure(state="disabled")
+        try: app.after(0, _upd)
+        except Exception: pass
+
+    def _refrescar_pills_y_hero():
+        def _upd():
+            if not win.winfo_exists():
+                return
+            capas_activas = []
+            def _set_pill(p, ok, txt_on="ACTIVE"):
+                if ok:
+                    p.configure(text=txt_on, fg_color="#064E3B", text_color="#34D399")
+                else:
+                    p.configure(text="READY", fg_color="#1E293B", text_color="#94A3B8")
+
+            _set_pill(pill_dns, estado["dns_activo"], "DoH ON" if estado["doh_activo"] else "DNS ON")
+            _set_pill(pill_tor, estado["tor_activo"], "TOR ON")
+            _set_pill(pill_tunel, estado["tunel_activo"], "ACTIVE")
+            _set_pill(pill_ipv6, estado["ipv6_bloqueado"], "LOCKED")
+
+            if estado["dns_activo"]:
+                capas_activas.append("DNS+DoH" if estado["doh_activo"] else "DNS")
+            if estado["tor_activo"]:
+                capas_activas.append("Tor")
+            if estado["tunel_activo"]:
+                capas_activas.append("I2P" if modo_linux else "WARP")
+            if estado["ipv6_bloqueado"]:
+                capas_activas.append("Anti-IPv6")
+
+            if capas_activas:
+                lbl_badge_estado.configure(text="● PROTECTED", fg_color="#064E3B", text_color="#34D399")
+                lbl_titulo_estado.configure(text="Protegido", text_color="#10B981")
+                lbl_sub_estado.configure(text="Capas activas: " + " · ".join(capas_activas))
+                hero.configure(border_color="#10B981")
+            else:
+                lbl_badge_estado.configure(text="● NOT PROTECTED", fg_color="#2A1215", text_color="#F87171")
+                lbl_titulo_estado.configure(text="Sin Capas Activas", text_color="#EF4444")
+                lbl_sub_estado.configure(text="Activa las capas de privacidad abajo o ejecuta Leak Test para auditar tu conexión.")
+                hero.configure(border_color="#334155")
+
+            tor_tag = " [TOR]" if estado["es_tor"] else ""
+            lbl_ip_hero.configure(text=f"IP: {estado['ip_actual']}{tor_tag}")
+        try: app.after(0, _upd)
+        except Exception: pass
+
+    # --- LÓGICA DE APLICACIÓN DE CAPAS ---
+    def _aplicar_capas_worker():
+        log_s("[*] Aplicando capas de privacidad seleccionadas...")
+
+        # 1) DNS / DoH / DNSCrypt
+        if var_capa_dns.get():
+            if modo_linux:
+                out = bash_run("sudo systemctl start dnscrypt-proxy 2>&1 && systemctl is-active dnscrypt-proxy")
+                if "active" in out.lower():
+                    estado["dns_activo"] = True
+                    estado["doh_activo"] = True
+                    log_s("[+] [DNS] dnscrypt-proxy activado en Linux.")
+                else:
+                    log_s(f"[!] [DNS] dnscrypt-proxy no detectado/activo ({out[:90]}). Instálalo con 'sudo apt install dnscrypt-proxy' o usa Entropy Shield Linux.")
+            else:
+                clave = var_perfil_dns.get()
+                ips, doh_url = PERFILES_DNS.get(clave, (["1.1.1.1", "1.0.0.1"], "https://cloudflare-dns.com/dns-query"))
+                ips_ps = ", ".join(f"'{ip}'" for ip in ips)
+                script_dns = (
+                    "$adps = Get-NetAdapter | Where-Object { $_.Status -eq 'Up' -and "
+                    "$_.InterfaceDescription -notmatch 'Virtual|VMware|Hyper-V|TAP|Loopback|Bluetooth|WSL' }; "
+                    "if (-not $adps) { $adps = Get-NetAdapter | Where-Object { $_.Status -eq 'Up' } }; "
+                    f"$adps | Set-DnsClientServerAddress -ServerAddresses @({ips_ps}); "
+                    "Write-Output ($adps.Name -join ', ')"
+                )
+                adps_ok = ps_run(script_dns)
+                estado["dns_activo"] = True
+                log_s(f"[+] [DNS] Inyectado {clave} ({', '.join(ips)}) en: {adps_ok or 'adaptadores activos'}.")
+
+                if var_doh.get() and doh_url:
+                    cmd_doh = ""
+                    for ip in ips:
+                        cmd_doh += (
+                            f"try {{ Add-DnsClientDohServerAddress -ServerAddress '{ip}' -DohTemplate '{doh_url}' "
+                            f"-AllowFallbackToUdp $True -AutoUpgrade $True -ErrorAction Stop }} catch {{ "
+                            f"try {{ Set-DnsClientDohServerAddress -ServerAddress '{ip}' -DohTemplate '{doh_url}' "
+                            f"-AllowFallbackToUdp $True -AutoUpgrade $True -ErrorAction SilentlyContinue }} catch {{}} }}; "
+                        )
+                    ps_run(cmd_doh)
+                    estado["doh_activo"] = True
+                    log_s(f"[+] [DoH] Cifrado DNS-over-HTTPS registrado ({doh_url}).")
+                else:
+                    estado["doh_activo"] = False
+                subprocess.run("ipconfig /flushdns", shell=True, capture_output=True, startupinfo=startupinfo)
+        else:
+            estado["dns_activo"] = False
+            estado["doh_activo"] = False
+
+        # 2) Capa Tor
+        if var_capa_tor.get():
+            if modo_linux:
+                out_t = bash_run("sudo systemctl start tor 2>&1 && systemctl is-active tor")
+                estado["tor_activo"] = ("active" in out_t.lower())
+                log_s("[+] [TOR] Servicio tor activo en Linux." if estado["tor_activo"] else f"[!] [TOR] No se pudo iniciar tor ({out_t[:80]}).")
+            else:
+                if puerto_local_abierto(9050) or puerto_local_abierto(9150):
+                    estado["tor_activo"] = True
+                    p_ok = 9050 if puerto_local_abierto(9050) else 9150
+                    log_s(f"[+] [TOR] Proxy SOCKS5 de Tor activo detectado en 127.0.0.1:{p_ok}.")
+                else:
+                    ruta_tb = localizar_tor_browser()
+                    if ruta_tb:
+                        subprocess.Popen([ruta_tb])
+                        estado["tor_activo"] = True
+                        log_s(f"[+] [TOR] Lanzando Tor Browser ({ruta_tb}) para levantar circuito SOCKS5 (9150)...")
+                    else:
+                        log_s("[!] [TOR] No hay demonio Tor ni Tor Browser instalado. Usa el botón 'Tor Browser' abajo para instalarlo vía Winget.")
+                        estado["tor_activo"] = False
+        else:
+            estado["tor_activo"] = False
+
+        # 3) Capa Cloudflare WARP (Windows) / I2P (Linux)
+        if var_capa_tunel.get():
+            if modo_linux:
+                out_i = bash_run("sudo systemctl start i2pd 2>&1 && systemctl is-active i2pd")
+                estado["tunel_activo"] = ("active" in out_i.lower())
+                log_s("[+] [I2P] Router i2pd activo (HTTP 4444 / SOCKS5 4447)." if estado["tunel_activo"] else f"[!] [I2P] i2pd no instalado/activo ({out_i[:80]}).")
+            else:
+                ruta_warp = r"C:\Program Files\Cloudflare\Cloudflare WARP\Cloudflare WARP.exe"
+                if os.path.exists(ruta_warp):
+                    subprocess.Popen([ruta_warp])
+                    estado["tunel_activo"] = True
+                    log_s("[+] [WARP] Cliente Cloudflare WARP iniciado (activa el switch en la bandeja del sistema).")
+                else:
+                    log_s("[*] [WARP] Cloudflare WARP no detectado. Instalando versión oficial vía Winget...")
+                    subprocess.run(
+                        "winget install --id Cloudflare.Warp --exact --accept-package-agreements --accept-source-agreements",
+                        shell=True, capture_output=True, startupinfo=startupinfo
+                    )
+                    if os.path.exists(ruta_warp):
+                        subprocess.Popen([ruta_warp])
+                        estado["tunel_activo"] = True
+                        log_s("[+] [WARP] Cloudflare WARP instalado y lanzado con éxito.")
+                    else:
+                        log_s("[-] [WARP] Winget no completó la instalación. Abriendo descarga oficial...")
+                        webbrowser.open("https://developers.cloudflare.com/cloudflare-one/connections/connect-devices/warp/download-warp/")
+                        estado["tunel_activo"] = False
+                if puerto_local_abierto(4444):
+                    log_s("[+] [I2P] Además se detectó un router I2P local activo en 127.0.0.1:4444.")
+        else:
+            estado["tunel_activo"] = False
+
+        # 4) Escudo Anti-Fuga IPv6
+        if var_capa_ipv6.get():
+            if modo_linux:
+                bash_run("sudo sysctl -w net.ipv6.conf.all.disable_ipv6=1 >/dev/null 2>&1")
+                estado["ipv6_bloqueado"] = True
+                log_s("[+] [IPv6] IPv6 deshabilitado temporalmente vía sysctl para prevenir fugas.")
+            else:
+                script_v6 = (
+                    "$adps = Get-NetAdapter | Where-Object { $_.Status -eq 'Up' -and "
+                    "$_.InterfaceDescription -notmatch 'Virtual|VMware|Hyper-V|TAP|Loopback|Bluetooth|WSL' }; "
+                    "$lista = @(); "
+                    "foreach ($a in $adps) { "
+                    "  Disable-NetAdapterBinding -Name $a.Name -ComponentID ms_tcpip6 -ErrorAction SilentlyContinue; "
+                    "  $lista += $a.Name "
+                    "}; "
+                    "Write-Output ($lista -join '|')"
+                )
+                editados = [x for x in ps_run(script_v6).split("|") if x.strip()]
+                estado["adaptadores_ipv6_editados"] = editados
+                estado["ipv6_bloqueado"] = bool(editados)
+                log_s(f"[+] [IPv6] Escudo Anti-Fuga IPv6 aplicado en: {', '.join(editados) if editados else 'ninguno'}.")
+        else:
+            if estado["ipv6_bloqueado"]:
+                if modo_linux:
+                    bash_run("sudo sysctl -w net.ipv6.conf.all.disable_ipv6=0 >/dev/null 2>&1")
+                else:
+                    for adp in estado["adaptadores_ipv6_editados"]:
+                        ps_run(f"Enable-NetAdapterBinding -Name '{adp}' -ComponentID ms_tcpip6 -ErrorAction SilentlyContinue")
+                estado["ipv6_bloqueado"] = False
+                log_s("[*] [IPv6] Enlace IPv6 reactivado en los adaptadores físicos.")
+
+        _refrescar_pills_y_hero()
+        log_s("[+] Escudo actualizado. Ejecuta 'Leak Test' o 'IP & Tor Check' para validar tu salida real.")
+        try: notificar_voz("Escudo de privacidad y red cifrada aplicado correctamente.")
+        except Exception: pass
+
+    def aplicar_capas():
+        threading.Thread(target=_aplicar_capas_worker, daemon=True).start()
+
+    btn_conectar.configure(command=aplicar_capas)
+
+    # --- BOTÓN PANIC (RESTAURACIÓN TOTAL EN 1 CLIC) ---
+    def ejecutar_panic():
+        def _panic_worker():
+            log_s("🚨 [PANIC] Ejecutando desconexión de emergencia y restauración limpia de red...")
+            if modo_linux:
+                bash_run("sudo systemctl stop tor dnscrypt-proxy i2pd 2>/dev/null; sudo sysctl -w net.ipv6.conf.all.disable_ipv6=0 >/dev/null 2>&1")
+            else:
+                ps_run("Get-NetAdapter | Where-Object { $_.Status -eq 'Up' } | Set-DnsClientServerAddress -ResetServerAddresses")
+                ps_run("Get-NetAdapter | Where-Object { $_.Status -eq 'Up' } | Enable-NetAdapterBinding -ComponentID ms_tcpip6 -ErrorAction SilentlyContinue")
+                subprocess.run("ipconfig /flushdns", shell=True, capture_output=True, startupinfo=startupinfo)
+            estado["dns_activo"] = False
+            estado["doh_activo"] = False
+            estado["tor_activo"] = False
+            estado["tunel_activo"] = False
+            estado["ipv6_bloqueado"] = False
+            estado["adaptadores_ipv6_editados"] = []
+            def _reset_vars():
+                if win.winfo_exists():
+                    var_capa_dns.set(False)
+                    var_capa_tor.set(False)
+                    var_capa_tunel.set(False)
+                    var_capa_ipv6.set(False)
+            app.after(0, _reset_vars)
+            _refrescar_pills_y_hero()
+            log_s("[+] [PANIC] Red restaurada a DHCP de fábrica, IPv6 reactivado y caché DNS purgada.")
+        threading.Thread(target=_panic_worker, daemon=True).start()
+
+    btn_panic.configure(command=ejecutar_panic)
+
+    # --- ACCIÓN 1: TOR BROWSER ---
+    def accion_tor_browser():
+        def _w():
+            ruta_tb = localizar_tor_browser()
+            if ruta_tb:
+                log_s(f"[🧅] Abriendo Tor Browser: {ruta_tb}")
+                subprocess.Popen([ruta_tb])
+                estado["tor_activo"] = True
+                _refrescar_pills_y_hero()
+            elif es_win_nativo:
+                if messagebox.askyesno(
+                    "Instalar Tor Browser Oficial",
+                    "No se detectó Tor Browser en tu equipo.\n\n¿Deseas instalar Tor Browser oficial automáticamente usando Winget?",
+                    parent=win
+                ):
+                    log_s("[*] Instalando Tor Browser oficial vía Winget (TorProject.TorBrowser)...")
+                    subprocess.run(
+                        "winget install --id TorProject.TorBrowser --exact --accept-package-agreements --accept-source-agreements",
+                        shell=True, startupinfo=startupinfo
+                    )
+                    log_s("[+] Instalación de Tor Browser finalizada. Revisa tu Escritorio o pulsa el botón de nuevo.")
+            else:
+                log_s("[*] Abriendo descarga oficial de Tor Browser...")
+                webbrowser.open("https://www.torproject.org/download/")
+        threading.Thread(target=_w, daemon=True).start()
+
+    # --- ACCIÓN 2: I2P BROWSER (PERFIL AISLADO CON PROXY 127.0.0.1:4444) ---
+    def accion_i2p_browser():
+        def _w():
+            nav, motor = localizar_navegador_aislado()
+            if not nav:
+                log_s("[-] No se detectó Firefox, Brave, Chrome ni Edge para lanzar el perfil I2P aislado.")
+                return
+            if not puerto_local_abierto(4444):
+                log_s("[!] Aviso: No se detectó router I2P (i2pd) escuchando en 127.0.0.1:4444. El perfil se abrirá pre-configurado; inicia i2pd para navegar sitios .i2p.")
+            perfil_dir = os.path.join(os.environ.get("TEMP", "/tmp"), "tremend_i2p_browser_profile")
+            os.makedirs(perfil_dir, exist_ok=True)
+            if motor == "firefox":
+                user_js = os.path.join(perfil_dir, "user.js")
+                with open(user_js, "w", encoding="utf-8") as f:
+                    f.write(
+                        'user_pref("network.proxy.type", 1);\n'
+                        'user_pref("network.proxy.http", "127.0.0.1");\n'
+                        'user_pref("network.proxy.http_port", 4444);\n'
+                        'user_pref("network.proxy.ssl", "127.0.0.1");\n'
+                        'user_pref("network.proxy.ssl_port", 4444);\n'
+                        'user_pref("network.proxy.socks", "127.0.0.1");\n'
+                        'user_pref("network.proxy.socks_port", 4447);\n'
+                        'user_pref("network.proxy.socks_remote_dns", true);\n'
+                        'user_pref("media.peerconnection.enabled", false);\n'
+                    )
+                subprocess.Popen([nav, "-profile", perfil_dir, "-no-remote", "http://127.0.0.1:7070"])
+            else:
+                subprocess.Popen([
+                    nav, f"--user-data-dir={perfil_dir}",
+                    "--proxy-server=http://127.0.0.1:4444",
+                    "--no-first-run", "http://127.0.0.1:7070"
+                ])
+            log_s(f"[🌐] Navegador I2P aislado lanzado ({os.path.basename(nav)} -> HTTP 127.0.0.1:4444 | Perfil temporal limpio).")
+        threading.Thread(target=_w, daemon=True).start()
+
+    # --- ACCIÓN 3: IP & TOR CHECK (check.torproject.org/api/ip) ---
+    def accion_ip_check():
+        def _w():
+            log_s("[🔎] Consultando check.torproject.org/api/ip y geolocalización de salida...")
+            try:
+                req = urllib.request.Request("https://check.torproject.org/api/ip", headers={"User-Agent": "TREMEND-Shield/1.0"})
+                with urllib.request.urlopen(req, timeout=8) as r:
+                    d_tor = json.loads(r.read().decode("utf-8", errors="ignore"))
+                ip_pub = d_tor.get("IP", "Desconocida")
+                es_tor = bool(d_tor.get("IsTor", False))
+                estado["ip_actual"] = ip_pub
+                estado["es_tor"] = es_tor
+
+                pais, isp = "N/A", "N/A"
+                try:
+                    with urllib.request.urlopen(f"http://ip-api.com/json/{ip_pub}?fields=country,isp,org,as", timeout=6) as r2:
+                        d_geo = json.loads(r2.read().decode("utf-8", errors="ignore"))
+                        pais = d_geo.get("country", "N/A")
+                        isp = d_geo.get("isp", "N/A")
+                except Exception:
+                    pass
+
+                log_s(f"    -> IP Pública : {ip_pub} | País: {pais} | ISP: {isp}")
+                log_s(f"    -> ¿Salida Tor?: {'SÍ (IsTor=true ✅)' if es_tor else 'NO (IsTor=false — conexión directa o VPN)'}")
+
+                # Si hay proxy SOCKS5 local de Tor (9050 o 9150), también lo probamos con curl --socks5-hostname
+                p_tor = 9050 if puerto_local_abierto(9050) else (9150 if puerto_local_abierto(9150) else None)
+                if p_tor and shutil.which("curl"):
+                    out_c = subprocess.run(
+                        ["curl", "-s", "--max-time", "10", "--socks5-hostname", f"127.0.0.1:{p_tor}", "https://check.torproject.org/api/ip"],
+                        capture_output=True, text=True, startupinfo=startupinfo
+                    ).stdout.strip()
+                    if out_c:
+                        log_s(f"    -> Túnel SOCKS5 local (:{p_tor}): {out_c}")
+                        if '"IsTor":true' in out_c.replace(" ", ""):
+                            estado["tor_activo"] = True
+                _refrescar_pills_y_hero()
+            except Exception as e:
+                log_s(f"[-] Error verificando IP pública: {e}")
+        threading.Thread(target=_w, daemon=True).start()
+
+    # --- ACCIÓN 4: LEAK TEST (4 VECTORES: TOR_EXIT, DNS_LEAK/DoH, IPV6_LEAK, WEBRTC) ---
+    def accion_leak_test():
+        def _w():
+            log_s("[🛡️] === INICIANDO LEAK TEST (4 VECTORES DE FUGA) ===")
+            alertas = 0
+
+            # [1/4] TOR_EXIT
+            log_s("[LEAK TEST 1/4] Running: TOR_EXIT...")
+            try:
+                with urllib.request.urlopen("https://check.torproject.org/api/ip", timeout=8) as r:
+                    dt = json.loads(r.read().decode("utf-8", errors="ignore"))
+                estado["ip_actual"] = dt.get("IP", "N/A")
+                estado["es_tor"] = bool(dt.get("IsTor", False))
+                log_s(f"    -> Salida actual: {estado['ip_actual']} | IsTor={estado['es_tor']}")
+            except Exception as e:
+                log_s(f"    -> No se pudo contactar check.torproject.org: {e}")
+
+            # [2/4] DNS_LEAK / DoH
+            log_s("[LEAK TEST 2/4] Running: DNS_LEAK & DoH...")
+            if modo_linux:
+                res_dns = bash_run("grep -E '^nameserver' /etc/resolv.conf | head -n 4")
+                log_s(f"    -> /etc/resolv.conf:\n{res_dns or 'Sin datos'}")
+            else:
+                dns_act = ps_run(
+                    "Get-DnsClientServerAddress -AddressFamily IPv4 | Where-Object { $_.ServerAddresses.Count -gt 0 } | "
+                    "ForEach-Object { $_.InterfaceAlias + ': ' + ($_.ServerAddresses -join ', ') }"
+                )
+                doh_cfg = ps_run("Get-DnsClientDohServerAddress -ErrorAction SilentlyContinue | Select-Object -ExpandProperty ServerAddress")
+                dns_privados = ("1.1.1.1", "1.0.0.1", "9.9.9.9", "94.140.14.", "194.242.2.", "76.76.2.", "1.1.1.2", "1.1.1.3", "8.8.8.8")
+                usa_privado = any(dp in dns_act for dp in dns_privados)
+                if usa_privado:
+                    log_s(f"    -> [OK] DNS Privado detectado: {dns_act.replace(chr(10), ' | ')}")
+                else:
+                    alertas += 1
+                    log_s(f"    -> [⚠️ RIESGO DNS] Usas DNS del router/ISP sin filtro: {dns_act.replace(chr(10), ' | ')}")
+                if doh_cfg:
+                    log_s(f"    -> [OK] Plantillas DoH cifradas activas en Windows ({len(doh_cfg.splitlines())} servidores).")
+                else:
+                    log_s("    -> [ℹ️] Sin plantillas DoH personalizadas registradas aún (activa la Capa 1 con DoH).")
+
+            # [3/4] IPV6_LEAK
+            log_s("[LEAK TEST 3/4] Running: IPV6_LEAK...")
+            if modo_linux:
+                v6_out = bash_run("ip -6 addr show scope global 2>/dev/null | grep inet6")
+                if v6_out:
+                    alertas += 1
+                    log_s("    -> [⚠️ FUGA IPv6] Dirección IPv6 global pública activa (puede filtrar identidad fuera de túneles IPv4).")
+                else:
+                    log_s("    -> [OK] Cero direcciones IPv6 públicas expuestas.")
+            else:
+                v6_out = ps_run(
+                    "Get-NetIPAddress -AddressFamily IPv6 -ErrorAction SilentlyContinue | "
+                    "Where-Object { $_.IPAddress -notlike 'fe80*' -and $_.IPAddress -ne '::1' -and $_.PrefixOrigin -ne 'WellKnown' } | "
+                    "Select-Object -ExpandProperty IPAddress"
+                )
+                if v6_out:
+                    alertas += 1
+                    log_s(f"    -> [⚠️ FUGA IPv6] IPv6 pública detectada ({v6_out.splitlines()[0]}). Activa la Capa 4 'Escudo Anti-IPv6' si usas túneles IPv4.")
+                else:
+                    log_s("    -> [OK] Sin IPv6 global pública expuesta (protegido contra IPv6 Leak).")
+
+            # [4/4] WEBRTC_UDP & RASTREO DE SESIÓN
+            log_s("[LEAK TEST 4/4] Running: WEBRTC_UDP & Fingerprinting...")
+            ips_lan = []
+            try:
+                for _, addrs in psutil.net_if_addrs().items():
+                    for a in addrs:
+                        if a.family == socket.AF_INET and not a.address.startswith("127.") and not a.address.startswith("169.254."):
+                            ips_lan.append(a.address)
+            except Exception:
+                pass
+            log_s(f"    -> IPs LAN locales visibles para WebRTC: {', '.join(ips_lan) if ips_lan else 'Ninguna'}.")
+            log_s("    -> Recuerda: ocultar tu IP NO elimina cookies, cuentas iniciadas ni huella del navegador (usa 'Limpiar Cookies' o perfiles aislados).")
+
+            log_s(f"[+] LEAK TEST FINALIZADO · Alertas detectadas: {alertas}")
+            _refrescar_pills_y_hero()
+        threading.Thread(target=_w, daemon=True).start()
+
+    # --- ACCIÓN 5: AUDITORÍA ANTI-FUGAS WI-FI PÚBLICO / VPN (PUNTUACIÓN 0-100) ---
+    def accion_auditoria_wifi_vpn():
+        def _w():
+            log_s("[☕] === AUDITORÍA DE RED PÚBLICA / WI-FI DE CAFÉ Y VPN (0-100 PTS) ===")
+            puntos = 0
+            hallazgos = []
+
+            # 1) Cifrado Wi-Fi (25 pts)
+            log_s("[1/5] Auditando cifrado Wi-Fi / enlace físico...")
+            if modo_linux:
+                w_out = bash_run("nmcli -t -f ACTIVE,SSID,SECURITY dev wifi 2>/dev/null | grep '^yes' | head -n 1")
+                if not w_out:
+                    puntos += 25
+                    log_s("    -> [OK +25] Enlace cableado o sin Wi-Fi abierto detectado.")
+                elif "WPA3" in w_out.upper() or "SAE" in w_out.upper():
+                    puntos += 25
+                    log_s(f"    -> [OK +25] Wi-Fi moderno WPA3: {w_out}")
+                elif "WPA2" in w_out.upper():
+                    puntos += 20
+                    log_s(f"    -> [OK +20] Wi-Fi cifrado WPA2: {w_out}")
+                else:
+                    hallazgos.append("Wi-Fi sin cifrado seguro (Abierto/WEP)")
+                    log_s(f"    -> [🔥 ALERTA +0] Wi-Fi inseguro/abierto: {w_out}")
+            else:
+                w_out = subprocess.run(
+                    "netsh wlan show interfaces", shell=True, capture_output=True, text=True,
+                    encoding="utf-8", errors="ignore", startupinfo=startupinfo
+                ).stdout
+                m_auth = re.search(r'(?:Autenticaci[oó]n|Authentication)\s*:\s*(.+)', w_out, re.IGNORECASE)
+                m_ssid = re.search(r'^\s*SSID\s*:\s*(.+)', w_out, re.IGNORECASE | re.MULTILINE)
+                if not m_auth:
+                    puntos += 25
+                    log_s("    -> [OK +25] Conexión por cable Ethernet (sin exposición de radio Wi-Fi).")
+                else:
+                    auth_txt = m_auth.group(1).strip()
+                    ssid_txt = m_ssid.group(1).strip() if m_ssid else "Wi-Fi"
+                    auth_up = auth_txt.upper()
+                    if "WPA3" in auth_up:
+                        puntos += 25
+                        log_s(f"    -> [OK +25] Wi-Fi '{ssid_txt}' con cifrado fuerte ({auth_txt}).")
+                    elif "WPA2" in auth_up:
+                        puntos += 20
+                        log_s(f"    -> [OK +20] Wi-Fi '{ssid_txt}' con cifrado WPA2 ({auth_txt}).")
+                    else:
+                        hallazgos.append(f"Wi-Fi '{ssid_txt}' con seguridad débil/abierta ({auth_txt})")
+                        log_s(f"    -> [🔥 PELIGRO +0] Wi-Fi '{ssid_txt}' inseguro ({auth_txt}). ¡Activa VPN/WARP inmediatamente!")
+
+            # 2) Escudo Anti-MITM / ARP Spoofing (20 pts)
+            log_s("[2/5] Buscando ataques MITM / ARP Spoofing en tu red local...")
+            mac_a_ips = {}
+            arp_txt = bash_run("ip neigh 2>/dev/null") if modo_linux else subprocess.run(
+                "arp -a", shell=True, capture_output=True, text=True,
+                encoding="utf-8", errors="ignore", startupinfo=startupinfo
+            ).stdout
+            for m_arp in re.finditer(r'(\d{1,3}(?:\.\d{1,3}){3})\s+([0-9a-fA-F]{2}(?:[:-][0-9a-fA-F]{2}){5})', arp_txt):
+                ip_a, mac_a = m_arp.group(1), m_arp.group(2).lower().replace("-", ":")
+                if mac_a == "ff:ff:ff:ff:ff:ff" or mac_a.startswith(("01:00:5e", "33:33:")):
+                    continue
+                if ip_a.startswith(("224.", "239.", "255.")) or ip_a.endswith(".255"):
+                    continue
+                mac_a_ips.setdefault(mac_a, set()).add(ip_a)
+            dups_arp = {m: ips for m, ips in mac_a_ips.items() if len(ips) > 1}
+            if not dups_arp:
+                puntos += 20
+                log_s("    -> [OK +20] Tabla ARP limpia: cero MACs duplicadas (sin indicios de ARP Spoofing).")
+            else:
+                hallazgos.append("Posible ARP Spoofing / MITM detectado en la red")
+                for m_dup, ips_dup in list(dups_arp.items())[:3]:
+                    log_s(f"    -> [🔥 ALERTA MITM +0] MAC {m_dup} suplantando múltiples IPs: {', '.join(sorted(ips_dup))}")
+
+            # 3) Detección de Túnel VPN / WARP / Tor (20 pts)
+            log_s("[3/5] Verificando si tu tráfico sale por un túnel cifrado (VPN / WARP / Tor)...")
+            vpn_keywords = ("warp", "cloudflare", "wireguard", "wg", "tun", "tap", "proton", "nord", "mullvad", "openvpn", "tailscale", "zerotier", "wintun")
+            adaptadores_vpn = []
+            try:
+                stats_if = psutil.net_if_stats()
+                for nombre_if, st in stats_if.items():
+                    if st.isup and any(k in nombre_if.lower() for k in vpn_keywords):
+                        adaptadores_vpn.append(nombre_if)
+            except Exception:
+                pass
+            if adaptadores_vpn or estado["es_tor"] or puerto_local_abierto(9050) or puerto_local_abierto(9150):
+                puntos += 20
+                etq_t = ", ".join(adaptadores_vpn) if adaptadores_vpn else "Circuito Tor SOCKS5"
+                log_s(f"    -> [OK +20] Túnel cifrado activo detectado: {etq_t}.")
+            else:
+                hallazgos.append("Sin VPN/WARP/Tor activo (tu tráfico sale directo al router)")
+                log_s("    -> [⚠️ AVISO +0] No se detectó adaptador VPN/WARP ni salida Tor activa.")
+
+            # 4) DNS Privado & Cifrado DoH (20 pts)
+            log_s("[4/5] Verificando privacidad DNS y cifrado DoH...")
+            if modo_linux:
+                out_d = bash_run("systemctl is-active dnscrypt-proxy 2>/dev/null")
+                if "active" in out_d.lower():
+                    puntos += 20
+                    log_s("    -> [OK +20] dnscrypt-proxy cifrado activo.")
+                else:
+                    hallazgos.append("DNS sin cifrar (dnscrypt-proxy inactivo)")
+                    log_s("    -> [⚠️ AVISO +0] dnscrypt-proxy inactivo.")
+            else:
+                dns_act = ps_run(
+                    "Get-DnsClientServerAddress -AddressFamily IPv4 | Where-Object { $_.ServerAddresses.Count -gt 0 } | "
+                    "Select-Object -ExpandProperty ServerAddresses"
+                )
+                doh_cfg = ps_run("Get-DnsClientDohServerAddress -ErrorAction SilentlyContinue | Select-Object -ExpandProperty ServerAddress")
+                dns_privados = ("1.1.1.1", "1.0.0.1", "9.9.9.9", "94.140.14.", "194.242.2.", "76.76.2.", "1.1.1.2", "1.1.1.3", "8.8.8.8")
+                if any(dp in dns_act for dp in dns_privados):
+                    puntos += 12
+                    if doh_cfg:
+                        puntos += 8
+                        log_s("    -> [OK +20] DNS privado + cifrado DoH activo (router/ISP bloqueado para espiar consultas).")
+                    else:
+                        hallazgos.append("DNS privado sin cifrado DoH activado")
+                        log_s("    -> [ℹ️ +12] DNS privado activo, pero falta activar cifrado DoH.")
+                else:
+                    hallazgos.append("DNS del router público/ISP expuesto")
+                    log_s("    -> [⚠️ RIESGO +0] Estás usando el DNS del router/ISP (puede espiar o manipular tus dominios).")
+
+            # 5) Escudo Anti-Fuga IPv6 (15 pts)
+            log_s("[5/5] Auditando exposición IPv6 pública...")
+            v6_out = bash_run("ip -6 addr show scope global 2>/dev/null | grep inet6") if modo_linux else ps_run(
+                "Get-NetIPAddress -AddressFamily IPv6 -ErrorAction SilentlyContinue | "
+                "Where-Object { $_.IPAddress -notlike 'fe80*' -and $_.IPAddress -ne '::1' -and $_.PrefixOrigin -ne 'WellKnown' } | "
+                "Select-Object -ExpandProperty IPAddress"
+            )
+            if not v6_out:
+                puntos += 15
+                log_s("    -> [OK +15] Cero fugas IPv6 públicas detectadas.")
+            else:
+                hallazgos.append("Dirección IPv6 global pública expuesta")
+                log_s(f"    -> [⚠️ RIESGO +0] IPv6 pública expuesta ({v6_out.splitlines()[0]}).")
+
+            veredicto = "🟢 RED BLINDADA" if puntos >= 80 else ("🟡 RIESGO MODERADO" if puntos >= 50 else "🔴 PELIGRO EN RED PÚBLICA")
+            log_s(f"\n[★] VEREDICTO AUDITORÍA WI-FI / VPN: {puntos}/100 PTS — {veredicto}")
+
+            if puntos < 80 and win.winfo_exists():
+                resumen_h = "\n".join(f"• {h}" for h in hallazgos) if hallazgos else "• Faltan capas de cifrado."
+                def _preguntar_blindaje():
+                    if win.winfo_exists() and messagebox.askyesno(
+                        f"Auditoría Wi-Fi / VPN ({puntos}/100 pts)",
+                        f"Resultado: {veredicto}\n\nDebilidades detectadas:\n{resumen_h}\n\n"
+                        "¿Deseas activar el AUTO-BLINDAJE PARA RED PÚBLICA ahora?\n"
+                        "(Inyecta DNS Cloudflare/Quad9 con DoH cifrado + Bloqueo Anti-Fuga IPv6).",
+                        parent=win
+                    ):
+                        var_capa_dns.set(True)
+                        var_doh.set(True)
+                        var_capa_ipv6.set(True)
+                        aplicar_capas()
+                app.after(0, _preguntar_blindaje)
+        threading.Thread(target=_w, daemon=True).start()
+
+    # --- ACCIÓN 6: ONION DROP (COMPARTIR CARPETA EFÍMERA .ONION) ---
+    def accion_onion_drop():
+        logica_onion_drop(log)
+
+    # --- ACCIÓN 7: PUENTE ANTI-HUELLA / COOKIES (MANTENIMIENTO #11) ---
+    def accion_limpiar_cookies():
+        abrir_consola_y_ejecutar("ESCUDO DE NAVEGADORES (COOKIES / 2FA)", logica_limpiar_navegadores)
+
+    # --- ACCIÓN 8: ENTROPY SHIELD OFICIAL (LINUX / GITHUB) ---
+    def accion_entropy_linux():
+        if modo_linux or (not es_win_nativo):
+            if messagebox.askyesno(
+                "Instalar Entropy Shield Oficial (Linux)",
+                "Se ejecutará el instalador oficial de berk-kucuk/entropy-shield (Licencia MIT) en Linux/WSL:\n\n"
+                "git clone https://github.com/berk-kucuk/entropy-shield.git\n"
+                "cd entropy-shield && sudo bash install.sh\n\n¿Deseas continuar?",
+                parent=win
+            ):
+                def _inst():
+                    log_s("[🐧] Clonando berk-kucuk/entropy-shield...")
+                    out = bash_run("cd ~ && (test -d entropy-shield || git clone https://github.com/berk-kucuk/entropy-shield.git) && ls -la ~/entropy-shield", timeout=45)
+                    log_s(out or "[!] Revisa que git esté instalado en tu distro Linux/WSL.")
+                    log_s("[*] Para finalizar la instalación con privilegios root ejecuta en tu terminal Linux: cd ~/entropy-shield && sudo bash install.sh")
+                threading.Thread(target=_inst, daemon=True).start()
+        else:
+            log_s("[🌐] Abriendo repositorio oficial berk-kucuk/entropy-shield (MIT) en GitHub...")
+            webbrowser.open("https://github.com/berk-kucuk/entropy-shield")
+
+    botones_rapidos = [
+        ("🧅 Tor Browser", accion_tor_browser, "#1E293B", "#A855F7"),
+        ("🌐 I2P Browser (Aislado)", accion_i2p_browser, "#1E293B", "#F59E0B"),
+        ("🔎 IP & Tor Check", accion_ip_check, "#1E293B", "#38BDF8"),
+        ("🛡️ Leak Test (4 Fugas)", accion_leak_test, "#0F2922", "#10B981"),
+        ("☕ Auditoría Wi-Fi / VPN", accion_auditoria_wifi_vpn, "#1E293B", "#FBBF24"),
+        ("🧅 Onion Drop (.onion)", accion_onion_drop, "#23123A", "#C084FC"),
+        ("🍪 Limpiar Cookies / 2FA", accion_limpiar_cookies, "#1E293B", "#EC4899"),
+        ("🐧 Entropy Shield Linux", accion_entropy_linux, "#1E293B", "#64748B"),
+    ]
+    for idx, (txt_b, cmd_b, bg_b, brd_b) in enumerate(botones_rapidos):
+        r, c = divmod(idx, 4)
+        ctk.CTkButton(
+            grid_acc, text=txt_b, command=cmd_b, height=36,
+            font=("Arial", 11, "bold"), fg_color=bg_b, hover_color="#334155",
+            border_width=1, border_color=brd_b, text_color="#E2E8F0"
+        ).grid(row=r, column=c, sticky="ew", padx=4, pady=4)
+
+    # Botones de la barra del Log de Actividad
+    def exportar_log_shield():
+        escritorio = os.path.join(os.environ.get("USERPROFILE", os.path.expanduser("~")), "Desktop")
+        if not os.path.exists(escritorio):
+            escritorio = os.path.join(os.environ.get("USERPROFILE", os.path.expanduser("~")), "Escritorio")
+        if not os.path.exists(escritorio):
+            escritorio = os.path.expanduser("~")
+        ruta = os.path.join(escritorio, "TREMEND_Privacy_Shield_Report.txt")
+        try:
+            with open(ruta, "w", encoding="utf-8") as f:
+                f.write("=== TREMEND ENTROPY PRIVACY SHIELD — REPORTE DE AUDITORÍA ===\n\n")
+                f.write("\n".join(estado["historial"]))
+            messagebox.showinfo("Reporte Exportado", f"Reporte guardado en:\n{ruta}", parent=win)
+        except Exception as e:
+            messagebox.showerror("Error", f"No se pudo guardar el reporte: {e}", parent=win)
+
+    def limpiar_log_shield():
+        estado["historial"].clear()
+        txt_act.configure(state="normal")
+        txt_act.delete("1.0", "end")
+        txt_act.configure(state="disabled")
+
+    ctk.CTkButton(act_hdr, text="📄 Exportar", width=85, height=24, font=("Arial", 11, "bold"), fg_color="#1E293B", hover_color="#334155", command=exportar_log_shield).pack(side="right", padx=(4, 10))
+    ctk.CTkButton(act_hdr, text="🧹 Limpiar", width=75, height=24, font=("Arial", 11), fg_color="#1E293B", hover_color="#334155", command=limpiar_log_shield).pack(side="right", padx=4)
+    ctk.CTkButton(act_hdr, text="🔎 Caché DNS", width=95, height=24, font=("Arial", 11, "bold"), fg_color="#1E293B", hover_color="#334155", text_color="#38BDF8", command=lambda: abrir_consola_y_ejecutar("AUDITAR DNS", logica_auditar_cache_dns)).pack(side="right", padx=4)
+
+    # --- MONITOR EN VIVO DE TRÁFICO (DOWNLOAD / UPLOAD KB/s) ---
+    def _monitor_trafico():
+        try:
+            io_prev = psutil.net_io_counters()
+            rx_p, tx_p = io_prev.bytes_recv, io_prev.bytes_sent
+        except Exception:
+            rx_p, tx_p = 0, 0
+        while win.winfo_exists():
+            time.sleep(1.5)
+            try:
+                io_now = psutil.net_io_counters()
+                dl_kb = (io_now.bytes_recv - rx_p) / 1.5 / 1024.0
+                ul_kb = (io_now.bytes_sent - tx_p) / 1.5 / 1024.0
+                rx_p, tx_p = io_now.bytes_recv, io_now.bytes_sent
+                def _u(d=dl_kb, u=ul_kb):
+                    if win.winfo_exists():
+                        lbl_dl_hero.configure(text=f"↓ Download: {d:.1f} KB/s")
+                        lbl_ul_hero.configure(text=f"↑ Upload  : {u:.1f} KB/s")
+                app.after(0, _u)
+            except Exception:
+                break
+
+    threading.Thread(target=_monitor_trafico, daemon=True).start()
+
+    # Arranque inicial + detección rápida de puertos locales Tor/I2P
+    log_s(f"[+] Entropy Privacy Shield ({titulo_modo}) listo. Créditos de arquitectura: berk-kucuk/entropy-shield (MIT).")
+    if puerto_local_abierto(9050) or puerto_local_abierto(9150):
+        estado["tor_activo"] = True
+        log_s("[+] Proxy Tor SOCKS5 local ya detectado en ejecución.")
+    if puerto_local_abierto(4444):
+        log_s("[+] Router I2P local (127.0.0.1:4444) detectado en ejecución.")
+    _refrescar_pills_y_hero()
+    accion_ip_check()
+
+# ============================================================================
+# 3.0.6 ONION DROP — COMPARTICIÓN EFÍMERA .ONION (SIN ABRIR PUERTOS EN ROUTER)
+# ============================================================================
+def logica_onion_drop(log=None):
+    """
+    Compartición efímera de carpetas por red Tor (.onion v3) o loopback local.
+    Monta un servidor HTTP solo lectura estrictamente en 127.0.0.1 con protección
+    opcional por PIN, temporizador de auto-destrucción y servicio oculto Tor temporal.
+    Inspirado en el módulo Onion Server de Entropy Shield (berk-kucuk · MIT).
+    """
+    import os, html, time, socket, shutil, secrets, tempfile, datetime, subprocess, threading, urllib.parse
+    from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+    from tkinter import filedialog, messagebox
+    import customtkinter as ctk
+
+    es_win = (os.name == "nt")
+    startupinfo = None
+    if es_win:
+        startupinfo = subprocess.STARTUPINFO()
+        startupinfo.dwFlags |= subprocess.STARTF_USESHOWWINDOW
+
+    def localizar_tor_exe():
+        en_path = shutil.which("tor")
+        if en_path:
+            return en_path
+        if not es_win:
+            return ""
+        candidatos = [
+            os.path.join(os.environ.get("USERPROFILE", ""), "Desktop", "Tor Browser", "Browser", "TorBrowser", "Tor", "tor.exe"),
+            os.path.join(os.environ.get("USERPROFILE", ""), "Escritorio", "Tor Browser", "Browser", "TorBrowser", "Tor", "tor.exe"),
+            os.path.join(os.environ.get("LOCALAPPDATA", ""), "Tor Browser", "Browser", "TorBrowser", "Tor", "tor.exe"),
+            r"C:\Program Files\Tor Browser\Browser\TorBrowser\Tor\tor.exe",
+            r"C:\Tor Browser\Browser\TorBrowser\Tor\tor.exe",
+            r"C:\Tor\tor.exe",
+        ]
+        for c in candidatos:
+            if c and os.path.exists(c):
+                return c
+        return ""
+
+    def puerto_libre():
+        with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
+            s.bind(("127.0.0.1", 0))
+            return s.getsockname()[1]
+
+    srv_state = {
+        "activo": False,
+        "httpd": None,
+        "tor_proc": None,
+        "temp_dir": None,
+        "url_onion": "",
+        "url_local": "",
+        "pin_activo": "",
+        "expira_ts": 0.0,
+        "descargas": 0,
+    }
+
+    win_od = ctk.CTkToplevel(app)
+    win_od.title("TREMEND - Onion Drop (Compartición Efímera .onion)")
+    win_od.geometry("820x620")
+    win_od.minsize(720, 540)
+    win_od.configure(fg_color="#090D16")
+
+    # Encabezado
+    hdr = ctk.CTkFrame(win_od, fg_color="#111827", corner_radius=12, border_width=1, border_color="#A855F7")
+    hdr.pack(fill="x", padx=18, pady=(14, 8))
+    ctk.CTkLabel(hdr, text="🧅 ONION DROP · SERVIDOR EFÍMERO .ONION (SIN ABRIR PUERTOS)", font=("Arial", 16, "bold"), text_color="#D8B4FE").pack(pady=(10, 2))
+    ctk.CTkLabel(
+        hdr,
+        text="Publica cualquier carpeta como servicio oculto .onion v3 solo lectura con auto-destrucción. Nunca expone tu IP residencial.",
+        font=("Arial", 12), text_color="#94A3B8"
+    ).pack(pady=(0, 10))
+
+    # Configuración
+    cfg = ctk.CTkFrame(win_od, fg_color="#111827", corner_radius=12, border_width=1, border_color="#1F2937")
+    cfg.pack(fill="x", padx=18, pady=6)
+
+    f_carp = ctk.CTkFrame(cfg, fg_color="transparent")
+    f_carp.pack(fill="x", padx=14, pady=(10, 6))
+    ctk.CTkLabel(f_carp, text="Carpeta a compartir:", font=("Arial", 12, "bold"), text_color="#E2E8F0").pack(side="left", padx=(0, 8))
+    var_carpeta = ctk.StringVar(value="")
+    ctk.CTkEntry(f_carp, textvariable=var_carpeta, placeholder_text="Selecciona una carpeta (Ej: C:\\Reportes_Cliente)", font=("Consolas", 12), fg_color="#0F172A").pack(side="left", fill="x", expand=True, padx=(0, 8))
+
+    def elegir_carpeta():
+        ruta = filedialog.askdirectory(title="Selecciona la carpeta para Onion Drop", parent=win_od)
+        if ruta:
+            var_carpeta.set(ruta)
+
+    ctk.CTkButton(f_carp, text="📂 Examinar", width=110, font=("Arial", 12, "bold"), fg_color="#334155", hover_color="#475569", command=elegir_carpeta).pack(side="right")
+
+    f_opts = ctk.CTkFrame(cfg, fg_color="transparent")
+    f_opts.pack(fill="x", padx=14, pady=(2, 10))
+    ctk.CTkLabel(f_opts, text="Auto-destrucción:", font=("Arial", 12, "bold"), text_color="#94A3B8").pack(side="left", padx=(0, 6))
+    var_tiempo = ctk.StringVar(value="15 min")
+    ctk.CTkOptionMenu(f_opts, values=["15 min", "30 min", "60 min", "Manual"], variable=var_tiempo, width=105, fg_color="#0F172A", button_color="#334155").pack(side="left", padx=(0, 18))
+
+    var_usar_pin = ctk.BooleanVar(value=True)
+    ctk.CTkCheckBox(
+        f_opts, text="Proteger con PIN efímero en URL (?pin=XXXXXX)", variable=var_usar_pin,
+        font=("Arial", 12, "bold"), text_color="#38BDF8", fg_color="#0284C7"
+    ).pack(side="left")
+
+    lbl_timer = ctk.CTkLabel(f_opts, text="● Detenido", font=("Consolas", 12, "bold"), text_color="#94A3B8")
+    lbl_timer.pack(side="right")
+
+    # Tarjeta de enlace .onion generado
+    card_url = ctk.CTkFrame(win_od, fg_color="#0B1120", corner_radius=10, border_width=1, border_color="#334155")
+    card_url.pack(fill="x", padx=18, pady=6)
+
+    lbl_url_tit = ctk.CTkLabel(card_url, text="Dirección Efímera Generada:", font=("Arial", 11, "bold"), text_color="#94A3B8")
+    lbl_url_tit.pack(anchor="w", padx=12, pady=(8, 2))
+
+    f_url_row = ctk.CTkFrame(card_url, fg_color="transparent")
+    f_url_row.pack(fill="x", padx=12, pady=(0, 10))
+    var_url_mostrar = ctk.StringVar(value="Inicia el servidor para generar tu enlace .onion v3...")
+    ent_url = ctk.CTkEntry(f_url_row, textvariable=var_url_mostrar, font=("Consolas", 12, "bold"), text_color="#00FFCC", fg_color="#050811", state="readonly")
+    ent_url.pack(side="left", fill="x", expand=True, padx=(0, 8))
+
+    def copiar_enlace():
+        u = srv_state["url_onion"] or srv_state["url_local"]
+        if not u:
+            return
+        try:
+            win_od.clipboard_clear()
+            win_od.clipboard_append(u)
+            log_od(f"[📋] Enlace copiado al portapapeles: {u}")
+        except Exception:
+            pass
+
+    ctk.CTkButton(f_url_row, text="📋 Copiar Enlace", width=130, font=("Arial", 12, "bold"), fg_color="#7C3AED", hover_color="#6D28D9", command=copiar_enlace).pack(side="right")
+
+    # Botonera inferior anclada primero
+    bar_od = ctk.CTkFrame(win_od, fg_color="transparent")
+    bar_od.pack(side="bottom", fill="x", padx=18, pady=(6, 14))
+
+    btn_iniciar = ctk.CTkButton(bar_od, text="🚀 Publicar Carpeta (.onion)", height=40, font=("Arial", 13, "bold"), fg_color="#10B981", hover_color="#059669", text_color="#000000")
+    btn_iniciar.pack(side="left", fill="x", expand=True, padx=(0, 6))
+
+    btn_detener = ctk.CTkButton(bar_od, text="⏹️ Detener y Destruir Servicio", height=40, font=("Arial", 13, "bold"), fg_color="#991B1B", hover_color="#DC2626", state="disabled")
+    btn_detener.pack(side="right", fill="x", expand=True, padx=(6, 0))
+
+    # Log de accesos en vivo
+    txt_od = ctk.CTkTextbox(win_od, font=("Consolas", 12), fg_color="#050811", text_color="#00FFCC", border_width=1, border_color="#1E293B")
+    txt_od.pack(side="top", fill="both", expand=True, padx=18, pady=6)
+    txt_od.configure(state="disabled")
+
+    def log_od(msg):
+        sello = datetime.datetime.now().strftime("%H:%M:%S")
+        linea = f"[{sello}] {msg}"
+        if log:
+            try: log(linea)
+            except Exception: pass
+        def _u():
+            if txt_od.winfo_exists():
+                txt_od.configure(state="normal")
+                txt_od.insert("end", linea + "\n")
+                txt_od.see("end")
+                txt_od.configure(state="disabled")
+        try: app.after(0, _u)
+        except Exception: pass
+
+    def _detener_todo(motivo="Detenido por el usuario"):
+        srv_state["activo"] = False
+        if srv_state["httpd"]:
+            try:
+                srv_state["httpd"].shutdown()
+                srv_state["httpd"].server_close()
+            except Exception:
+                pass
+            srv_state["httpd"] = None
+        if srv_state["tor_proc"]:
+            try:
+                srv_state["tor_proc"].terminate()
+                srv_state["tor_proc"].wait(timeout=4)
+            except Exception:
+                try: srv_state["tor_proc"].kill()
+                except Exception: pass
+            srv_state["tor_proc"] = None
+        if srv_state["temp_dir"] and os.path.exists(srv_state["temp_dir"]):
+            try: shutil.rmtree(srv_state["temp_dir"], ignore_errors=True)
+            except Exception: pass
+            srv_state["temp_dir"] = None
+        srv_state["url_onion"] = ""
+        srv_state["url_local"] = ""
+        log_od(f"[⏹️] Servicio destruido ({motivo}). Llaves .onion temporales eliminadas del disco.")
+        def _ui_off():
+            if win_od.winfo_exists():
+                btn_iniciar.configure(state="normal")
+                btn_detener.configure(state="disabled")
+                lbl_timer.configure(text="● Destruido", text_color="#94A3B8")
+                card_url.configure(border_color="#334155")
+                var_url_mostrar.set("Servicio detenido. La dirección .onion dejó de existir.")
+        try: app.after(0, _ui_off)
+        except Exception: pass
+
+    def iniciar_onion_drop():
+        carpeta = var_carpeta.get().strip()
+        if not carpeta or not os.path.isdir(carpeta):
+            messagebox.showwarning("Carpeta Requerida", "Selecciona primero una carpeta válida para compartir.", parent=win_od)
+            return
+
+        pin_code = f"{secrets.randbelow(900000) + 100000}" if var_usar_pin.get() else ""
+        srv_state["pin_activo"] = pin_code
+        srv_state["descargas"] = 0
+        puerto = puerto_libre()
+
+        class _OnionHandler(SimpleHTTPRequestHandler):
+            def __init__(self, *args, **kwargs):
+                super().__init__(*args, directory=carpeta, **kwargs)
+
+            def log_message(self, fmt, *args):
+                pass
+
+            def _check_pin(self):
+                if not pin_code:
+                    return True
+                parsed = urllib.parse.urlsplit(self.path)
+                qs = urllib.parse.parse_qs(parsed.query)
+                cookie_hdr = self.headers.get("Cookie", "")
+                if qs.get("pin", [""])[0] == pin_code:
+                    return "set_cookie"
+                if f"tremend_pin={pin_code}" in cookie_hdr:
+                    return True
+                return False
+
+            def do_GET(self):
+                auth = self._check_pin()
+                if not auth:
+                    self.send_response(403)
+                    self.send_header("Content-Type", "text/html; charset=utf-8")
+                    self.end_headers()
+                    self.wfile.write(
+                        b"<html><body style='background:#090D16;color:#F87171;font-family:monospace;padding:40px;'>"
+                        b"<h2>TREMEND Onion Drop - Acceso Denegado (PIN requerido)</h2>"
+                        b"<p>Agrega ?pin=XXXXXX al final del enlace proporcionado.</p></body></html>"
+                    )
+                    log_od(f"[🛡️] Acceso bloqueado sin PIN válido -> {self.path}")
+                    return
+                if auth == "set_cookie":
+                    parsed = urllib.parse.urlsplit(self.path)
+                    clean_path = parsed.path or "/"
+                    self.send_response(302)
+                    self.send_header("Set-Cookie", f"tremend_pin={pin_code}; HttpOnly; SameSite=Lax; Path=/")
+                    self.send_header("Location", clean_path)
+                    self.end_headers()
+                    return
+                ruta_limpia = urllib.parse.unquote(urllib.parse.urlsplit(self.path).path)
+                srv_state["descargas"] += 1
+                log_od(f"[📥 #{srv_state['descargas']}] Solicitud recibida: {html.escape(ruta_limpia)}")
+                super().do_GET()
+
+        try:
+            httpd = ThreadingHTTPServer(("127.0.0.1", puerto), _OnionHandler)
+        except Exception as e:
+            messagebox.showerror("Error HTTP", f"No se pudo levantar el servidor local: {e}", parent=win_od)
+            return
+
+        srv_state["httpd"] = httpd
+        srv_state["activo"] = True
+        sufijo_pin = f"/?pin={pin_code}" if pin_code else "/"
+        srv_state["url_local"] = f"http://127.0.0.1:{puerto}{sufijo_pin}"
+
+        mins_map = {"15 min": 900, "30 min": 1800, "60 min": 3600, "Manual": 0}
+        dur = mins_map.get(var_tiempo.get(), 900)
+        srv_state["expira_ts"] = (time.time() + dur) if dur > 0 else 0.0
+
+        btn_iniciar.configure(state="disabled")
+        btn_detener.configure(state="normal")
+        threading.Thread(target=httpd.serve_forever, daemon=True).start()
+        log_od(f"[+] Servidor HTTP solo lectura en loopback seguro 127.0.0.1:{puerto} ({os.path.basename(carpeta)}).")
+        if pin_code:
+            log_od(f"[🔐] PIN efímero generado: {pin_code}")
+
+        def _levantar_tor():
+            tor_bin = localizar_tor_exe()
+            if not tor_bin:
+                log_od("[!] No se encontró el binario 'tor.exe' (Tor Browser / Tor Expert Bundle).")
+                log_od(f"[*] Modo prueba local activo: {srv_state['url_local']}")
+                log_od("[*] Instala Tor Browser desde Privacy Shield -> 'Tor Browser' para generar direcciones .onion públicas.")
+                app.after(0, lambda: var_url_mostrar.set(srv_state["url_local"]))
+                return
+
+            tmp_base = tempfile.mkdtemp(prefix="tremend_onion_drop_")
+            hs_dir = os.path.join(tmp_base, "hs")
+            data_dir = os.path.join(tmp_base, "data")
+            os.makedirs(hs_dir, exist_ok=True)
+            os.makedirs(data_dir, exist_ok=True)
+            srv_state["temp_dir"] = tmp_base
+
+            torrc_path = os.path.join(tmp_base, "torrc")
+            with open(torrc_path, "w", encoding="utf-8") as f:
+                f.write(
+                    f"SocksPort 0\n"
+                    f"DataDirectory {data_dir}\n"
+                    f"HiddenServiceDir {hs_dir}\n"
+                    f"HiddenServicePort 80 127.0.0.1:{puerto}\n"
+                )
+
+            log_od(f"[🧅] Iniciando demonio Tor efímero ({os.path.basename(tor_bin)})... esperando circuito 100%...")
+            try:
+                proc = subprocess.Popen(
+                    [tor_bin, "-f", torrc_path],
+                    stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                    text=True, encoding="utf-8", errors="ignore", startupinfo=startupinfo
+                )
+                srv_state["tor_proc"] = proc
+                hostname_file = os.path.join(hs_dir, "hostname")
+                onion_listo = False
+
+                for linea in proc.stdout:
+                    if not srv_state["activo"]:
+                        break
+                    if "Bootstrapped" in linea:
+                        log_od(f"    [Tor] {linea.strip().split('] ')[-1]}")
+                    if (not onion_listo) and os.path.exists(hostname_file):
+                        try:
+                            host_onion = open(hostname_file, "r", encoding="utf-8").read().strip()
+                            if host_onion.endswith(".onion"):
+                                srv_state["url_onion"] = f"http://{host_onion}{sufijo_pin}"
+                                onion_listo = True
+                                log_od(f"[✅] ¡SERVICIO .ONION V3 ACTIVO!: {srv_state['url_onion']}")
+                                log_od("[*] Compártelo para abrirlo en Tor Browser desde cualquier parte del mundo (0 puertos abiertos en tu router).")
+                                def _upd_onion():
+                                    if win_od.winfo_exists():
+                                        var_url_mostrar.set(srv_state["url_onion"])
+                                        card_url.configure(border_color="#10B981")
+                                app.after(0, _upd_onion)
+                        except Exception:
+                            pass
+            except Exception as e:
+                log_od(f"[-] Error levantando demonio Tor: {e}")
+
+        threading.Thread(target=_levantar_tor, daemon=True).start()
+
+    btn_iniciar.configure(command=iniciar_onion_drop)
+    btn_detener.configure(command=lambda: threading.Thread(target=_detener_todo, daemon=True).start())
+
+    def _tick_timer():
+        if not win_od.winfo_exists():
+            return
+        if srv_state["activo"]:
+            if srv_state["expira_ts"] > 0:
+                rem = int(srv_state["expira_ts"] - time.time())
+                if rem <= 0:
+                    threading.Thread(target=_detener_todo, args=("Tiempo de auto-destrucción cumplido",), daemon=True).start()
+                else:
+                    mm, ss = divmod(rem, 60)
+                    lbl_timer.configure(text=f"● ACTIVO · Auto-cierre {mm:02d}:{ss:02d}", text_color="#10B981")
+            else:
+                lbl_timer.configure(text=f"● ACTIVO · Descargas: {srv_state['descargas']}", text_color="#10B981")
+        win_od.after(1000, _tick_timer)
+
+    def _al_cerrar():
+        if srv_state["activo"]:
+            _detener_todo("Ventana cerrada")
+        win_od.destroy()
+
+    win_od.protocol("WM_DELETE_WINDOW", _al_cerrar)
+    log_od("[*] Onion Drop listo. Selecciona una carpeta y pulsa 'Publicar Carpeta (.onion)'.")
+    _tick_timer()
+
+def logica_reinicio_bios(log=None):
+    """
+    Centro de Arranque Avanzado y Rescate (Modo Seguro 1-Vez · Modo Seguro Red · BIOS UEFI · WinRE).
+    Fusiona el salto directo a BIOS UEFI con el método seguro de rescate sin bucles
+    (bcdedit /set {current} onetimeadvancedoptions on) inspirado en @SolutecStoreEC,
+    añadiendo pre-chequeo automático de BitLocker, salida de Modo Seguro y exportador .BAT.
+    """
+    import os, subprocess, threading
+    from tkinter import messagebox
+    import customtkinter as ctk
+
+    cmd_rescate_ps = 'bcdedit.exe /set "{current}" onetimeadvancedoptions on; if ($LASTEXITCODE -eq 0) { shutdown.exe /r /t 0 }'
+
+    win_boot = ctk.CTkToplevel(app)
+    win_boot.title("TREMEND - Centro de Arranque Avanzado y Rescate (BIOS / Modo Seguro / WinRE)")
+    win_boot.geometry("760x600")
+    win_boot.minsize(680, 540)
+    win_boot.attributes("-topmost", True)
+    win_boot.after(250, lambda: win_boot.attributes("-topmost", False) if win_boot.winfo_exists() else None)
+    win_boot.transient(app)
+    win_boot.configure(fg_color="#090D16")
+
+    # --- ENCABEZADO ---
+    hdr = ctk.CTkFrame(win_boot, fg_color="#111827", corner_radius=12, border_width=1, border_color="#38BDF8")
+    hdr.pack(fill="x", padx=18, pady=(14, 8))
+    ctk.CTkLabel(hdr, text="🚑 CENTRO DE ARRANQUE AVANZADO Y RESCATE DE WINDOWS", font=("Arial", 16, "bold"), text_color="#38BDF8").pack(pady=(10, 2))
+    ctk.CTkLabel(
+        hdr,
+        text="Salta a Modo Seguro (sin bucles), BIOS UEFI o WinRE incluso si msconfig, regedit o puertos USB están bloqueados.",
+        font=("Arial", 12), text_color="#94A3B8"
+    ).pack(pady=(0, 10))
+
+    # --- TARJETA DE TELEMETRÍA PRE-REINICIO (BITLOCKER + BCD + UEFI) ---
+    card_chk = ctk.CTkFrame(win_boot, fg_color="#0F172A", corner_radius=10, border_width=1, border_color="#334155")
+    card_chk.pack(fill="x", padx=18, pady=6)
+
+    lbl_chk_info = ctk.CTkLabel(
+        card_chk, text="[*] Verificando estado de BitLocker (C:), firmware UEFI y configuración BCD...",
+        font=("Consolas", 11, "bold"), text_color="#94A3B8", justify="left", anchor="w"
+    )
+    lbl_chk_info.pack(side="left", fill="x", expand=True, padx=12, pady=10)
+
+    btn_key_bl = ctk.CTkButton(
+        card_chk, text="🔑 Extraer Clave BitLocker C:", width=185, height=30,
+        font=("Arial", 11, "bold"), fg_color="#92400E", hover_color="#B45309",
+        command=lambda: abrir_consola_y_ejecutar("CLAVE BITLOCKER C:", lambda lg: logica_bitlocker(lg, "2", "C:"))
+    )
+
+    def _auditar_pre_arranque():
+        startupinfo = subprocess.STARTUPINFO() if os.name == "nt" else None
+        if startupinfo:
+            startupinfo.dwFlags |= subprocess.STARTF_USESHOWWINDOW
+        # 1) BitLocker
+        bl_activo = False
+        try:
+            out_bl = subprocess.run(["manage-bde", "-status", "C:"], capture_output=True, text=True, encoding="utf-8", errors="ignore", startupinfo=startupinfo, timeout=6).stdout
+            bl_low = out_bl.lower()
+            if ("protection on" in bl_low) or ("protección activada" in bl_low) or ("proteccion activada" in bl_low):
+                bl_activo = True
+        except Exception:
+            pass
+        # 2) UEFI
+        es_uefi = False
+        try:
+            out_u = subprocess.run(
+                ["powershell", "-NoProfile", "-Command", 'Test-Path "HKLM:\\System\\CurrentControlSet\\Control\\SecureBoot\\State"'],
+                capture_output=True, text=True, startupinfo=startupinfo, timeout=5
+            ).stdout.strip().lower()
+            es_uefi = (out_u == "true")
+        except Exception:
+            pass
+        # 3) BCD safeboot / onetime
+        bcd_est = "Normal"
+        try:
+            out_bcd = subprocess.run(["bcdedit", "/enum", "{current}"], capture_output=True, text=True, encoding="utf-8", errors="ignore", startupinfo=startupinfo, timeout=5).stdout.lower()
+            if "safeboot" in out_bcd:
+                bcd_est = "MODO SEGURO FIJO ACTIVO"
+            elif "onetimeadvancedoptions" in out_bcd and "yes" in out_bcd:
+                bcd_est = "Menú F1-F9 Programado (1 vez)"
+        except Exception:
+            pass
+
+        def _upd():
+            if not win_boot.winfo_exists():
+                return
+            txt_bl = "⚠️ BitLocker ACTIVO en C: (¡Respalda tu clave antes!)" if bl_activo else "✅ BitLocker Desactivado en C:"
+            txt_fw = "UEFI (Salto BIOS OK)" if es_uefi else "BIOS Legacy"
+            lbl_chk_info.configure(
+                text=f"{txt_bl}\nFirmware: {txt_fw}  |  Estado BCD actual: {bcd_est}",
+                text_color="#FCD34D" if bl_activo else "#10B981"
+            )
+            card_chk.configure(border_color="#F59E0B" if bl_activo else "#10B981")
+            if bl_activo:
+                btn_key_bl.pack(side="right", padx=12, pady=8)
+        try: app.after(0, _upd)
+        except Exception: pass
+
+    threading.Thread(target=_auditar_pre_arranque, daemon=True).start()
+
+    # --- PANEL CENTRAL DE ACCIONES DE ARRANQUE ---
+    panel_acc = ctk.CTkScrollableFrame(win_boot, fg_color="transparent")
+    panel_acc.pack(fill="both", expand=True, padx=18, pady=4)
+
+    def _confirmar_y_lanzar(titulo_c, msg_c, fn_log):
+        if messagebox.askyesno(titulo_c, msg_c, parent=win_boot):
+            win_boot.destroy()
+            abrir_consola_y_ejecutar(titulo_c.upper(), fn_log)
+
+    def _accion_modo_seguro_1vez(lg):
+        lg("\n[*] Configurando Menú de Inicio Avanzado (1 Sola Vez · Sin Bucle de Modo Seguro)...")
+        lg("[*] Comando: bcdedit.exe /set \"{current}\" onetimeadvancedoptions on")
+        lg("[*] En la pantalla azul presiona: [4] Modo Seguro | [5] Modo Seguro con Red | [7] Drivers sin firma.")
+        ps_ms = r"""
+        bcdedit.exe /set "{current}" onetimeadvancedoptions on
+        if ($LASTEXITCODE -eq 0) {
+            Write-Host "[+] BCD actualizado con éxito (solo para el próximo arranque)." -ForegroundColor Green
+            Write-Host "[*] Reiniciando en 4 segundos..." -ForegroundColor Yellow
+            Start-Sleep -Seconds 4
+            shutdown.exe /r /t 0
+        } else {
+            Write-Host "[-] Error al modificar BCD (verifica privilegios de Administrador)." -ForegroundColor Red
+        }
+        """
+        run_ps_script(lg, ps_ms)
+
+    def _accion_modo_seguro_red(lg):
+        lg("\n[*] Activando Modo Seguro Directo con Funciones de Red (ideal soporte remoto AnyDesk/RustDesk)...")
+        ps_msr = r"""
+        bcdedit.exe /set "{current}" safeboot network
+        if ($LASTEXITCODE -eq 0) {
+            Write-Host "[+] Modo Seguro con Red configurado. Recuerda usar 'Restaurar Arranque Normal' al terminar." -ForegroundColor Green
+            Start-Sleep -Seconds 4
+            shutdown.exe /r /t 0
+        } else {
+            Write-Host "[-] Error al configurar safeboot network." -ForegroundColor Red
+        }
+        """
+        run_ps_script(lg, ps_msr)
+
+    def _accion_salto_bios_uefi(lg):
+        lg("\n[*] Iniciando secuencia de reinicio forzado hacia la BIOS/UEFI...")
+        lg("[!] ATENCIÓN: El equipo se reiniciará INMEDIATAMENTE. Cierra tus trabajos.")
+        script_ps = r"""
+        try {
+            Write-Host "[*] Comprobando compatibilidad de firmware de la Placa Base..."
+            if (Test-Path "HKLM:\System\CurrentControlSet\Control\SecureBoot\State") {
+                Write-Host "[+] Sistema UEFI detectado. Ejecutando reinicio a BIOS en 3 segundos..." -ForegroundColor Green
+                Start-Sleep -Seconds 3
+                shutdown.exe /r /fw /t 0
+            } else {
+                Write-Host "[-] Tu sistema utiliza BIOS Legacy antigua." -ForegroundColor Red
+                Write-Host "[-] El salto directo a BIOS solo es soportado por placas base UEFI modernas." -ForegroundColor Yellow
+            }
+        } catch {
+            Write-Host "[-] Error al invocar el comando de energía."
+        }
+        """
+        run_ps_script(lg, script_ps)
+
+    def _accion_winre(lg):
+        lg("\n[*] Saltando al Entorno de Recuperación Avanzada de Windows (WinRE)...")
+        run_cmd(lg, "shutdown.exe /r /o /t 3")
+
+    def _accion_restaurar_normal(lg):
+        lg("\n[*] Eliminando banderas de Modo Seguro y restaurando arranque normal de Windows...")
+        ps_norm = r"""
+        bcdedit.exe /deletevalue "{current}" safeboot 2>$null
+        bcdedit.exe /deletevalue "{current}" onetimeadvancedoptions 2>$null
+        Write-Host "[+] Arranque normal de Windows restaurado (cero bucles de Modo Seguro)." -ForegroundColor Green
+        """
+        run_ps_script(lg, ps_norm)
+
+    opciones_boot = [
+        (
+            "🛡️ 1. Menú de Modo Seguro — 1 Sola Vez (Recomendado · Cero Bucle)",
+            "Abre el menú azul F1-F9 (4: Modo Seguro, 5: Con Red, 7: Drivers sin firma) únicamente en el próximo reinicio. Inspirado en @SolutecStoreEC.",
+            "#10B981", "#059669", "#000000",
+            lambda: _confirmar_y_lanzar(
+                "Modo Seguro (1 Vez)",
+                "Se activará el Menú de Configuración de Inicio (1 sola vez) y el PC se reiniciará en 4 segundos.\n\n"
+                "En la pantalla azul elige:\n• 4 = Modo Seguro (para respaldar archivos)\n• 5 = Modo Seguro con Red\n• 7 = Deshabilitar firma de drivers\n\n¿Deseas reiniciar ahora?",
+                _accion_modo_seguro_1vez
+            )
+        ),
+        (
+            "🌐 2. Modo Seguro Directo con Red (Para Soporte Remoto)",
+            "Fuerza safeboot network para entrar directo a Modo Seguro con internet/AnyDesk. Usa el botón #5 cuando termines para volver al arranque normal.",
+            "#3B82F6", "#2563EB", "#FFFFFF",
+            lambda: _confirmar_y_lanzar(
+                "Modo Seguro con Red",
+                "El equipo entrará directamente en Modo Seguro con Red.\n\nIMPORTANTE: Al terminar el soporte, ejecuta el botón #5 (Restaurar Arranque Normal) para salir de Modo Seguro.\n\n¿Continuar y reiniciar?",
+                _accion_modo_seguro_red
+            )
+        ),
+        (
+            "🔧 3. Salto Directo a BIOS / UEFI (Sin presionar F2/Supr)",
+            "Verifica si la placa base es UEFI y reinicia aterrizando directamente en el firmware BIOS/UEFI.",
+            "#7C3AED", "#6D28D9", "#FFFFFF",
+            lambda: _confirmar_y_lanzar(
+                "Salto a BIOS UEFI",
+                "Se verificará el firmware UEFI y el PC se reiniciará inmediatamente hacia la BIOS.\n\nGuarda tus trabajos antes de continuar. ¿Reiniciar a BIOS ahora?",
+                _accion_salto_bios_uefi
+            )
+        ),
+        (
+            "🚑 4. Entorno de Recuperación Windows (WinRE · Solucionar Problemas)",
+            "Reinicia hacia las Opciones Avanzadas de Recuperación (CMD offline, Reparación de inicio, Restaurar sistema).",
+            "#D97706", "#B45309", "#FFFFFF",
+            lambda: _confirmar_y_lanzar(
+                "Entorno WinRE",
+                "El equipo se reiniciará en 3 segundos hacia el Entorno de Recuperación (WinRE).\n\n¿Continuar?",
+                _accion_winre
+            )
+        ),
+        (
+            "✅ 5. Restaurar Arranque Normal (Salir de Modo Seguro / Limpiar BCD)",
+            "Limpia cualquier bandera safeboot u onetimeadvancedoptions del BCD sin reiniciar el PC automáticamente.",
+            "#1E293B", "#334155", "#34D399",
+            lambda: abrir_consola_y_ejecutar("RESTAURAR ARRANQUE NORMAL", _accion_restaurar_normal)
+        ),
+    ]
+
+    for tit_b, desc_b, fg_b, hov_b, txt_c, cmd_b in opciones_boot:
+        card_o = ctk.CTkFrame(panel_acc, fg_color="#111827", corner_radius=10, border_width=1, border_color="#1F2937")
+        card_o.pack(fill="x", pady=5)
+        ctk.CTkButton(card_o, text=tit_b, height=36, font=("Arial", 13, "bold"), fg_color=fg_b, hover_color=hov_b, text_color=txt_c, command=cmd_b).pack(fill="x", padx=12, pady=(10, 4))
+        ctk.CTkLabel(card_o, text=desc_b, font=("Arial", 11), text_color="#94A3B8", wraplength=670, justify="left").pack(anchor="w", padx=14, pady=(0, 8))
+
+    # --- BARRA INFERIOR DE SOPORTE REMOTO ---
+    bar_rem = ctk.CTkFrame(win_boot, fg_color="transparent")
+    bar_rem.pack(side="bottom", fill="x", padx=18, pady=(6, 14))
+
+    def copiar_cmd_remoto():
+        try:
+            win_boot.clipboard_clear()
+            win_boot.clipboard_append(cmd_rescate_ps)
+            messagebox.showinfo(
+                "Comando Copiado",
+                f"Comando PowerShell copiado al portapapeles:\n\n{cmd_rescate_ps}\n\n"
+                "Envíaselo por WhatsApp/AnyDesk a un cliente remoto para abrirlo en PowerShell como Administrador.",
+                parent=win_boot
+            )
+        except Exception:
+            pass
+
+    def exportar_bat_rescate_ms():
+        escritorio = os.path.join(os.environ.get("USERPROFILE", os.path.expanduser("~")), "Desktop")
+        if not os.path.exists(escritorio):
+            escritorio = os.path.join(os.environ.get("USERPROFILE", os.path.expanduser("~")), "Escritorio")
+        if not os.path.exists(escritorio):
+            escritorio = os.path.expanduser("~")
+        ruta_b = os.path.join(escritorio, "Rescate_ModoSeguro_TREMEND.bat")
+        bat_txt = r"""@echo off
+chcp 65001 >nul
+title TREMEND - Rescate Modo Seguro (1 Sola Vez)
+net session >nul 2>&1
+if %errorLevel% neq 0 (
+    powershell -Command "Start-Process -FilePath '%~f0' -Verb RunAs"
+    exit /b
+)
+echo ============================================================
+echo   TREMEND TOOLKIT - ARRANQUE A MODO SEGURO (1 SOLA VEZ)
+echo ============================================================
+echo  1. Reiniciar al Menu de Modo Seguro (F1-F9, sin bucle)
+echo  2. Restaurar Arranque Normal (salir de Modo Seguro)
+echo  3. Salir
+echo ============================================================
+set /p op="Elige una opcion (1-3): "
+if "%op%"=="1" (
+    bcdedit.exe /set "{current}" onetimeadvancedoptions on
+    if %errorLevel% equ 0 (
+        echo [+] Listo. Reiniciando en 4 segundos...
+        timeout /t 4 >nul
+        shutdown.exe /r /t 0
+    ) else (
+        echo [-] Error modificando BCD.
+        pause
+    )
+)
+if "%op%"=="2" (
+    bcdedit.exe /deletevalue "{current}" safeboot >nul 2>&1
+    bcdedit.exe /deletevalue "{current}" onetimeadvancedoptions >nul 2>&1
+    echo [+] Arranque normal restaurado.
+    pause
+)
+"""
+        try:
+            with open(ruta_b, "w", encoding="utf-8") as f:
+                f.write(bat_txt)
+            messagebox.showinfo("Script Portable Creado", f"Guardado en tu Escritorio:\n{ruta_b}", parent=win_boot)
+        except Exception as e:
+            messagebox.showerror("Error", f"No se pudo crear el .bat: {e}", parent=win_boot)
+
+    ctk.CTkButton(bar_rem, text="📋 Copiar Comando PowerShell (Soporte Remoto)", height=36, font=("Arial", 12, "bold"), fg_color="#1E293B", hover_color="#334155", border_width=1, border_color="#38BDF8", text_color="#38BDF8", command=copiar_cmd_remoto).pack(side="left", fill="x", expand=True, padx=(0, 6))
+    ctk.CTkButton(bar_rem, text="💾 Exportar .BAT Rescate USB", height=36, font=("Arial", 12, "bold"), fg_color="#1E293B", hover_color="#334155", border_width=1, border_color="#10B981", text_color="#34D399", command=exportar_bat_rescate_ms).pack(side="right", fill="x", expand=True, padx=(6, 0))
 
 def logica_limpiar_arp(log):
     log("\n[*] Purgando caché de enrutamiento (ARP)...")
@@ -987,6 +3111,7 @@ def logica_laboratorio_vulnerabilidades_web(log=None):
     tab_codigo    = tabview.add("💻 3. Auditor Código (Yellow Team)")
     tab_manual    = tabview.add("📖 4. Manual Anti-Ataques")
     tab_teams     = tabview.add("🟣 5. Comando Cyber Teams (SOC/ROE)")
+    tab_killchain = tabview.add("⛓️ 6. Cyber Kill Chain (7 Fases)")
 
     startupinfo = subprocess.STARTUPINFO()
     startupinfo.dwFlags |= subprocess.STARTF_USESHOWWINDOW
@@ -1279,11 +3404,52 @@ def logica_laboratorio_vulnerabilidades_web(log=None):
                 log_p2("   🟢 Excelente: No hay bóvedas de cookies almacenadas en las rutas estándar.")
         threading.Thread(target=_run, daemon=True).start()
 
+    def ejecutar_dirbuster_p2():
+        u = ent_url_audit.get().strip()
+        if not u:
+            messagebox.showwarning("Atención", "Ingresa una URL o IP arriba para lanzar el fuzzer DirBuster.", parent=win_def)
+            return
+        if not u.startswith("http"):
+            u = "http://" + u
+        u = u.rstrip("/")
+        txt_web_sec.configure(state="normal"); txt_web_sec.delete("1.0", "end"); txt_web_sec.configure(state="disabled")
+        def _run():
+            import concurrent.futures
+            log_p2("=" * 80)
+            log_p2(f" 🕷️ FUZZING CONCURRENTE DIRBUSTER (RUTAS Y PANELES EXPUESTOS): {u}")
+            log_p2("=" * 80)
+            ctx = ssl.create_default_context()
+            ctx.check_hostname = False; ctx.verify_mode = ssl.CERT_NONE
+            rutas_fuzz = ["admin", "login", "wp-admin", "phpmyadmin", "robots.txt", ".env", ".git/config", "backup.zip", "config.php", "api", "dashboard", "server-status"]
+            def _probar(r):
+                try:
+                    req = urllib.request.Request(f"{u}/{r}", headers={"User-Agent": "Mozilla/5.0"})
+                    with urllib.request.urlopen(req, timeout=4, context=ctx) as res:
+                        return (r, res.status)
+                except urllib.error.HTTPError as he:
+                    if he.code in (401, 403):
+                        return (r, he.code)
+                except Exception:
+                    pass
+                return None
+            hallazgos = 0
+            with concurrent.futures.ThreadPoolExecutor(max_workers=6) as ex:
+                for res in ex.map(_probar, rutas_fuzz):
+                    if res:
+                        ruta_ok, code = res
+                        est = "🔓 ABIERTO (200 OK)" if code == 200 else f"🔒 PROTEGIDO ({code})"
+                        log_p2(f"   [+] /{ruta_ok.ljust(18)} -> {est}")
+                        hallazgos += 1
+            if hallazgos == 0:
+                log_p2("   🟢 Ningún directorio sensible expuesto en el diccionario base.")
+        threading.Thread(target=_run, daemon=True).start()
+
     frame_p2_btns = ctk.CTkFrame(tab_web_sec, fg_color="transparent")
     frame_p2_btns.pack(fill="x", padx=15, pady=6)
-    ctk.CTkButton(frame_p2_btns, text="🔍 1. Auditar Escudos de URL", fg_color="#3B82F6", hover_color="#2563EB", font=("Arial", 13, "bold"), height=40, command=auditar_defensas_url).pack(side="left", padx=4, expand=True, fill="x")
-    ctk.CTkButton(frame_p2_btns, text="🛡️ 2. Activar DNS Anti-Malware", fg_color="#10B981", hover_color="#059669", font=("Arial", 13, "bold"), height=40, command=activar_dns_escudo).pack(side="left", padx=4, expand=True, fill="x")
-    ctk.CTkButton(frame_p2_btns, text="🍪 3. Auditar Bóvedas de Cookies en mi PC", fg_color="#8B5CF6", hover_color="#7C3AED", font=("Arial", 13, "bold"), height=40, command=auditar_bovedas_cookies_locales).pack(side="left", padx=4, expand=True, fill="x")
+    ctk.CTkButton(frame_p2_btns, text="🔍 1. Auditar URL", fg_color="#3B82F6", hover_color="#2563EB", font=("Arial", 12, "bold"), height=40, command=auditar_defensas_url).pack(side="left", padx=3, expand=True, fill="x")
+    ctk.CTkButton(frame_p2_btns, text="🕷️ 2. Fuzzer DirBuster", fg_color="#DC2626", hover_color="#B91C1C", font=("Arial", 12, "bold"), height=40, command=ejecutar_dirbuster_p2).pack(side="left", padx=3, expand=True, fill="x")
+    ctk.CTkButton(frame_p2_btns, text="🛡️ 3. DNS Anti-Malware", fg_color="#10B981", hover_color="#059669", font=("Arial", 12, "bold"), height=40, command=activar_dns_escudo).pack(side="left", padx=3, expand=True, fill="x")
+    ctk.CTkButton(frame_p2_btns, text="🍪 4. Bóvedas Cookies", fg_color="#8B5CF6", hover_color="#7C3AED", font=("Arial", 12, "bold"), height=40, command=auditar_bovedas_cookies_locales).pack(side="left", padx=3, expand=True, fill="x")
 
     # ====================================================================
     # PESTAÑA 3: AUDITOR Y REPARADOR DE CÓDIGO FUENTE (DEVSECOPS)
@@ -1667,6 +3833,320 @@ def logica_laboratorio_vulnerabilidades_web(log=None):
     ctk.CTkButton(frame_p5_btns, text="🛡️ 2. Monitor SOC & Infraestructura (Blue/Green)", fg_color="#3B82F6", hover_color="#2563EB", font=("Arial", 13, "bold"), height=40, command=monitor_soc_green_team).pack(side="left", padx=4, expand=True, fill="x")
     ctk.CTkButton(frame_p5_btns, text="⚖️ 3. Exportar Acta ROE (White Team)", fg_color="#10B981", hover_color="#059669", font=("Arial", 13, "bold"), height=40, command=exportar_acta_white_team).pack(side="left", padx=4, expand=True, fill="x")
 
+    # ====================================================================
+    # PESTAÑA 6: CYBER KILL CHAIN (7 FASES · CORTA EL ATAQUE + RETO SOC)
+    # Inspirado en el análisis visual de las 7 fases de @n4zar1.cyber
+    # ====================================================================
+    frame_p6_top = ctk.CTkFrame(tab_killchain, fg_color="#0F172A", corner_radius=10, border_width=1, border_color="#EF4444")
+    frame_p6_top.pack(fill="x", padx=10, pady=(8, 6))
+    ctk.CTkLabel(
+        frame_p6_top, text="⛓️ CYBER KILL CHAIN (7 FASES) · CORTA UNA FASE Y EL ATAQUE SE CAE",
+        font=("Arial", 16, "bold"), text_color="#F87171"
+    ).pack(pady=(8, 2))
+    ctk.CTkLabel(
+        frame_p6_top,
+        text="Inspecciona cómo ocurre un ataque empresarial paso a paso, audita las 7 defensas reales en tu PC y entrena ordenando las 7 fases.",
+        font=("Arial", 12), text_color="#94A3B8"
+    ).pack(pady=(0, 8))
+
+    def _lanzar_rayos_x_kc():
+        ruta_rx = filedialog.askopenfilename(title="Selecciona archivo sospechoso (Factura, PDF, XLS, EXE) para Rayos X", parent=win_def)
+        if ruta_rx:
+            abrir_consola_y_ejecutar("RAYOS X FORENSE", lambda lg: logica_rayos_x_archivo(lg, ruta_rx))
+
+    FASES_KILL_CHAIN = [
+        {
+            "num": 1, "nombre": "1. Reconocimiento",
+            "ataque": "El atacante investiga dominios, subdominios públicos y empleados (ej. LinkedIn: Contabilidad) para elegir a su objetivo exacto.",
+            "pista": "Un atacante revisa LinkedIn y crt.sh buscando quién trabaja en Contabilidad y qué servidores públicos tiene la empresa.",
+            "defensa": "Minimizar superficie expuesta: cerrar puertos innecesarios en el Firewall y auditar subdominios registrados.",
+            "btn_txt": "✂️ Cortar Fase 1: Ir a Escudo de Puertos y crt.sh",
+            "accion": lambda: tabview.set("🧱 1. Escudo de Puertos y Superficie")
+        },
+        {
+            "num": 2, "nombre": "2. Preparación",
+            "ataque": "Prepara un archivo trampa a medida para la víctima (ej. 'Factura_octubre.xls' con macro maliciosa o PDF con payload oculto).",
+            "pista": "Se construye una hoja de Excel falsa ('Factura_octubre.xls') con código malicioso incrustado lista para enviarse.",
+            "defensa": "Nunca abrir archivos sin verificar su ADN binario (Magic Bytes, hashes SHA-256, strings y sanitización RGB).",
+            "btn_txt": "✂️ Cortar Fase 2: Analizar Archivo con Rayos X",
+            "accion": _lanzar_rayos_x_kc
+        },
+        {
+            "num": 3, "nombre": "3. Entrega",
+            "ataque": "Envía la factura trampa por correo haciéndose pasar por un proveedor legítimo ('facturas@proveedor-falso.com').",
+            "pista": "Llega un correo a Contabilidad suplantando a un proveedor conocido con una factura adjunta inesperada.",
+            "defensa": "Verificar SPF/DKIM/DMARC en el encabezado del correo y jamás abrir adjuntos no esperados sin confirmar por teléfono.",
+            "btn_txt": "✂️ Cortar Fase 3: Laboratorio Forense Anti-Phishing",
+            "accion": lambda: abrir_consola_y_ejecutar("ANTI-PHISHING", logica_analizador_phishing)
+        },
+        {
+            "num": 4, "nombre": "4. Explotación",
+            "ataque": "La víctima abre el documento, pulsa 'Habilitar contenido' (macros) y el código malicioso se ejecuta en memoria RAM.",
+            "pista": "Un empleado abre el adjunto, acepta el aviso de seguridad de Excel y el código oculto comienza a ejecutarse en RAM.",
+            "defensa": "Bloquear macros de internet, activar mitigaciones del Kernel (ASLR / DEP) y abrir archivos dudosos en Windows Sandbox.",
+            "btn_txt": "✂️ Cortar Fase 4: Escudo de Integridad RAM (ASLR/DEP)",
+            "accion": lambda: abrir_consola_y_ejecutar("ESCUDO FORENSE RAM", logica_memoria_ghost)
+        },
+        {
+            "num": 5, "nombre": "5. Instalación",
+            "ataque": "El malware se copia en carpetas ocultas (%TEMP%/AppData) y crea llaves de arranque o tareas programadas para sobrevivir al reinicio.",
+            "pista": "El programa malicioso se registra en el arranque de Windows para volver a ejecutarse aunque reinicien la computadora.",
+            "defensa": "Auditar periódicamente las claves Run del Registro, tareas programadas y ejecutables corriendo desde carpetas Temp.",
+            "btn_txt": "✂️ Cortar Fase 5: Auditar Programas de Arranque",
+            "accion": lambda: abrir_consola_y_ejecutar("AUDITAR ARRANQUE", logica_programas_arranque)
+        },
+        {
+            "num": 6, "nombre": "6. Comando y Control (C2)",
+            "ataque": "El PC infectado abre un canal saliente hacia el servidor del atacante a miles de kilómetros para recibir órdenes a distancia.",
+            "pista": "Un binario sin firma digital dentro de AppData mantiene una conexión TCP activa hacia una IP externa desconocida.",
+            "defensa": "Cruzar conexiones TCP activas contra firmas digitales Authenticode y mantener vigilancia en segundo plano (Centinela Nocturno).",
+            "btn_txt": "✂️ Cortar Fase 6: Lanzar Cazador Forense SOC",
+            "accion": lambda: abrir_consola_y_ejecutar("CAZADOR SOC", logica_cazador_malware)
+        },
+        {
+            "num": 7, "nombre": "7. Acciones sobre el Objetivo",
+            "ataque": "El atacante roba bases de datos/sesiones, espía correos durante meses o despliega Ransomware cifrando toda la empresa y pidiendo rescate.",
+            "pista": "Se exfiltran nóminas/contratos y los archivos de los 24 equipos de la red aparecen cifrados exigiendo un rescate.",
+            "defensa": "Purgar sesiones/cookies ante sospecha, mantener respaldos desconectados (3-2-1), BitLocker y acceso protegido contra ransomware.",
+            "btn_txt": "✂️ Cortar Fase 7: Escudo Anti-Robo de Sesiones (2FA)",
+            "accion": lambda: abrir_consola_y_ejecutar("ESCUDO NAVEGADORES", logica_limpiar_navegadores)
+        },
+    ]
+
+    # Stepper visual 1 ─ 2 ─ 3 ─ 4 ─ 5 ─ 6 ─ 7 (fiel a la estética del video)
+    barra_stepper = ctk.CTkFrame(tab_killchain, fg_color="#090D16", corner_radius=10, border_width=1, border_color="#1F2937")
+    barra_stepper.pack(fill="x", padx=10, pady=4)
+
+    btns_fase_kc = []
+    kc_sel_idx = {"i": 0}
+
+    # Panel dual inferior: Detalle de fase / Consola auditoría + Acción rápida
+    kc_body = ctk.CTkFrame(tab_killchain, fg_color="transparent")
+    kc_body.pack(fill="both", expand=True, padx=10, pady=4)
+
+    card_kc_det = ctk.CTkFrame(kc_body, fg_color="#0F172A", corner_radius=10, border_width=1, border_color="#334155")
+    card_kc_det.pack(side="left", fill="both", expand=True, padx=(0, 6))
+
+    lbl_kc_tit = ctk.CTkLabel(card_kc_det, text="FASE 1 DE 7 · RECONOCIMIENTO", font=("Arial", 16, "bold"), text_color="#F87171")
+    lbl_kc_tit.pack(anchor="w", padx=16, pady=(12, 4))
+
+    txt_kc_det = ctk.CTkTextbox(card_kc_det, font=("Consolas", 13), fg_color="#050811", text_color="#E2E8F0", wrap="word")
+    txt_kc_det.pack(fill="both", expand=True, padx=14, pady=6)
+    txt_kc_det.configure(state="disabled")
+
+    btn_kc_cortar = ctk.CTkButton(
+        card_kc_det, text="✂️ Cortar Fase 1", height=38,
+        font=("Arial", 13, "bold"), fg_color="#10B981", hover_color="#059669", text_color="#000000"
+    )
+    btn_kc_cortar.pack(fill="x", padx=14, pady=(4, 12))
+
+    # Panel derecho: Auditoría en vivo de las 7 Fases en TU PC + Reto Interactivo
+    card_kc_audit = ctk.CTkFrame(kc_body, width=420, fg_color="#0F172A", corner_radius=10, border_width=1, border_color="#38BDF8")
+    card_kc_audit.pack(side="right", fill="both", padx=(6, 0))
+    card_kc_audit.pack_propagate(False)
+
+    ctk.CTkLabel(card_kc_audit, text="🛡️ Diagnóstico Real en TU Equipo (7 Fases)", font=("Arial", 14, "bold"), text_color="#38BDF8").pack(pady=(10, 4))
+
+    txt_kc_audit = ctk.CTkTextbox(card_kc_audit, font=("Consolas", 12), fg_color="#050811", text_color="#00FFCC", wrap="word")
+    txt_kc_audit.pack(fill="both", expand=True, padx=12, pady=6)
+    txt_kc_audit.insert("end", "[*] Pulsa 'Auditar Mis 7 Defensas' para verificar en tiempo real en qué fases tu equipo corta un ataque.\n")
+    txt_kc_audit.configure(state="disabled")
+
+    def seleccionar_fase_kc(idx):
+        kc_sel_idx["i"] = idx
+        f = FASES_KILL_CHAIN[idx]
+        lbl_kc_tit.configure(text=f"FASE {f['num']} DE 7 · {f['nombre'].split('. ', 1)[1].upper()}")
+        cuerpo_f = (
+            f"🔴 QUÉ HACE EL ATACANTE:\n{f['ataque']}\n\n"
+            f"🔵 CÓMO CORTAR ESTA FASE (BLUE TEAM / SOC):\n{f['defensa']}\n\n"
+            f"💡 REGLA DE ORO:\nSi cortas cualquiera de las 7 fases antes de llegar a la 7, el ataque completo se cae.\n"
+            f"Créditos del modelo visual: @n4zar1.cyber (Cyber Kill Chain)."
+        )
+        txt_kc_det.configure(state="normal")
+        txt_kc_det.delete("1.0", "end")
+        txt_kc_det.insert("1.0", cuerpo_f)
+        txt_kc_det.configure(state="disabled")
+        btn_kc_cortar.configure(text=f["btn_txt"], command=f["accion"])
+        for j, b in enumerate(btns_fase_kc):
+            if j == idx:
+                b.configure(border_width=2, border_color="#F87171")
+            else:
+                b.configure(border_width=1, border_color="#334155")
+
+    for i_f, fase_d in enumerate(FASES_KILL_CHAIN):
+        b_f = ctk.CTkButton(
+            barra_stepper, text=f"{fase_d['num']}\n{fase_d['nombre'].split('. ', 1)[1][:11]}",
+            height=48, font=("Arial", 11, "bold"), fg_color="#1E293B", hover_color="#334155",
+            border_width=1, border_color="#334155", text_color="#E2E8F0",
+            command=lambda ix=i_f: seleccionar_fase_kc(ix)
+        )
+        b_f.pack(side="left", fill="x", expand=True, padx=4, pady=6)
+        btns_fase_kc.append(b_f)
+
+    seleccionar_fase_kc(0)
+
+    def auditar_7_fases_pc():
+        def _w():
+            def _log_a(msg, limpiar=False):
+                def _u():
+                    if txt_kc_audit.winfo_exists():
+                        txt_kc_audit.configure(state="normal")
+                        if limpiar:
+                            txt_kc_audit.delete("1.0", "end")
+                        txt_kc_audit.insert("end", msg + "\n")
+                        txt_kc_audit.see("end")
+                        txt_kc_audit.configure(state="disabled")
+                try: app.after(0, _u)
+                except Exception: pass
+
+            def _ps_kc(c):
+                try:
+                    return subprocess.run(
+                        ["powershell", "-NoProfile", "-Command", c],
+                        capture_output=True, text=True, encoding="utf-8", errors="ignore", startupinfo=startupinfo, timeout=8
+                    ).stdout.strip()
+                except Exception:
+                    return ""
+
+            _log_a("[*] Auditando defensas reales contra las 7 fases en este PC...\n", limpiar=True)
+            resultados = []
+
+            # F1: Firewall activo
+            fw_raw = _ps_kc("(Get-NetFirewallProfile | Where-Object {$_.Enabled -eq $true}).Count")
+            f1_ok = fw_raw.isdigit() and int(fw_raw) >= 2
+            resultados.append(f1_ok)
+            _log_a(f"[F1 Reconocimiento] {'✅ CORTADA' if f1_ok else '⚠️ EXPUESTA'} — Perfiles Firewall activos: {fw_raw or '0'}/3")
+
+            # F2: Defender / Protección tiempo real
+            rt_raw = _ps_kc("(Get-MpComputerStatus).RealTimeProtectionEnabled").lower()
+            f2_ok = ("true" in rt_raw)
+            resultados.append(f2_ok)
+            _log_a(f"[F2 Preparación]    {'✅ CORTADA' if f2_ok else '⚠️ EXPUESTA'} — Antimalware Tiempo Real: {'ON' if f2_ok else 'OFF/3ro'}")
+
+            # F3: DNS filtrado o DoH
+            dns_raw = _ps_kc("Get-DnsClientServerAddress -AddressFamily IPv4 | Select-Object -ExpandProperty ServerAddresses")
+            f3_ok = any(ip in dns_raw for ip in ("1.1.1.1", "1.1.1.2", "1.1.1.3", "9.9.9.9", "94.140.14.", "194.242.2.", "76.76.2.", "8.8.8.8"))
+            resultados.append(f3_ok)
+            _log_a(f"[F3 Entrega/DNS]    {'✅ CORTADA' if f3_ok else '⚠️ EXPUESTA'} — DNS Anti-Phishing/Privado: {'ACTIVO' if f3_ok else 'DNS del ISP'}")
+
+            # F4: Exploit Guard / Tamper Protection
+            tp_raw = _ps_kc("(Get-MpComputerStatus).IsTamperProtected").lower()
+            f4_ok = ("true" in tp_raw) or f2_ok
+            resultados.append(f4_ok)
+            _log_a(f"[F4 Explotación]    {'✅ CORTADA' if f4_ok else '⚠️ EXPUESTA'} — Protección contra alteraciones: {'ON' if 'true' in tp_raw else 'Revisar'}")
+
+            # F5: Persistencia sospechosa en Run (Temp/Public)
+            run_raw = _ps_kc(
+                "$v = (Get-ItemProperty 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Run' -ErrorAction SilentlyContinue).PSObject.Properties | "
+                "Where-Object { $_.Name -notlike 'PS*' -and $_.Value -match '\\\\Temp\\\\|\\\\Public\\\\' }; $v.Count"
+            )
+            sos_run = int(run_raw) if run_raw.isdigit() else 0
+            f5_ok = (sos_run == 0)
+            resultados.append(f5_ok)
+            _log_a(f"[F5 Instalación]    {'✅ CORTADA' if f5_ok else '🔥 ALERTA'} — Claves Run en Temp/Public: {sos_run}")
+
+            # F6: Centinela Nocturno / Vigilancia C2
+            f6_ok = bool(CENTINELA_ESTADO.get("activo", False))
+            resultados.append(f6_ok)
+            _log_a(f"[F6 Comando C2]     {'✅ CORTADA' if f6_ok else '⚠️ RECOMENDADO'} — Centinela Nocturno HUD: {'VIGILANDO' if f6_ok else 'Inactivo'}")
+
+            # F7: Protección Ransomware (Controlled Folder Access) o Puntos de Restauración
+            cfa_raw = _ps_kc("(Get-MpPreference).EnableControlledFolderAccess")
+            rp_raw = _ps_kc("(Get-ComputerRestorePoint -ErrorAction SilentlyContinue | Measure-Object).Count")
+            f7_ok = (cfa_raw == "1") or (rp_raw.isdigit() and int(rp_raw) > 0)
+            resultados.append(f7_ok)
+            _log_a(f"[F7 Impacto/Ransom] {'✅ CORTADA' if f7_ok else '⚠️ EXPUESTA'} — Puntos Restauración: {rp_raw or '0'} | Escudo Carpetas: {'ON' if cfa_raw == '1' else 'OFF'}")
+
+            total_ok = sum(1 for r in resultados if r)
+            _log_a(f"\n[★] RESULTADO KILL CHAIN: {total_ok}/7 FASES BLINDADAS EN ESTE EQUIPO.")
+
+            def _colorear_stepper():
+                if not win_def.winfo_exists():
+                    return
+                for j, ok_f in enumerate(resultados):
+                    btns_fase_kc[j].configure(
+                        fg_color="#064E3B" if ok_f else "#450A0A",
+                        text_color="#34D399" if ok_f else "#FCA5A5"
+                    )
+            app.after(0, _colorear_stepper)
+
+        threading.Thread(target=_w, daemon=True).start()
+
+    def abrir_reto_7_fases():
+        """Mini-reto interactivo: ordena las 7 pistas de un ataque real (inspirado en labs.n4zar1.com)."""
+        import random
+        win_reto = ctk.CTkToplevel(win_def)
+        win_reto.title("🎮 Reto SOC: Ordena las 7 Fases del Ataque (Cyber Kill Chain)")
+        win_reto.geometry("760x580")
+        win_reto.attributes("-topmost", True)
+        win_reto.configure(fg_color="#090D16")
+
+        ctk.CTkLabel(win_reto, text="🎮 RETO SOC · ORDENA LAS 7 FASES DEL ATAQUE", font=("Arial", 16, "bold"), text_color="#F87171").pack(pady=(14, 2))
+        ctk.CTkLabel(win_reto, text="Haz clic en cada pista en el orden cronológico correcto (de la Fase 1 a la Fase 7).", font=("Arial", 12), text_color="#94A3B8").pack(pady=(0, 8))
+
+        pistas_mezcladas = list(FASES_KILL_CHAIN)
+        random.shuffle(pistas_mezcladas)
+        orden_usuario = []
+        btns_pista = {}
+
+        lbl_progreso_r = ctk.CTkLabel(win_reto, text="Orden elegido: [ ? ] → [ ? ] → [ ? ] → [ ? ] → [ ? ] → [ ? ] → [ ? ]", font=("Consolas", 12, "bold"), text_color="#38BDF8")
+        lbl_progreso_r.pack(pady=4)
+
+        cont_pistas = ctk.CTkScrollableFrame(win_reto, fg_color="#111827")
+        cont_pistas.pack(fill="both", expand=True, padx=16, pady=6)
+
+        def _refrescar_progreso():
+            slots = [f" {idx_pos+1} " if idx_pos < len(orden_usuario) else " ? " for idx_pos in range(7)]
+            lbl_progreso_r.configure(text="Progreso: " + " → ".join(f"[{s}]" for s in slots))
+
+        def elegir_pista(fase_obj):
+            if fase_obj in orden_usuario:
+                return
+            orden_usuario.append(fase_obj)
+            pos = len(orden_usuario)
+            btns_pista[fase_obj["num"]].configure(
+                text=f"[#{pos}] {fase_obj['pista']}",
+                fg_color="#1E3A8A", state="disabled"
+            )
+            _refrescar_progreso()
+
+        for fp in pistas_mezcladas:
+            bp = ctk.CTkButton(
+                cont_pistas, text=f"• {fp['pista']}", anchor="w", height=48,
+                font=("Arial", 12), fg_color="#1E293B", hover_color="#334155",
+                command=lambda f_o=fp: elegir_pista(f_o)
+            )
+            bp.pack(fill="x", padx=8, pady=4)
+            btns_pista[fp["num"]] = bp
+
+        bar_r = ctk.CTkFrame(win_reto, fg_color="transparent")
+        bar_r.pack(fill="x", padx=16, pady=12)
+
+        def reiniciar_reto():
+            orden_usuario.clear()
+            for fp in pistas_mezcladas:
+                btns_pista[fp["num"]].configure(text=f"• {fp['pista']}", fg_color="#1E293B", state="normal")
+            _refrescar_progreso()
+
+        def verificar_reto():
+            if len(orden_usuario) < 7:
+                messagebox.showwarning("Incompleto", f"Te faltan {7 - len(orden_usuario)} pistas por ordenar.", parent=win_reto)
+                return
+            aciertos = sum(1 for pos, fo in enumerate(orden_usuario, 1) if fo["num"] == pos)
+            if aciertos == 7:
+                messagebox.showinfo("¡7/7 ANALISTA SOC!", "¡Perfecto! Ordenaste las 7 fases de la Cyber Kill Chain sin un solo error.\nRecuerda: cortar cualquiera de ellas detiene el ataque.", parent=win_reto)
+            else:
+                detalle = "\n".join(f"{'✅' if fo['num']==p else '❌'} Tu #{p} era Fase {fo['num']} ({fo['nombre'].split('. ',1)[1]})" for p, fo in enumerate(orden_usuario, 1))
+                messagebox.showinfo(f"Resultado: {aciertos}/7 aciertos", f"Revisa el orden correcto:\n\n{detalle}", parent=win_reto)
+
+        ctk.CTkButton(bar_r, text="🔄 Reiniciar", width=120, height=38, fg_color="#334155", hover_color="#475569", command=reiniciar_reto).pack(side="left", padx=(0, 6))
+        ctk.CTkButton(bar_r, text="✅ Verificar Mis 7 Fases", height=38, font=("Arial", 13, "bold"), fg_color="#10B981", hover_color="#059669", text_color="#000000", command=verificar_reto).pack(side="right", fill="x", expand=True, padx=(6, 0))
+
+    bar_kc_acc = ctk.CTkFrame(card_kc_audit, fg_color="transparent")
+    bar_kc_acc.pack(fill="x", padx=12, pady=(4, 12))
+    ctk.CTkButton(bar_kc_acc, text="⚡ Auditar Mis 7 Defensas", height=36, font=("Arial", 12, "bold"), fg_color="#3B82F6", hover_color="#2563EB", command=auditar_7_fases_pc).pack(side="left", fill="x", expand=True, padx=(0, 4))
+    ctk.CTkButton(bar_kc_acc, text="🎮 Reto 7 Fases", height=36, font=("Arial", 12, "bold"), fg_color="#DC2626", hover_color="#B91C1C", command=abrir_reto_7_fases).pack(side="right", fill="x", expand=True, padx=(4, 0))
+
 def logica_nmap(log, objetivo, tipo_escaneo):
     import urllib.request, os, subprocess, time, shutil
     from tkinter import messagebox
@@ -1807,29 +4287,40 @@ def logica_auditar_cache_dns(log):
 # --- CATEGORÍA 2: MANTENIMIENTO ---
 
 def logica_cotizador_divisas(log):
-    import urllib.request, json, time, threading
+    import os, html, urllib.request, json, time, datetime, threading, webbrowser
+    from tkinter import messagebox
     import customtkinter as ctk
 
     log("\n" + "="*75)
-    log(" 💱 INICIANDO RADAR FINANCIERO Y LABORATORIO API ")
+    log(" 💱 INICIANDO RADAR FINANCIERO, LABORATORIO API Y COTIZADOR ROI ")
     log("="*75)
-    
+
     win_div = ctk.CTkToplevel(app)
-    win_div.title("TREMEND - Radar de Divisas (API REST)")
-    win_div.geometry("900x540")
+    win_div.title("TREMEND - Radar Financiero, API y Cotizador ROI por Valor")
+    win_div.geometry("1040x680")
+    win_div.minsize(900, 600)
     win_div.attributes("-topmost", True)
+    win_div.after(250, lambda: win_div.attributes("-topmost", False) if win_div.winfo_exists() else None)
     win_div.transient(app)
-    
-    # --- PANEL IZQUIERDO: LABORATORIO API (EDUCATIVO) ---
-    frame_izq = ctk.CTkFrame(win_div, width=420, fg_color="#0F172A", corner_radius=10, border_width=1, border_color="#38BDF8")
-    frame_izq.pack(side="left", fill="both", expand=True, padx=20, pady=20)
-    
-    ctk.CTkLabel(frame_izq, text="📡 Laboratorio API y JSON", font=("Arial", 20, "bold"), text_color="#00FFCC").pack(pady=(20, 5))
-    ctk.CTkLabel(frame_izq, text="Así se extrae información de la nube en Python\nusando peticiones HTTP y diccionarios (Key:Value).", font=("Arial", 12), text_color="#94A3B8").pack(pady=(0, 15))
-    
+
+    tabs = ctk.CTkTabview(win_div, segmented_button_selected_color="#F59E0B", segmented_button_selected_hover_color="#D97706")
+    tabs.pack(fill="both", expand=True, padx=14, pady=12)
+
+    tab_mercado = tabs.add("💱 Mercado Global y Lab API")
+    tab_roi = tabs.add("💼 Cotizador ROI por Valor (Apps & Soporte)")
+
+    # =========================================================================
+    # PESTAÑA 1: MERCADO GLOBAL Y LABORATORIO API (ORIGINAL PRESERVADO 100%)
+    # =========================================================================
+    frame_izq = ctk.CTkFrame(tab_mercado, width=420, fg_color="#0F172A", corner_radius=10, border_width=1, border_color="#38BDF8")
+    frame_izq.pack(side="left", fill="both", expand=True, padx=(10, 10), pady=10)
+
+    ctk.CTkLabel(frame_izq, text="📡 Laboratorio API y JSON", font=("Arial", 20, "bold"), text_color="#00FFCC").pack(pady=(16, 5))
+    ctk.CTkLabel(frame_izq, text="Así se extrae información de la nube en Python\nusando peticiones HTTP y diccionarios (Key:Value).", font=("Arial", 12), text_color="#94A3B8").pack(pady=(0, 12))
+
     txt_codigo = ctk.CTkTextbox(frame_izq, font=("Consolas", 13, "bold"), fg_color="#000000", text_color="#38BDF8", height=200)
-    txt_codigo.pack(padx=20, fill="x")
-    
+    txt_codigo.pack(padx=16, fill="x")
+
     codigo_python = """# 1. Hacemos GET a la API Maestra (Base USD)
 req = urllib.request.urlopen("URL_DE_LA_API")
 
@@ -1842,114 +4333,365 @@ valor_base = tasas["EUR"]
 valor_destino = tasas["COP"]
 
 precio_final = valor_destino / valor_base"""
-    
+
     txt_codigo.insert("1.0", codigo_python)
     txt_codigo.configure(state="disabled")
 
-    # Log de la terminal en vivo
     txt_log_api = ctk.CTkTextbox(frame_izq, font=("Consolas", 12), fg_color="#1E293B", text_color="#A855F7", height=130)
-    txt_log_api.pack(padx=20, pady=15, fill="both", expand=True)
+    txt_log_api.pack(padx=16, pady=14, fill="both", expand=True)
     txt_log_api.insert("end", "[*] Motor Auto-Sync en espera...")
     txt_log_api.configure(state="disabled")
 
-    # --- PANEL DERECHO: DASHBOARD FINANCIERO REAL ---
-    frame_der = ctk.CTkFrame(win_div, width=420, fg_color="#1E293B", corner_radius=10, border_width=1, border_color="#F59E0B")
-    frame_der.pack(side="right", fill="both", expand=True, padx=(0, 20), pady=20)
-    
-    ctk.CTkLabel(frame_der, text="🌍 Mercado Global (En Vivo)", font=("Arial", 20, "bold"), text_color="#F59E0B").pack(pady=(15, 5))
-    ctk.CTkLabel(frame_der, text="🟢 Auto-Sync Activado (Intervalo Seguro: 60s)", font=("Arial", 11, "bold"), text_color="#10B981").pack(pady=(0, 15))
+    frame_der = ctk.CTkFrame(tab_mercado, width=420, fg_color="#1E293B", corner_radius=10, border_width=1, border_color="#F59E0B")
+    frame_der.pack(side="right", fill="both", expand=True, padx=(0, 10), pady=10)
 
-    # Listado Extendido de Monedas Soportadas
+    ctk.CTkLabel(frame_der, text="🌍 Mercado Global (En Vivo)", font=("Arial", 20, "bold"), text_color="#F59E0B").pack(pady=(14, 4))
+    ctk.CTkLabel(frame_der, text="🟢 Auto-Sync Activado (Intervalo Seguro: 60s)", font=("Arial", 11, "bold"), text_color="#10B981").pack(pady=(0, 12))
+
     lista_monedas = [
-        "USD - Dólar", "EUR - Euro", "COP - Peso Col.", "MXN - Peso Mex.", 
-        "CLP - Peso Chil.", "ARS - Peso Arg.", "PEN - Sol Perú", "BRL - Real Bra.", 
+        "USD - Dólar", "EUR - Euro", "COP - Peso Col.", "MXN - Peso Mex.",
+        "CLP - Peso Chil.", "ARS - Peso Arg.", "PEN - Sol Perú", "BRL - Real Bra.",
         "JPY - Yen Jap.", "CNY - Yuan", "CAD - Dólar Can.", "GBP - Libra"
     ]
-    
+
     var_base1 = ctk.StringVar(value="USD - Dólar")
     var_base2 = ctk.StringVar(value="EUR - Euro")
     var_target = ctk.StringVar(value="COP - Peso Col.")
 
-    # Cajas de Tasa de Cambio (Interactivas)
     frame_tasas = ctk.CTkFrame(frame_der, fg_color="transparent")
     frame_tasas.pack(fill="x", padx=10)
 
-    # Base 1
     caja_1 = ctk.CTkFrame(frame_tasas, fg_color="#0F172A", corner_radius=8)
     caja_1.pack(side="left", fill="x", expand=True, padx=5)
-    combo_1 = ctk.CTkOptionMenu(caja_1, variable=var_base1, values=lista_monedas, font=("Arial", 12, "bold"), height=28, fg_color="#334155", button_color="#475569")
-    combo_1.pack(pady=(10,5), padx=10)
+    ctk.CTkOptionMenu(caja_1, variable=var_base1, values=lista_monedas, font=("Arial", 12, "bold"), height=28, fg_color="#334155", button_color="#475569").pack(pady=(10, 5), padx=10)
     lbl_tasa1 = ctk.CTkLabel(caja_1, text="---", font=("Arial", 20, "bold"), text_color="#10B981")
-    lbl_tasa1.pack(pady=(0,10))
+    lbl_tasa1.pack(pady=(0, 10))
 
-    # Base 2
     caja_2 = ctk.CTkFrame(frame_tasas, fg_color="#0F172A", corner_radius=8)
     caja_2.pack(side="right", fill="x", expand=True, padx=5)
-    combo_2 = ctk.CTkOptionMenu(caja_2, variable=var_base2, values=lista_monedas, font=("Arial", 12, "bold"), height=28, fg_color="#334155", button_color="#475569")
-    combo_2.pack(pady=(10,5), padx=10)
+    ctk.CTkOptionMenu(caja_2, variable=var_base2, values=lista_monedas, font=("Arial", 12, "bold"), height=28, fg_color="#334155", button_color="#475569").pack(pady=(10, 5), padx=10)
     lbl_tasa2 = ctk.CTkLabel(caja_2, text="---", font=("Arial", 20, "bold"), text_color="#3B82F6")
-    lbl_tasa2.pack(pady=(0,10))
+    lbl_tasa2.pack(pady=(0, 10))
 
-    # Target Global (Destino)
-    ctk.CTkLabel(frame_der, text="Convertir hacia:", font=("Arial", 12, "bold"), text_color="#94A3B8").pack(pady=(15,2))
-    combo_target = ctk.CTkOptionMenu(frame_der, variable=var_target, values=lista_monedas, font=("Arial", 14, "bold"), height=32, fg_color="#F59E0B", button_color="#D97706", text_color="#000000")
-    combo_target.pack(pady=(0,10))
+    ctk.CTkLabel(frame_der, text="Convertir hacia:", font=("Arial", 12, "bold"), text_color="#94A3B8").pack(pady=(14, 2))
+    ctk.CTkOptionMenu(frame_der, variable=var_target, values=lista_monedas, font=("Arial", 14, "bold"), height=32, fg_color="#F59E0B", button_color="#D97706", text_color="#000000").pack(pady=(0, 10))
 
-    # Mini Calculadora Dinámica
-    ctk.CTkFrame(frame_der, height=1, fg_color="#334155").pack(fill="x", padx=30, pady=10)
+    ctk.CTkFrame(frame_der, height=1, fg_color="#334155").pack(fill="x", padx=30, pady=8)
     lbl_calc_titulo = ctk.CTkLabel(frame_der, text="Calculadora Rápida (USD a COP)", font=("Arial", 14, "bold"), text_color="#CBD5E1")
     lbl_calc_titulo.pack()
-    
+
     var_monto = ctk.StringVar(value="1")
-    ent_calc = ctk.CTkEntry(frame_der, textvariable=var_monto, font=("Arial", 20, "bold"), justify="center", width=150)
-    ent_calc.pack(pady=5)
-    
+    ctk.CTkEntry(frame_der, textvariable=var_monto, font=("Arial", 20, "bold"), justify="center", width=160).pack(pady=5)
+
     lbl_resultado = ctk.CTkLabel(frame_der, text="---", font=("Arial", 24, "bold"), text_color="#FCD34D")
-    lbl_resultado.pack(pady=(5,15))
+    lbl_resultado.pack(pady=(5, 12))
 
-    # --- CEREBRO ASÍNCRONO MULTI-DIVISA ---
+    # =========================================================================
+    # PESTAÑA 2: COTIZADOR ROI POR VALOR (EL CLIENTE PAGA POR RESULTADOS)
+    # Inspirado en la metodología Value-Based Pricing (@claudecode_es)
+    # =========================================================================
+    roi_izq = ctk.CTkScrollableFrame(tab_roi, width=410, fg_color="#0F172A", corner_radius=10, border_width=1, border_color="#10B981")
+    roi_izq.pack(side="left", fill="both", expand=True, padx=(10, 8), pady=10)
+
+    ctk.CTkLabel(roi_izq, text="💼 Calculadora ROI por Valor", font=("Arial", 18, "bold"), text_color="#10B981").pack(anchor="w", padx=14, pady=(10, 2))
+    ctk.CTkLabel(
+        roi_izq,
+        text="El cliente paga por el resultado que ahorra, NO por las horas que tardaste programando.",
+        font=("Arial", 11), text_color="#94A3B8", wraplength=370, justify="left"
+    ).pack(anchor="w", padx=14, pady=(0, 10))
+
+    # Presets rápidos de escenarios reales
+    PRESETS_ROI = {
+        "Ejemplo Video (App Pedidos · 1h/día · $20/h)": ("App de Conteo de Pedidos", "1", "20", "20", "0", "Equilibrada (2x Setup / 25% Soporte)"),
+        "Automatización Facturas PYME (2h/día · $12/h)": ("Automatizador de Facturas y Reportes", "2", "20", "12", "80", "Equilibrada (2x Setup / 25% Soporte)"),
+        "Plan Soporte TI Mensual (5 PCs · 1.5h/día)": ("Plan Mantenimiento Preventivo TI", "1.5", "20", "15", "100", "Conservadora (1.5x Setup / 18% Soporte)"),
+    }
+    var_preset = ctk.StringVar(value=list(PRESETS_ROI.keys())[0])
+
+    ctk.CTkLabel(roi_izq, text="Plantilla rápida:", font=("Arial", 11, "bold"), text_color="#38BDF8").pack(anchor="w", padx=14)
+    combo_preset = ctk.CTkOptionMenu(roi_izq, values=list(PRESETS_ROI.keys()), variable=var_preset, font=("Arial", 11), fg_color="#1E293B", button_color="#334155")
+    combo_preset.pack(fill="x", padx=14, pady=(2, 8))
+
+    var_proy = ctk.StringVar(value="App de Conteo de Pedidos")
+    var_mon_roi = ctk.StringVar(value="USD - Dólar")
+    var_mon_conv = ctk.StringVar(value="COP - Peso Col.")
+    var_horas_dia = ctk.StringVar(value="1")
+    var_dias_mes = ctk.StringVar(value="20")
+    var_costo_hora = ctk.StringVar(value="20")
+    var_perdidas_mes = ctk.StringVar(value="0")
+    var_estrategia = ctk.StringVar(value="Equilibrada (2x Setup / 25% Soporte)")
+
+    ESTRATEGIAS = {
+        "Conservadora (1.5x Setup / 18% Soporte)": (1.5, 0.18),
+        "Equilibrada (2x Setup / 25% Soporte)":    (2.0, 0.25),
+        "Enterprise (3x Setup / 30% Soporte)":     (3.0, 0.30),
+    }
+
+    def _campo_roi(parent, etq, var_s):
+        f = ctk.CTkFrame(parent, fg_color="transparent")
+        f.pack(fill="x", padx=14, pady=3)
+        ctk.CTkLabel(f, text=etq, font=("Arial", 12, "bold"), text_color="#CBD5E1").pack(side="left")
+        ctk.CTkEntry(f, textvariable=var_s, width=150, font=("Consolas", 12, "bold"), justify="right", fg_color="#1E293B").pack(side="right")
+
+    ctk.CTkLabel(roi_izq, text="Proyecto / Servicio:", font=("Arial", 12, "bold"), text_color="#CBD5E1").pack(anchor="w", padx=14, pady=(2, 2))
+    ctk.CTkEntry(roi_izq, textvariable=var_proy, font=("Arial", 12), fg_color="#1E293B").pack(fill="x", padx=14, pady=(0, 6))
+
+    f_mons = ctk.CTkFrame(roi_izq, fg_color="transparent")
+    f_mons.pack(fill="x", padx=14, pady=3)
+    ctk.CTkOptionMenu(f_mons, values=lista_monedas, variable=var_mon_roi, width=165, font=("Arial", 11, "bold"), fg_color="#1E293B", button_color="#334155").pack(side="left", padx=(0, 6))
+    ctk.CTkLabel(f_mons, text="→", font=("Arial", 13, "bold"), text_color="#F59E0B").pack(side="left")
+    ctk.CTkOptionMenu(f_mons, values=lista_monedas, variable=var_mon_conv, width=165, font=("Arial", 11, "bold"), fg_color="#1E293B", button_color="#334155").pack(side="right", padx=(6, 0))
+
+    _campo_roi(roi_izq, "Horas ahorradas por día:", var_horas_dia)
+    _campo_roi(roi_izq, "Días laborables al mes:", var_dias_mes)
+    _campo_roi(roi_izq, "Costo/hora del personal:", var_costo_hora)
+    _campo_roi(roi_izq, "Errores/pérdidas evitadas/mes:", var_perdidas_mes)
+
+    ctk.CTkLabel(roi_izq, text="Estrategia de precios:", font=("Arial", 12, "bold"), text_color="#FCD34D").pack(anchor="w", padx=14, pady=(8, 2))
+    ctk.CTkOptionMenu(roi_izq, values=list(ESTRATEGIAS.keys()), variable=var_estrategia, font=("Arial", 11, "bold"), fg_color="#1E293B", button_color="#334155").pack(fill="x", padx=14, pady=(0, 10))
+
+    # Panel Derecho ROI: Resultados visuales + Argumento Anti-Objeción + Exportador HTML
+    roi_der = ctk.CTkFrame(tab_roi, fg_color="#111827", corner_radius=10, border_width=1, border_color="#F59E0B")
+    roi_der.pack(side="right", fill="both", expand=True, padx=(4, 10), pady=10)
+
+    ctk.CTkLabel(roi_der, text="📊 Propuesta de Valor & Retorno (ROI)", font=("Arial", 18, "bold"), text_color="#F59E0B").pack(pady=(12, 8))
+
+    grid_kpi = ctk.CTkFrame(roi_der, fg_color="transparent")
+    grid_kpi.pack(fill="x", padx=14)
+    grid_kpi.grid_columnconfigure(0, weight=1)
+    grid_kpi.grid_columnconfigure(1, weight=1)
+
+    def _crear_kpi(r, c, titulo, color_val):
+        box = ctk.CTkFrame(grid_kpi, fg_color="#0F172A", corner_radius=10, border_width=1, border_color="#1E293B")
+        box.grid(row=r, column=c, sticky="nsew", padx=5, pady=5)
+        ctk.CTkLabel(box, text=titulo, font=("Arial", 11, "bold"), text_color="#94A3B8").pack(anchor="w", padx=12, pady=(8, 2))
+        lbl_v = ctk.CTkLabel(box, text="---", font=("Arial", 20, "bold"), text_color=color_val)
+        lbl_v.pack(anchor="w", padx=12)
+        lbl_sub = ctk.CTkLabel(box, text="", font=("Consolas", 11), text_color="#64748B")
+        lbl_sub.pack(anchor="w", padx=12, pady=(0, 8))
+        return lbl_v, lbl_sub
+
+    lbl_k_ahorro, lbl_k_ahorro_sub = _crear_kpi(0, 0, "Ahorro Mensual del Cliente", "#38BDF8")
+    lbl_k_setup, lbl_k_setup_sub = _crear_kpi(0, 1, "Instalación Sugerida (Setup)", "#10B981")
+    lbl_k_soporte, lbl_k_soporte_sub = _crear_kpi(1, 0, "Soporte Mensual (Retainer)", "#A78BFA")
+    lbl_k_payback, lbl_k_payback_sub = _crear_kpi(1, 1, "Recuperación (Payback)", "#FCD34D")
+
+    ctk.CTkLabel(roi_der, text="💬 Argumento listo si el cliente dice 'Es muy caro':", font=("Arial", 12, "bold"), text_color="#E2E8F0").pack(anchor="w", padx=18, pady=(8, 3))
+    txt_pitch = ctk.CTkTextbox(roi_der, height=130, font=("Consolas", 12), fg_color="#050811", text_color="#00FFCC", border_width=1, border_color="#334155", wrap="word")
+    txt_pitch.pack(fill="both", expand=True, padx=18, pady=(0, 8))
+
+    bar_roi_btns = ctk.CTkFrame(roi_der, fg_color="transparent")
+    bar_roi_btns.pack(fill="x", padx=18, pady=(0, 12))
+
+    # --- CEREBRO ASÍNCRONO MULTI-DIVISA + MOTOR ROI ---
     datos_globales = {"rates": {}}
-    
+    ultimo_calc_roi = {}
+
     def log_api(texto):
-        if win_div.winfo_exists():
-            txt_log_api.configure(state="normal")
-            txt_log_api.insert("end", texto + "\n")
-            txt_log_api.see("end")
-            txt_log_api.configure(state="disabled")
+        def _u():
+            if win_div.winfo_exists():
+                txt_log_api.configure(state="normal")
+                txt_log_api.insert("end", texto + "\n")
+                txt_log_api.see("end")
+                txt_log_api.configure(state="disabled")
+        try: app.after(0, _u)
+        except Exception: pass
 
-    def recalcular_todo(*args):
-        if not datos_globales["rates"]: return
-        
-        # Extraemos solo las 3 letras (Ej: de "USD - Dólar" saca "USD")
-        b1 = var_base1.get().split(" ")[0]
-        b2 = var_base2.get().split(" ")[0]
-        tg = var_target.get().split(" ")[0]
-        
+    def _conv_valor(val, cod_origen, cod_dest):
         rates = datos_globales["rates"]
-        
-        # Matemática de cruce (Todo está referenciado a USD por la API)
-        rate_b1 = rates.get(b1, 1)
-        rate_b2 = rates.get(b2, 1)
-        rate_tg = rates.get(tg, 1)
-        
-        cruce1 = rate_tg / rate_b1 if rate_b1 > 0 else 0
-        cruce2 = rate_tg / rate_b2 if rate_b2 > 0 else 0
-        
-        lbl_tasa1.configure(text=f"{cruce1:,.2f}")
-        lbl_tasa2.configure(text=f"{cruce2:,.2f}")
-        lbl_calc_titulo.configure(text=f"Calculadora ({b1} a {tg})")
-        
-        try:
-            monto = float(var_monto.get())
-            total = monto * cruce1
-            lbl_resultado.configure(text=f"{total:,.2f} {tg}")
-        except:
-            lbl_resultado.configure(text="---")
+        if not rates or cod_origen == cod_dest:
+            return None
+        r_o = rates.get(cod_origen, 0)
+        r_d = rates.get(cod_dest, 0)
+        if r_o > 0 and r_d > 0:
+            return val * (r_d / r_o)
+        return None
 
-    var_base1.trace_add("write", recalcular_todo)
-    var_base2.trace_add("write", recalcular_todo)
-    var_target.trace_add("write", recalcular_todo)
-    var_monto.trace_add("write", recalcular_todo)
+    def recalcular_roi(*_args):
+        if not win_div.winfo_exists():
+            return
+        try:
+            h_dia = max(0.0, float(var_horas_dia.get().replace(",", ".") or 0))
+            d_mes = max(0.0, float(var_dias_mes.get().replace(",", ".") or 0))
+            c_hora = max(0.0, float(var_costo_hora.get().replace(",", ".") or 0))
+            perd_mes = max(0.0, float(var_perdidas_mes.get().replace(",", ".") or 0))
+        except Exception:
+            return
+
+        mon = var_mon_roi.get().split(" ")[0]
+        mon_c = var_mon_conv.get().split(" ")[0]
+        mult_setup, pct_sop = ESTRATEGIAS.get(var_estrategia.get(), (2.0, 0.25))
+
+        ahorro_mes = (h_dia * d_mes * c_hora) + perd_mes
+        ahorro_anio = ahorro_mes * 12.0
+        setup = ahorro_mes * mult_setup
+        soporte = ahorro_mes * pct_sop
+        flujo_neto_mes = max(0.01, ahorro_mes - soporte)
+        meses_payback = (setup / flujo_neto_mes) if ahorro_mes > 0 else 0.0
+        ingreso_anio1_dev = setup + (soporte * 12.0)
+        ganancia_neta_cliente_anio1 = ahorro_anio - ingreso_anio1_dev
+
+        def _fmt_sub(v, suf=""):
+            cv = _conv_valor(v, mon, mon_c)
+            if cv is not None:
+                return f"≈ {cv:,.0f} {mon_c}{suf}"
+            return f"Anual: {v * 12:,.0f} {mon}" if suf == "/mes" else f"({mon})"
+
+        lbl_k_ahorro.configure(text=f"{ahorro_mes:,.2f} {mon}/mes")
+        lbl_k_ahorro_sub.configure(text=_fmt_sub(ahorro_mes, "/mes"))
+        lbl_k_setup.configure(text=f"{setup:,.2f} {mon}")
+        lbl_k_setup_sub.configure(text=_fmt_sub(setup))
+        lbl_k_soporte.configure(text=f"{soporte:,.2f} {mon}/mes")
+        lbl_k_soporte_sub.configure(text=_fmt_sub(soporte, "/mes"))
+        lbl_k_payback.configure(text=f"{meses_payback:.1f} meses" if ahorro_mes > 0 else "---")
+        lbl_k_payback_sub.configure(text=f"Ganancia cliente Año 1: +{ganancia_neta_cliente_anio1:,.0f} {mon}")
+
+        proy_nom = var_proy.get().strip() or "esta solución"
+        pitch = (
+            f"📌 PROPUESTA DE VALOR — {proy_nom.upper()}\n\n"
+            f"• Hoy tu negocio gasta aprox. {ahorro_mes:,.2f} {mon}/mes ({ahorro_anio:,.2f} {mon}/año) "
+            f"en tiempo operativo ({h_dia:g}h/día × {d_mes:g} días × {c_hora:,.2f} {mon}/h)"
+            + (f" + {perd_mes:,.2f} {mon}/mes en errores." if perd_mes > 0 else ".")
+            + f"\n• Inversión de instalación: {setup:,.2f} {mon} | Soporte mensual: {soporte:,.2f} {mon}/mes.\n"
+            f"• Retorno real: La herramienta SE PAGA SOLA en {meses_payback:.1f} meses. "
+            f"Ahorras {ahorro_mes:,.2f} {mon}/mes y pagas solo {soporte:,.2f} {mon}/mes de soporte, "
+            f"dejándote +{ganancia_neta_cliente_anio1:,.2f} {mon} de ganancia neta ya en el primer año.\n"
+            f"• Nota para ti (dev): Tu ingreso proyectado Año 1 = {ingreso_anio1_dev:,.2f} {mon}."
+        )
+        txt_pitch.configure(state="normal")
+        txt_pitch.delete("1.0", "end")
+        txt_pitch.insert("1.0", pitch)
+        txt_pitch.configure(state="disabled")
+
+        ultimo_calc_roi.update({
+            "proyecto": proy_nom, "mon": mon, "mon_c": mon_c,
+            "ahorro_mes": ahorro_mes, "ahorro_anio": ahorro_anio,
+            "setup": setup, "soporte": soporte, "payback": meses_payback,
+            "ganancia_cliente_anio1": ganancia_neta_cliente_anio1,
+            "ingreso_dev_anio1": ingreso_anio1_dev, "pitch": pitch,
+            "conv_setup": _conv_valor(setup, mon, mon_c),
+            "conv_soporte": _conv_valor(soporte, mon, mon_c),
+            "conv_ahorro": _conv_valor(ahorro_mes, mon, mon_c),
+        })
+
+    def aplicar_preset(val_p):
+        p = PRESETS_ROI.get(val_p)
+        if not p:
+            return
+        var_proy.set(p[0])
+        var_horas_dia.set(p[1])
+        var_dias_mes.set(p[2])
+        var_costo_hora.set(p[3])
+        var_perdidas_mes.set(p[4])
+        var_estrategia.set(p[5])
+        recalcular_roi()
+
+    combo_preset.configure(command=aplicar_preset)
+
+    def copiar_argumento():
+        txt = ultimo_calc_roi.get("pitch", "")
+        if not txt:
+            return
+        try:
+            win_div.clipboard_clear()
+            win_div.clipboard_append(txt)
+            messagebox.showinfo("Copiado", "Argumento de valor y números ROI copiados al portapapeles.\nListo para pegar en WhatsApp o correo.", parent=win_div)
+        except Exception:
+            pass
+
+    def exportar_propuesta_html():
+        d = ultimo_calc_roi
+        if not d or d.get("ahorro_mes", 0) <= 0:
+            messagebox.showwarning("Sin Datos", "Ingresa valores mayores a 0 para exportar la propuesta.", parent=win_div)
+            return
+        escritorio = os.path.join(os.environ.get("USERPROFILE", os.path.expanduser("~")), "Desktop")
+        if not os.path.exists(escritorio):
+            escritorio = os.path.join(os.environ.get("USERPROFILE", os.path.expanduser("~")), "Escritorio")
+        if not os.path.exists(escritorio):
+            escritorio = os.path.expanduser("~")
+        slug = "".join(ch if ch.isalnum() else "_" for ch in d["proyecto"])[:30].strip("_") or "Proyecto"
+        ruta_html = os.path.join(escritorio, f"Propuesta_ROI_{slug}.html")
+        fecha_hoy = datetime.datetime.now().strftime("%Y-%m-%d")
+        mon = d["mon"]
+        mon_c = d["mon_c"]
+        filas_meses = ""
+        acum = -d["setup"]
+        for m in range(1, 13):
+            acum += (d["ahorro_mes"] - d["soporte"])
+            color_a = "#10B981" if acum >= 0 else "#F59E0B"
+            estado_m = "Ganancia Neta" if acum >= 0 else "Recuperando Inversión"
+            filas_meses += f"<tr><td>Mes {m}</td><td>{d['ahorro_mes']:,.2f} {mon}</td><td>{d['soporte']:,.2f} {mon}</td><td style='color:{color_a};font-weight:bold'>{acum:+,.2f} {mon}</td><td>{estado_m}</td></tr>"
+
+        sub_setup = f" (≈ {d['conv_setup']:,.0f} {mon_c})" if d.get("conv_setup") else ""
+        sub_sop = f" (≈ {d['conv_soporte']:,.0f} {mon_c})" if d.get("conv_soporte") else ""
+        sub_aho = f" (≈ {d['conv_ahorro']:,.0f} {mon_c})" if d.get("conv_ahorro") else ""
+
+        doc_html = f"""<!DOCTYPE html><html lang="es"><head><meta charset="utf-8">
+<title>Propuesta de Valor ROI - {html.escape(d['proyecto'])}</title>
+<style>
+body{{font-family:Segoe UI,Arial,sans-serif;background:#090D16;color:#E2E8F0;margin:0;padding:32px;}}
+.wrap{{max-width:860px;margin:auto;background:#111827;border:1px solid #1E293B;border-radius:14px;padding:30px;}}
+h1{{color:#38BDF8;margin:0 0 6px;}} .sub{{color:#94A3B8;margin-bottom:24px;}}
+.grid{{display:grid;grid-template-columns:repeat(2,1fr);gap:14px;margin-bottom:24px;}}
+.card{{background:#0F172A;border:1px solid #334155;border-radius:10px;padding:16px;}}
+.k{{font-size:12px;color:#94A3B8;text-transform:uppercase;}} .v{{font-size:24px;font-weight:bold;color:#10B981;margin-top:4px;}}
+table{{width:100%;border-collapse:collapse;margin-top:14px;font-size:13px;}}
+th,td{{padding:9px 10px;border-bottom:1px solid #1E293B;text-align:left;}} th{{background:#0F172A;color:#38BDF8;}}
+.box{{background:#050811;border-left:4px solid #F59E0B;padding:14px;border-radius:6px;white-space:pre-line;font-family:Consolas,monospace;font-size:13px;color:#00FFCC;}}
+@media print{{body{{background:#fff;color:#111;}} .wrap,.card,.box{{background:#fff;color:#111;border-color:#ccc;}}}}
+</style></head><body><div class="wrap">
+<h1>Propuesta Económica y Retorno de Inversión (ROI)</h1>
+<div class="sub">Proyecto: <b>{html.escape(d['proyecto'])}</b> · Fecha: {fecha_hoy} · Generado con TREMEND Toolkit</div>
+<div class="grid">
+  <div class="card"><div class="k">Ahorro Mensual Estimado</div><div class="v" style="color:#38BDF8">{d['ahorro_mes']:,.2f} {mon}/mes</div><div class="k">{sub_aho}</div></div>
+  <div class="card"><div class="k">Inversión de Instalación (Setup)</div><div class="v">{d['setup']:,.2f} {mon}</div><div class="k">{sub_setup}</div></div>
+  <div class="card"><div class="k">Soporte y Evolución Mensual</div><div class="v" style="color:#A78BFA">{d['soporte']:,.2f} {mon}/mes</div><div class="k">{sub_sop}</div></div>
+  <div class="card"><div class="k">Recuperación de Inversión</div><div class="v" style="color:#FCD34D">{d['payback']:.1f} meses</div><div class="k">Beneficio Neto Año 1: +{d['ganancia_cliente_anio1']:,.2f} {mon}</div></div>
+</div>
+<div class="box">{html.escape(d['pitch'])}</div>
+<h3 style="color:#38BDF8;margin-top:24px;">Proyección de Retorno Mes a Mes (Año 1)</h3>
+<table><thead><tr><th>Periodo</th><th>Ahorro</th><th>Soporte</th><th>Balance Acumulado</th><th>Estado</th></tr></thead>
+<tbody>{filas_meses}</tbody></table>
+</div></body></html>"""
+        try:
+            with open(ruta_html, "w", encoding="utf-8") as f:
+                f.write(doc_html)
+            webbrowser.open(f"file:///{ruta_html.replace(os.sep, '/')}")
+            messagebox.showinfo("Propuesta Exportada", f"Propuesta ROI lista (puedes guardarla como PDF con Ctrl+P):\n{ruta_html}", parent=win_div)
+        except Exception as e:
+            messagebox.showerror("Error", f"No se pudo exportar la propuesta: {e}", parent=win_div)
+
+    ctk.CTkButton(bar_roi_btns, text="📋 Copiar Argumento Anti-Objeción", height=38, font=("Arial", 12, "bold"), fg_color="#10B981", hover_color="#059669", text_color="#000000", command=copiar_argumento).pack(side="left", fill="x", expand=True, padx=(0, 6))
+    ctk.CTkButton(bar_roi_btns, text="📄 Exportar Propuesta HTML/PDF", height=38, font=("Arial", 12, "bold"), fg_color="#3B82F6", hover_color="#2563EB", command=exportar_propuesta_html).pack(side="right", fill="x", expand=True, padx=(6, 0))
+
+    def recalcular_todo(*_args):
+        if datos_globales["rates"] and win_div.winfo_exists():
+            b1 = var_base1.get().split(" ")[0]
+            b2 = var_base2.get().split(" ")[0]
+            tg = var_target.get().split(" ")[0]
+            rates = datos_globales["rates"]
+            rate_b1 = rates.get(b1, 1)
+            rate_b2 = rates.get(b2, 1)
+            rate_tg = rates.get(tg, 1)
+            cruce1 = rate_tg / rate_b1 if rate_b1 > 0 else 0
+            cruce2 = rate_tg / rate_b2 if rate_b2 > 0 else 0
+            lbl_tasa1.configure(text=f"{cruce1:,.2f}")
+            lbl_tasa2.configure(text=f"{cruce2:,.2f}")
+            lbl_calc_titulo.configure(text=f"Calculadora ({b1} a {tg})")
+            try:
+                monto = float(var_monto.get())
+                total = monto * cruce1
+                lbl_resultado.configure(text=f"{total:,.2f} {tg}")
+            except Exception:
+                lbl_resultado.configure(text="---")
+        recalcular_roi()
+
+    for v_tr in (var_base1, var_base2, var_target, var_monto):
+        v_tr.trace_add("write", recalcular_todo)
+    for v_roi in (var_proy, var_mon_roi, var_mon_conv, var_horas_dia, var_dias_mes, var_costo_hora, var_perdidas_mes, var_estrategia):
+        v_roi.trace_add("write", recalcular_roi)
+
+    recalcular_roi()
 
     def motor_api_background():
         while win_div.winfo_exists():
@@ -1958,20 +4700,16 @@ precio_final = valor_destino / valor_base"""
                 url = "https://open.er-api.com/v6/latest/USD"
                 req = urllib.request.Request(url, headers={'User-Agent': 'TREMEND-Toolkit'})
                 respuesta = urllib.request.urlopen(req, timeout=8).read().decode('utf-8')
-                
                 datos_globales["rates"] = json.loads(respuesta).get("rates", {})
-                
-                log_api("[<] OK. Mapa JSON enrutado a RAM.")
+                log_api("[<] OK. Mapa JSON enrutado a RAM (divisas + Cotizador ROI sincronizados).")
                 app.after(0, recalcular_todo)
             except Exception as e:
                 log_api(f"[-] Error de Red (Reintentando): {e}")
-            
-            # Loop Inteligente: Espera 60s sin congelar la UI si el usuario cierra la ventana
             for _ in range(60):
-                if not win_div.winfo_exists(): break
+                if not win_div.winfo_exists():
+                    break
                 time.sleep(1)
 
-    # Arrancamos el motor fantasma
     threading.Thread(target=motor_api_background, daemon=True).start()
 
 def logica_analizador_phishing(log):
@@ -3587,76 +6325,1511 @@ def logica_iconos(log):
 
 # --- CATEGORÍA 3: DIAGNÓSTICO ---
 def logica_cazador_malware(log):
-    log("\n" + "="*75)
-    log(" 🦠 CAZADOR FORENSE DE MALWARE Y KEYLOGGERS (HEURÍSTICA) ")
-    log("="*75)
-    log("[*] Iniciando escaneo profundo de memoria RAM y rastreo de inyecciones...")
-    log("[!] AVISO: El análisis de firmas digitales tomará un par de minutos. No cierres la ventana.")
-
-    # Script en PowerShell que ejecuta la heurística avanzada
-    script_ps = """
-    Write-Host "`n[1] Analizando procesos activos y firmas criptográficas (Cazando el Keylogger)..." -ForegroundColor Cyan
-    # Buscamos SOLO programas que estén transmitiendo datos a internet ahora mismo
-    $procesos_red = Get-NetTCPConnection -State Established -ErrorAction SilentlyContinue | Select-Object -ExpandProperty OwningProcess -Unique
-    $amenazas_detectadas = 0
-
-    foreach ($pId in $procesos_red) {
-        $proc = Get-Process -Id $pId -ErrorAction SilentlyContinue
-        if ($proc -and $proc.Path) {
-            # Descartamos las rutas oficiales del núcleo de Windows para no romper el PC
-            if ($proc.Path -notmatch "\\\\Windows\\\\System32" -and $proc.Path -notmatch "\\\\Windows\\\\SysWOW64") {
-                # Aquí está la magia: Revisamos si el creador del programa está verificado
-                $firma = Get-AuthenticodeSignature -FilePath $proc.Path -ErrorAction SilentlyContinue
-                if ($firma.Status -ne "Valid") {
-                    Write-Host "[🔥] ALERTA ROJA: Proceso ESPÍA detectado (Sin firma y enviando datos):" -ForegroundColor Red
-                    Write-Host "      -> Nombre : $($proc.Name)" -ForegroundColor Yellow
-                    Write-Host "      -> Ruta   : $($proc.Path)" -ForegroundColor Yellow
-                    
-                    try {
-                        # Asesinamos el Keylogger en la memoria RAM para cortar la transmisión
-                        Stop-Process -Id $pId -Force -ErrorAction Stop
-                        Write-Host "      [+] Proceso asesinado en RAM. Conexión con el hacker cortada." -ForegroundColor Green
-                    } catch {
-                        Write-Host "      [-] El malware se resiste (Permisos insuficientes)." -ForegroundColor Red
-                    }
-                    $amenazas_detectadas++
-                }
-            }
-        }
-    }
-
-    if ($amenazas_detectadas -eq 0) {
-        Write-Host "[+] Fase 1 limpia: No se detectaron Keyloggers o Troyanos transmitiendo datos actualmente." -ForegroundColor Green
-    } else {
-        Write-Host "[!] Se neutralizaron $amenazas_detectadas amenazas activas en memoria." -ForegroundColor Yellow
-    }
-
-    Write-Host "`n[2] Invocando Escáner de Raíz (Motor Anti-Malware Nativo)..." -ForegroundColor Cyan
-    Write-Host "[*] Lanzando motor de purga profunda en modo silencioso..."
-    # Ejecutamos la herramienta MRT (Malicious Software Removal Tool) de Windows de forma oculta
-    Start-Process -FilePath "mrt.exe" -ArgumentList "/F /Q" -Wait -NoNewWindow
-    Write-Host "[+] Escaneo MRT finalizado."
-
-    Write-Host "`n[3] Invocando Antivirus de Windows Defender - Búsqueda Rápida..." -ForegroundColor Cyan
-    $defender_path = "C:\\ProgramData\\Microsoft\\Windows Defender\\Platform\\*\\MpCmdRun.exe"
-    $exe = Get-ChildItem -Path $defender_path -ErrorAction SilentlyContinue | Select-Object -First 1
-    if ($exe) {
-        Write-Host "[*] Ejecutando purga heurística final..."
-        & $exe.FullName -Scan -ScanType 1
-        Write-Host "[+] Purga de Defender completada."
-    } else {
-        Write-Host "[-] No se pudo localizar el motor de línea de comandos de Defender." -ForegroundColor Yellow
-    }
     """
-    
-    run_ps_script(log, script_ps)
-    
-    log("\n=======================================================")
-    log(" [+] CAZADOR FORENSE FINALIZADO CON ÉXITO ")
-    log("=======================================================")
-    log("[!] Tu sistema ha sido blindado cruzando firmas digitales y tráfico de red.")
-    try: notificar_voz("El cazador forense de Malware y Keyloggers ha finalizado su escaneo.")
-    except: pass
+    Cazador Forense SOC (Anti-Mineros, Suplantación de Windows y Keyloggers).
+    Cruza 4 señales heurísticas: Masquerading/Typosquatting (ej. svch0st.exe),
+    CPU anómala, rutas temporales y firmas Authenticode + red activa.
+    Señales SOC inspiradas en el análisis de @jayson_reelss (academiaspg.com).
+    """
+    import os, re, time, json, socket, shutil, difflib, datetime, subprocess
+    import psutil
+    from tkinter import messagebox
+
+    hora_soc = datetime.datetime.now().strftime("%H:%M:%S")
+    equipo = socket.gethostname()
+
+    log("\n" + cm_panel(f"SOC · CAZADOR FORENSE ANTI-MINEROS Y KEYLOGGERS ({hora_soc})", [
+        f"Host Auditado : {equipo}",
+        "Señales SOC   : [1] Suplantación Windows (ej. svch0st)  [2] CPU Alta  [3] Carpeta Temp  [4] Red/Firma"
+    ]))
+
+    startupinfo = subprocess.STARTUPINFO()
+    startupinfo.dwFlags |= subprocess.STARTF_USESHOWWINDOW
+
+    # Binarios críticos de Windows y sus únicas rutas legítimas permitidas
+    binarios_windows = {
+        "svchost.exe":              (r"c:\windows\system32", r"c:\windows\syswow64"),
+        "lsass.exe":                (r"c:\windows\system32",),
+        "csrss.exe":                (r"c:\windows\system32",),
+        "services.exe":             (r"c:\windows\system32",),
+        "winlogon.exe":             (r"c:\windows\system32",),
+        "wininit.exe":              (r"c:\windows\system32",),
+        "smss.exe":                 (r"c:\windows\system32",),
+        "dwm.exe":                  (r"c:\windows\system32",),
+        "explorer.exe":             (r"c:\windows",),
+        "taskhostw.exe":            (r"c:\windows\system32",),
+        "spoolsv.exe":              (r"c:\windows\system32",),
+        "conhost.exe":              (r"c:\windows\system32",),
+        "runtimebroker.exe":        (r"c:\windows\system32",),
+        "searchindexer.exe":        (r"c:\windows\system32",),
+        "securityhealthservice.exe":(r"c:\windows\system32",),
+        "msmpeng.exe":              (r"c:\programdata\microsoft\windows defender\platform", r"c:\program files\windows defender"),
+    }
+
+    # Nombres reales de Windows parecidos entre sí para evitar falsos positivos en similitud
+    excepciones_win = {
+        "dllhost.exe", "sihost.exe", "fontdrvhost.exe", "wudfhost.exe", "dashost.exe",
+        "searchhost.exe", "searchapp.exe", "searchprotocolhost.exe", "searchfilterhost.exe",
+        "taskhost.exe", "taskmgr.exe", "ctfmon.exe", "smartscreen.exe", "audiodg.exe",
+        "msedge.exe", "msedgewebview2.exe", "registry", "system", "system idle process",
+        "memory compression", "svchost.exe", "lsass.exe", "csrss.exe", "services.exe",
+        "winlogon.exe", "wininit.exe", "smss.exe", "dwm.exe", "explorer.exe",
+        "taskhostw.exe", "spoolsv.exe", "conhost.exe", "runtimebroker.exe",
+        "searchindexer.exe", "securityhealthservice.exe", "msmpeng.exe"
+    }
+
+    rutas_sospechosas = (
+        r"\appdata\local\temp\\",
+        r"\windows\temp\\",
+        r"\users\public\\",
+        r"\appdata\roaming\\",
+        r"\$recycle.bin\\",
+        r"\perflogs\\"
+    )
+
+    def normalizar_leet(texto, uno_como="l"):
+        mapa = str.maketrans({"0": "o", "1": uno_como, "3": "e", "4": "a", "5": "s", "7": "t", "@": "a", "$": "s"})
+        return texto.lower().translate(mapa).replace("rn", "m")
+
+    def detectar_suplantacion(nombre_low, ruta_low):
+        # Caso A: Nombre exacto de binario Windows ejecutándose en una ruta falsa
+        if nombre_low in binarios_windows and ruta_low:
+            rutas_ok = binarios_windows[nombre_low]
+            if not any(ruta_low.startswith(r) for r in rutas_ok):
+                return f"Falso {nombre_low} fuera de System32"
+
+        # Caso B: Typosquatting / Homógrafos (ej: svch0st.exe, scvhost.exe, lssas.exe, expl0rer.exe)
+        if nombre_low not in excepciones_win and nombre_low.endswith(".exe"):
+            stem_real = nombre_low[:-4]
+            norm_l = normalizar_leet(stem_real, "l")
+            norm_i = normalizar_leet(stem_real, "i")
+            for target in binarios_windows:
+                stem_t = target[:-4]
+                if norm_l == stem_t or norm_i == stem_t:
+                    return f"Suplantación leet de {target} ({nombre_low})"
+                if len(stem_t) >= 5 and abs(len(stem_real) - len(stem_t)) <= 1:
+                    ratio = difflib.SequenceMatcher(None, stem_real, stem_t).ratio()
+                    if ratio >= 0.85:
+                        return f"Nombre camuflado similar a {target}"
+        return ""
+
+    # --- FASE 1: MEDICIÓN REAL DE CPU Y RECOLECCIÓN DE RED ---
+    log("\n[1/4] Tomando muestra de CPU en tiempo real (1.5s) y mapeando conexiones activas...")
+    mi_pid = os.getpid()
+    nucleos = psutil.cpu_count(logical=True) or 1
+
+    # PIDs con conexión TCP establecida (para cazar Keyloggers / C2 / Pools de minería)
+    pids_con_red = set()
+    try:
+        for conn in psutil.net_connections(kind="inet"):
+            if conn.status == psutil.CONN_ESTABLISHED and conn.pid:
+                pids_con_red.add(conn.pid)
+    except Exception:
+        pass
+
+    # Primera lectura para calibrar cpu_percent de psutil
+    procs_vivos = []
+    for p in psutil.process_iter(["pid", "name", "exe", "memory_info"]):
+        try:
+            if p.info["pid"] in (0, 4, mi_pid):
+                continue
+            p.cpu_percent(interval=None)
+            procs_vivos.append(p)
+        except Exception:
+            pass
+
+    time.sleep(1.5)
+
+    # Recolectar candidatos que activen al menos una señal SOC
+    candidatos = []
+    rutas_a_firmar = set()
+
+    for p in procs_vivos:
+        try:
+            pid = p.info["pid"]
+            nombre = p.info["name"] or ""
+            nombre_low = nombre.lower()
+            ruta = p.info["exe"] or ""
+            ruta_low = ruta.lower()
+            cpu_pct = round(p.cpu_percent(interval=None) / nucleos, 1)
+            mi = p.info["memory_info"]
+            ram_mb = round((mi.rss / (1024 * 1024)), 1) if mi else 0.0
+
+            # Proteger caché propia de TREMEND (_MEI / tremend_)
+            if any(tag in ruta_low for tag in ("\\tremend_", "\\_mei")):
+                continue
+
+            motivo_sup = detectar_suplantacion(nombre_low, ruta_low)
+            en_carpeta_temp = any(r_s in ruta_low for r_s in rutas_sospechosas) if ruta_low else False
+            cpu_alta = (cpu_pct >= 45.0) or (en_carpeta_temp and cpu_pct >= 20.0)
+            tiene_red = (pid in pids_con_red) and bool(ruta_low) and (
+                r"\windows\system32\\" not in ruta_low and r"\windows\syswow64\\" not in ruta_low
+            )
+
+            if motivo_sup or en_carpeta_temp or cpu_alta or tiene_red:
+                candidatos.append({
+                    "pid": pid, "nombre": nombre, "ruta": ruta, "ruta_low": ruta_low,
+                    "cpu": cpu_pct, "ram": ram_mb, "suplantacion": motivo_sup,
+                    "en_temp": en_carpeta_temp, "cpu_alta": cpu_alta, "tiene_red": tiene_red
+                })
+                if ruta and os.path.exists(ruta):
+                    rutas_a_firmar.add(ruta)
+        except Exception:
+            pass
+
+    # --- FASE 2: VERIFICACIÓN POR LOTE DE FIRMAS DIGITALES AUTHENTICODE ---
+    log(f"[2/4] Verificando firmas digitales Authenticode de {len(rutas_a_firmar)} ejecutable(s) sospechoso(s)...")
+    mapa_firmas = {}
+    if rutas_a_firmar:
+        temp_json_firmas = os.path.join(os.environ.get("TEMP", r"C:\Windows\Temp"), "tremend_soc_paths.json")
+        try:
+            with open(temp_json_firmas, "w", encoding="utf-8") as fj:
+                json.dump(list(rutas_a_firmar), fj, ensure_ascii=False)
+            script_firmas = (
+                f"$rutas = Get-Content -LiteralPath '{temp_json_firmas}' -Raw -Encoding UTF8 | ConvertFrom-Json; "
+                "$res = @{}; "
+                "foreach ($r in $rutas) { "
+                "  try { $s = (Get-AuthenticodeSignature -LiteralPath $r -ErrorAction Stop).Status.ToString() } "
+                "  catch { $s = 'Unknown' }; "
+                "  $res[$r] = $s "
+                "}; "
+                "$res | ConvertTo-Json -Compress"
+            )
+            out_f = subprocess.run(
+                ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", script_firmas],
+                capture_output=True, text=True, encoding="utf-8", errors="ignore", startupinfo=startupinfo, timeout=25
+            ).stdout.strip()
+            if out_f:
+                mapa_firmas = json.loads(out_f)
+        except Exception:
+            pass
+        finally:
+            try: os.remove(temp_json_firmas)
+            except Exception: pass
+
+    # --- FASE 3: MOTOR DE PUNTUACIÓN SOC ---
+    alertas = []
+    for c in candidatos:
+        firma = mapa_firmas.get(c["ruta"], "Unknown") if c["ruta"] else "Unknown"
+        sin_firma = (firma != "Valid")
+        score = 0
+        senales = []
+
+        if c["suplantacion"]:
+            score += 55
+            senales.append(c["suplantacion"])
+        if c["en_temp"]:
+            score += 30
+            senales.append("Ruta Temp/Riesgo")
+        if c["cpu_alta"]:
+            score += 25
+            senales.append(f"CPU {c['cpu']}%")
+        if sin_firma and (c["suplantacion"] or c["en_temp"] or c["cpu_alta"] or c["tiene_red"]):
+            score += 20
+            senales.append("Sin firma")
+        if c["tiene_red"] and sin_firma:
+            score += 20
+            senales.append("Red TCP activa")
+
+        # Filtramos apps firmadas normales con uso puntual de CPU (evita falsos positivos con Chrome/VS Code)
+        if score >= 45:
+            nivel = "CRÍTICA" if score >= 70 else "MEDIA"
+            c["score"] = min(100, score)
+            c["nivel"] = nivel
+            c["firma"] = firma
+            c["senales_txt"] = " + ".join(senales)
+            alertas.append(c)
+
+    alertas.sort(key=lambda x: (x["score"], x["cpu"]), reverse=True)
+
+    if not alertas:
+        log("\n[+] FASE SOC LIMPIA: Cero mineros camuflados (ej. svch0st), cero binarios en Temp con CPU alta y cero keyloggers sin firma activos.")
+    else:
+        log(f"\n[🔥] ALERTA SOC: Se detectaron {len(alertas)} proceso(s) con comportamiento malicioso o sospechoso:\n")
+        filas_soc = []
+        for a in alertas:
+            filas_soc.append([
+                a["nivel"],
+                str(a["pid"]),
+                a["nombre"][:20],
+                f"{a['cpu']}%",
+                f"{a['ram']} MB",
+                a["senales_txt"][:38]
+            ])
+        log(cm_tabla(["Nivel", "PID", "Proceso", "CPU", "RAM", "Señales SOC Detectadas"], filas_soc))
+        log("\n📍 Rutas físicas exactas de los procesos marcados:")
+        for a in alertas:
+            log(f"    -> [PID {a['pid']}] {a['nombre']} (Firma: {a['firma']}) | {a['ruta'] or 'Ruta oculta/protegida'}")
+
+        criticas = [a for a in alertas if a["nivel"] == "CRÍTICA"]
+        objetivos_accion = criticas if criticas else alertas
+        resumen_msg = "\n".join(f"• {a['nombre']} (PID {a['pid']} | CPU {a['cpu']}%) — {a['senales_txt']}" for a in objetivos_accion[:8])
+
+        if messagebox.askyesno(
+            "Alerta SOC — Neutralizar Amenazas",
+            f"Se detectaron {len(alertas)} proceso(s) sospechosos:\n\n{resumen_msg}\n\n"
+            "¿Deseas FINALIZAR estos procesos en memoria RAM y mover sus ejecutables a cuarentena (C:\\TREMEND_Cuarentena)?"
+        ):
+            carpeta_cuarentena = r"C:\TREMEND_Cuarentena"
+            os.makedirs(carpeta_cuarentena, exist_ok=True)
+            for a in objetivos_accion:
+                try:
+                    psutil.Process(a["pid"]).kill()
+                    log(f"    [+] Proceso neutralizado en RAM: {a['nombre']} (PID {a['pid']})")
+                except Exception as e:
+                    log(f"    [-] No se pudo finalizar PID {a['pid']}: {e}")
+
+                ruta_bin = a["ruta"]
+                if ruta_bin and os.path.exists(ruta_bin) and r"\windows\system32\\" not in ruta_bin.lower():
+                    try:
+                        time.sleep(0.3)
+                        dest_q = os.path.join(carpeta_cuarentena, f"{a['nombre']}_{a['pid']}.quarantine")
+                        shutil.move(ruta_bin, dest_q)
+                        log(f"    [+] Binario aislado en cuarentena: {dest_q}")
+                    except Exception as e:
+                        log(f"    [!] No se pudo mover el archivo (revisa permisos o reinicia): {e}")
+
+    # --- FASE 4: ESCANEO PROFUNDO NATIVO (MRT + DEFENDER) ---
+    if messagebox.askyesno(
+        "Escaneo Profundo Opcional (MRT + Defender)",
+        "La auditoría SOC en tiempo real ha terminado.\n\n"
+        "¿Deseas ejecutar también el escáner profundo de Windows (MRT + Windows Defender Rápido)?\n"
+        "(Puede tardar un par de minutos)."
+    ):
+        log("\n[3/4] Invocando Escáner de Raíz (Microsoft MRT) en modo silencioso...")
+        run_ps_script(log, 'Start-Process -FilePath "mrt.exe" -ArgumentList "/F /Q" -Wait -NoNewWindow; Write-Host "[+] Escaneo MRT finalizado."')
+
+        log("\n[4/4] Invocando Windows Defender — Búsqueda Rápida...")
+        script_def = r"""
+        $exe = Get-ChildItem -Path "C:\ProgramData\Microsoft\Windows Defender\Platform\*\MpCmdRun.exe" -ErrorAction SilentlyContinue | Select-Object -First 1
+        if ($exe) { & $exe.FullName -Scan -ScanType 1; Write-Host "[+] Purga de Defender completada." }
+        else { Write-Host "[-] Motor MpCmdRun.exe no localizado." }
+        """
+        run_ps_script(log, script_def)
+    else:
+        log("\n[*] Escaneo profundo MRT/Defender omitido por el usuario.")
+
+    log("\n[+] CAZADOR FORENSE SOC FINALIZADO.")
+    try: notificar_voz("El cazador forense S O C anti mineros y keyloggers ha finalizado.")
+    except Exception: pass
+
+# ============================================================================
+# 3.1 CENTINELA NOCTURNO (WATCHDOG ANTI-MINEROS EVASIVOS EN INACTIVIDAD)
+# ============================================================================
+CENTINELA_ESTADO = {
+    "activo": False,
+    "hilo_corriendo": False,
+    "modo_guardian": False,       # False = Solo Alerta + Log | True = Mata y Cuarentena amenazas CRÍTICAS
+    "alerta_voz": True,
+    "intervalo_seg": 25,          # Frecuencia de barrido silencioso
+    "umbral_inactivo_seg": 60,    # Segundos sin mover mouse/teclado para activar modo trampa evasiva
+    "barridos": 0,
+    "alertas": 0,
+    "pids_reportados": set(),
+    "historial": [],
+    "ui_hud_cb": None,
+    "ui_panel_log_cb": None,
+}
+
+class _LASTINPUTINFO(ctypes.Structure):
+    _fields_ = [("cbSize", ctypes.c_uint), ("dwTime", ctypes.c_uint)]
+
+def obtener_segundos_inactividad():
+    """Devuelve cuántos segundos lleva el usuario sin tocar teclado ni mouse (API Windows)."""
+    if os.name != "nt":
+        return 0.0
+    try:
+        lii = _LASTINPUTINFO()
+        lii.cbSize = ctypes.sizeof(_LASTINPUTINFO)
+        if ctypes.windll.user32.GetLastInputInfo(ctypes.byref(lii)):
+            tick = ctypes.windll.kernel32.GetTickCount()
+            return ((tick - lii.dwTime) & 0xFFFFFFFF) / 1000.0
+    except Exception:
+        pass
+    return 0.0
+
+def _ruta_log_centinela():
+    escritorio = os.path.join(os.environ.get("USERPROFILE", os.path.expanduser("~")), "Desktop")
+    if not os.path.exists(escritorio):
+        escritorio = os.path.join(os.environ.get("USERPROFILE", os.path.expanduser("~")), "Escritorio")
+    if not os.path.exists(escritorio):
+        escritorio = os.environ.get("USERPROFILE", os.path.expanduser("~"))
+    return os.path.join(escritorio, "TREMEND_Centinela_Nocturno.log")
+
+def _registrar_evento_centinela(linea, guardar_archivo=False):
+    import datetime
+    sello = datetime.datetime.now().strftime("%H:%M:%S")
+    texto = f"[{sello}] {linea}"
+    CENTINELA_ESTADO["historial"].append(texto)
+    if len(CENTINELA_ESTADO["historial"]) > 200:
+        CENTINELA_ESTADO["historial"] = CENTINELA_ESTADO["historial"][-200:]
+
+    if guardar_archivo:
+        try:
+            fecha_larga = datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+            with open(_ruta_log_centinela(), "a", encoding="utf-8") as f:
+                f.write(f"[{fecha_larga}] {linea}\n")
+        except Exception:
+            pass
+
+    cb_log = CENTINELA_ESTADO.get("ui_panel_log_cb")
+    if cb_log:
+        try:
+            app.after(0, lambda t=texto: cb_log(t))
+        except Exception:
+            pass
+
+def _refrescar_hud_centinela():
+    cb_hud = CENTINELA_ESTADO.get("ui_hud_cb")
+    if cb_hud:
+        try:
+            app.after(0, cb_hud)
+        except Exception:
+            pass
+
+def ejecutar_barrido_centinela(manual=False):
+    """
+    Barrido ligero de 4 señales SOC: solo invoca verificación Authenticode si
+    algún proceso dispara alerta, manteniendo consumo cercano a 0% en reposo.
+    """
+    import difflib, psutil
+
+    inactivo_seg = obtener_segundos_inactividad()
+    pc_inactivo = (inactivo_seg >= CENTINELA_ESTADO["umbral_inactivo_seg"])
+    mi_pid = os.getpid()
+    nucleos = psutil.cpu_count(logical=True) or 1
+
+    binarios_win = {
+        "svchost.exe": (r"c:\windows\system32", r"c:\windows\syswow64"),
+        "lsass.exe": (r"c:\windows\system32",),
+        "csrss.exe": (r"c:\windows\system32",),
+        "services.exe": (r"c:\windows\system32",),
+        "winlogon.exe": (r"c:\windows\system32",),
+        "explorer.exe": (r"c:\windows",),
+        "dwm.exe": (r"c:\windows\system32",),
+        "taskhostw.exe": (r"c:\windows\system32",),
+        "spoolsv.exe": (r"c:\windows\system32",),
+    }
+    excepciones = set(binarios_win.keys()) | {
+        "dllhost.exe", "sihost.exe", "fontdrvhost.exe", "wudfhost.exe", "dashost.exe",
+        "searchhost.exe", "searchapp.exe", "searchprotocolhost.exe", "searchfilterhost.exe",
+        "taskhost.exe", "taskmgr.exe", "ctfmon.exe", "smartscreen.exe", "audiodg.exe",
+        "conhost.exe", "runtimebroker.exe", "msedge.exe", "msedgewebview2.exe",
+        "system", "system idle process", "registry", "memory compression"
+    }
+    rutas_riesgo = (
+        r"\appdata\local\temp\\",
+        r"\windows\temp\\",
+        r"\users\public\\",
+        r"\$recycle.bin\\",
+        r"\perflogs\\"
+    )
+
+    def _leet(txt, uno="l"):
+        return txt.lower().translate(str.maketrans({"0": "o", "1": uno, "3": "e", "4": "a", "5": "s", "7": "t"})).replace("rn", "m")
+
+    def _check_spoof(nom_l, rut_l):
+        if nom_l in binarios_win and rut_l:
+            if not any(rut_l.startswith(ok) for ok in binarios_win[nom_l]):
+                return f"Falso {nom_l} fuera de System32"
+        if nom_l not in excepciones and nom_l.endswith(".exe"):
+            st = nom_l[:-4]
+            nl, ni = _leet(st, "l"), _leet(st, "i")
+            for target in binarios_win:
+                stt = target[:-4]
+                if nl == stt or ni == stt:
+                    return f"Suplantación {nom_l} -> {target}"
+                if len(stt) >= 5 and abs(len(st) - len(stt)) <= 1:
+                    if difflib.SequenceMatcher(None, st, stt).ratio() >= 0.86:
+                        return f"Nombre camuflado ({target})"
+        return ""
+
+    # Calibración rápida de CPU (1s)
+    muestra = []
+    for p in psutil.process_iter(["pid", "name", "exe"]):
+        try:
+            if p.info["pid"] in (0, 4, mi_pid):
+                continue
+            p.cpu_percent(interval=None)
+            muestra.append(p)
+        except Exception:
+            pass
+
+    time.sleep(1.0)
+
+    pids_red = set()
+    try:
+        for cn in psutil.net_connections(kind="inet"):
+            if cn.status == psutil.CONN_ESTABLISHED and cn.pid:
+                pids_red.add(cn.pid)
+    except Exception:
+        pass
+
+    sospechosos = []
+    rutas_firmar = set()
+
+    for p in muestra:
+        try:
+            pid = p.info["pid"]
+            nom = p.info["name"] or ""
+            nom_l = nom.lower()
+            ruta = p.info["exe"] or ""
+            ruta_l = ruta.lower()
+            if any(t in ruta_l for t in ("\\tremend_", "\\_mei")):
+                continue
+
+            cpu = round(p.cpu_percent(interval=None) / nucleos, 1)
+            spoof = _check_spoof(nom_l, ruta_l)
+            en_temp = any(rr in ruta_l for rr in rutas_riesgo) if ruta_l else False
+            # Umbral más estricto cuando el PC está inactivo (caza mineros evasivos)
+            cpu_evasiva = (pc_inactivo and cpu >= 25.0)
+            cpu_alta = (cpu >= 45.0) or (en_temp and cpu >= 15.0)
+            red_ext = (pid in pids_red) and bool(ruta_l) and (
+                r"\windows\system32\\" not in ruta_l and r"\windows\syswow64\\" not in ruta_l
+            )
+
+            if spoof or en_temp or cpu_evasiva or cpu_alta:
+                sospechosos.append({
+                    "pid": pid, "nombre": nom, "ruta": ruta, "cpu": cpu,
+                    "spoof": spoof, "en_temp": en_temp, "cpu_evasiva": cpu_evasiva,
+                    "cpu_alta": cpu_alta, "red_ext": red_ext
+                })
+                if ruta and os.path.exists(ruta):
+                    rutas_firmar.add(ruta)
+        except Exception:
+            pass
+
+    # Verificar firma Authenticode SOLO si hubo algún sospechoso (0 sobrecarga en reposo)
+    firmas = {}
+    if rutas_firmar:
+        startupinfo = subprocess.STARTUPINFO()
+        startupinfo.dwFlags |= subprocess.STARTF_USESHOWWINDOW
+        tmp_f = os.path.join(os.environ.get("TEMP", r"C:\Windows\Temp"), "tremend_centinela_f.json")
+        try:
+            with open(tmp_f, "w", encoding="utf-8") as fj:
+                json.dump(list(rutas_firmar), fj, ensure_ascii=False)
+            ps_f = (
+                f"$rs = Get-Content -LiteralPath '{tmp_f}' -Raw -Encoding UTF8 | ConvertFrom-Json; "
+                "$m = @{}; foreach ($r in $rs) { try { $m[$r] = (Get-AuthenticodeSignature -LiteralPath $r -ErrorAction Stop).Status.ToString() } catch { $m[$r] = 'Unknown' } }; "
+                "$m | ConvertTo-Json -Compress"
+            )
+            out_f = subprocess.run(["powershell", "-NoProfile", "-Command", ps_f], capture_output=True, text=True, startupinfo=startupinfo, timeout=15).stdout.strip()
+            if out_f:
+                firmas = json.loads(out_f)
+        except Exception:
+            pass
+        finally:
+            try: os.remove(tmp_f)
+            except Exception: pass
+
+    CENTINELA_ESTADO["barridos"] += 1
+    nuevas_alertas = 0
+
+    for s in sospechosos:
+        firma = firmas.get(s["ruta"], "Unknown") if s["ruta"] else "Unknown"
+        sin_firma = (firma != "Valid")
+        score = 0
+        motivos = []
+
+        if s["spoof"]:
+            score += 55
+            motivos.append(s["spoof"])
+        if s["en_temp"]:
+            score += 30
+            motivos.append("Ruta Temp")
+        if s["cpu_evasiva"]:
+            score += 30
+            motivos.append(f"CPU {s['cpu']}% en inactividad ({int(inactivo_seg)}s)")
+        elif s["cpu_alta"]:
+            score += 20
+            motivos.append(f"CPU {s['cpu']}%")
+        if sin_firma:
+            score += 20
+            motivos.append("Sin firma")
+        if s["red_ext"] and sin_firma:
+            score += 15
+            motivos.append("Red TCP activa")
+
+        # Ignorar procesos legítimos con firma válida (ej. Chrome, Defender, Windows Update)
+        if score < 50:
+            continue
+
+        clave_rep = (s["pid"], s["nombre"].lower())
+        if clave_rep in CENTINELA_ESTADO["pids_reportados"] and not manual:
+            continue
+
+        CENTINELA_ESTADO["pids_reportados"].add(clave_rep)
+        CENTINELA_ESTADO["alertas"] += 1
+        nuevas_alertas += 1
+
+        nivel = "CRÍTICA" if score >= 75 else "MEDIA"
+        msg_alerta = f"🔥 ALERTA {nivel} ({score}pts) | {s['nombre']} (PID {s['pid']}) | {' + '.join(motivos)} | Ruta: {s['ruta'] or 'Oculta'}"
+        _registrar_evento_centinela(msg_alerta, guardar_archivo=True)
+
+        # MODO GUARDIÁN: Neutralización y cuarentena automática solo en alertas CRÍTICAS (>=75 pts)
+        if CENTINELA_ESTADO["modo_guardian"] and score >= 75:
+            try:
+                psutil.Process(s["pid"]).kill()
+                _registrar_evento_centinela(f"🛡️ GUARDIÁN: Proceso {s['nombre']} (PID {s['pid']}) neutralizado automáticamente.", guardar_archivo=True)
+            except Exception as e:
+                _registrar_evento_centinela(f"[-] Guardián no pudo matar PID {s['pid']}: {e}", guardar_archivo=True)
+
+            if s["ruta"] and os.path.exists(s["ruta"]) and r"\windows\system32\\" not in s["ruta"].lower():
+                try:
+                    os.makedirs(r"C:\TREMEND_Cuarentena", exist_ok=True)
+                    time.sleep(0.25)
+                    dest_q = os.path.join(r"C:\TREMEND_Cuarentena", f"{s['nombre']}_{s['pid']}.quarantine")
+                    shutil.move(s["ruta"], dest_q)
+                    _registrar_evento_centinela(f"📦 GUARDIÁN: Binario movido a cuarentena -> {dest_q}", guardar_archivo=True)
+                except Exception:
+                    pass
+
+        if CENTINELA_ESTADO["alerta_voz"]:
+            try:
+                threading.Thread(
+                    target=notificar_voz,
+                    args=(f"Alerta del Centinela Nocturno. Proceso sospechoso detectado: {s['nombre']}.",),
+                    daemon=True
+                ).start()
+            except Exception:
+                pass
+
+    if manual and nuevas_alertas == 0:
+        estado_idle = f"PC Inactivo ({int(inactivo_seg)}s)" if pc_inactivo else f"Usuario Activo ({int(inactivo_seg)}s)"
+        _registrar_evento_centinela(f"✅ Barrido #{CENTINELA_ESTADO['barridos']} limpio ({len(muestra)} procesos | {estado_idle}).")
+
+    _refrescar_hud_centinela()
+
+def iniciar_centinela_nocturno():
+    CENTINELA_ESTADO["activo"] = True
+    _registrar_evento_centinela("🦉 Centinela Nocturno ACTIVADO (vigilancia silenciosa en segundo plano).")
+    _refrescar_hud_centinela()
+
+    if CENTINELA_ESTADO["hilo_corriendo"]:
+        return
+
+    def _bucle_centinela():
+        CENTINELA_ESTADO["hilo_corriendo"] = True
+        try:
+            while CENTINELA_ESTADO["activo"]:
+                ejecutar_barrido_centinela(manual=False)
+                espera = max(10, int(CENTINELA_ESTADO["intervalo_seg"]))
+                for _ in range(espera):
+                    if not CENTINELA_ESTADO["activo"]:
+                        break
+                    time.sleep(1)
+        finally:
+            CENTINELA_ESTADO["hilo_corriendo"] = False
+            _refrescar_hud_centinela()
+
+    threading.Thread(target=_bucle_centinela, daemon=True).start()
+
+def detener_centinela_nocturno():
+    CENTINELA_ESTADO["activo"] = False
+    _registrar_evento_centinela("⏹ Centinela Nocturno DETENIDO por el usuario.")
+    _refrescar_hud_centinela()
+
+def abrir_panel_centinela():
+    """Panel visual de configuración, telemetría de inactividad y log forense del Centinela."""
+    win_cen = ctk.CTkToplevel(app)
+    win_cen.title("TREMEND - Centinela Nocturno (Watchdog Anti-Mineros Evasivos)")
+    win_cen.geometry("920x610")
+    win_cen.minsize(780, 500)
+
+    # --- ENCABEZADO ---
+    hdr = ctk.CTkFrame(win_cen, fg_color="#0F172A", corner_radius=10, border_width=1, border_color="#8B5CF6")
+    hdr.pack(fill="x", padx=18, pady=(14, 8))
+    ctk.CTkLabel(hdr, text="CENTINELA NOCTURNO · VIGILANCIA ANTI-MINEROS EVASIVOS", font=("Arial", 17, "bold"), text_color="#A78BFA").pack(pady=(10, 2))
+    ctk.CTkLabel(
+        hdr,
+        text="Detecta criptomineros que se esconden cuando usas el PC y disparan la CPU cuando detectan inactividad (mouse/teclado sin uso).",
+        font=("Arial", 12), text_color="#94A3B8"
+    ).pack(pady=(0, 10))
+
+    # --- CONTROLES DE CONFIGURACIÓN ---
+    cfg = ctk.CTkFrame(win_cen, fg_color="#1E293B", corner_radius=10)
+    cfg.pack(fill="x", padx=18, pady=6)
+
+    fila1 = ctk.CTkFrame(cfg, fg_color="transparent")
+    fila1.pack(fill="x", padx=14, pady=(10, 4))
+
+    var_guardian = ctk.BooleanVar(value=CENTINELA_ESTADO["modo_guardian"])
+    var_voz = ctk.BooleanVar(value=CENTINELA_ESTADO["alerta_voz"])
+
+    def sync_opts():
+        CENTINELA_ESTADO["modo_guardian"] = var_guardian.get()
+        CENTINELA_ESTADO["alerta_voz"] = var_voz.get()
+        modo_n = "GUARDIÁN (Auto-Cuarentena Críticas)" if var_guardian.get() else "VIGILANTE (Solo Alerta y Log)"
+        _registrar_evento_centinela(f"⚙️ Modo actualizado -> {modo_n}")
+
+    ctk.CTkCheckBox(
+        fila1, text="Modo Guardián (Matar y mover a cuarentena amenazas CRÍTICAS automáticamente)",
+        variable=var_guardian, command=sync_opts, font=("Arial", 12, "bold"), text_color="#FCD34D", fg_color="#EF4444"
+    ).pack(side="left", padx=(0, 14))
+
+    ctk.CTkCheckBox(
+        fila1, text="Alerta de Voz", variable=var_voz, command=sync_opts,
+        font=("Arial", 12, "bold"), text_color="#CBD5E1", fg_color="#10B981"
+    ).pack(side="right")
+
+    fila2 = ctk.CTkFrame(cfg, fg_color="transparent")
+    fila2.pack(fill="x", padx=14, pady=(4, 10))
+
+    ctk.CTkLabel(fila2, text="Intervalo de barrido:", font=("Arial", 12, "bold"), text_color="#94A3B8").pack(side="left", padx=(0, 6))
+    var_int = ctk.StringVar(value=f"{CENTINELA_ESTADO['intervalo_seg']}s")
+    def set_int(v):
+        CENTINELA_ESTADO["intervalo_seg"] = int(v.replace("s", ""))
+    ctk.CTkOptionMenu(fila2, values=["15s", "25s", "60s", "120s"], variable=var_int, width=85, command=set_int, fg_color="#0F172A", button_color="#334155").pack(side="left", padx=(0, 18))
+
+    ctk.CTkLabel(fila2, text="Considerar PC inactivo tras:", font=("Arial", 12, "bold"), text_color="#94A3B8").pack(side="left", padx=(0, 6))
+    var_idle = ctk.StringVar(value=f"{CENTINELA_ESTADO['umbral_inactivo_seg']}s")
+    def set_idle(v):
+        CENTINELA_ESTADO["umbral_inactivo_seg"] = int(v.replace("s", ""))
+    ctk.CTkOptionMenu(fila2, values=["30s", "60s", "180s", "300s"], variable=var_idle, width=85, command=set_idle, fg_color="#0F172A", button_color="#334155").pack(side="left")
+
+    lbl_stats_panel = ctk.CTkLabel(fila2, text="", font=("Consolas", 12, "bold"), text_color="#38BDF8")
+    lbl_stats_panel.pack(side="right")
+
+    # --- BOTONERA INFERIOR ANCLADA AL FONDO PRIMERO ---
+    bar_inf = ctk.CTkFrame(win_cen, fg_color="transparent")
+    bar_inf.pack(side="bottom", fill="x", padx=18, pady=(6, 14))
+
+    def probar_barrido_ahora():
+        threading.Thread(target=ejecutar_barrido_centinela, kwargs={"manual": True}, daemon=True).start()
+
+    def abrir_log_archivo():
+        ruta_l = _ruta_log_centinela()
+        if os.path.exists(ruta_l):
+            os.startfile(ruta_l)
+        else:
+            messagebox.showinfo("Sin Alertas Guardadas", "Aún no se ha registrado ninguna alerta en disco (sistema limpio).", parent=win_cen)
+
+    def abrir_cuarentena():
+        os.makedirs(r"C:\TREMEND_Cuarentena", exist_ok=True)
+        os.startfile(r"C:\TREMEND_Cuarentena")
+
+    def limpiar_alertas_ui():
+        CENTINELA_ESTADO["alertas"] = 0
+        CENTINELA_ESTADO["pids_reportados"].clear()
+        CENTINELA_ESTADO["historial"].clear()
+        txt_cen.configure(state="normal")
+        txt_cen.delete("1.0", "end")
+        txt_cen.insert("end", "[*] Historial limpiado. Centinela listo.\n")
+        txt_cen.configure(state="disabled")
+        _refrescar_hud_centinela()
+
+    ctk.CTkButton(bar_inf, text="▶ Probar Barrido Ahora", font=("Arial", 13, "bold"), height=38, fg_color="#10B981", hover_color="#059669", text_color="#000000", command=probar_barrido_ahora).pack(side="left", padx=(0, 6))
+    ctk.CTkButton(bar_inf, text="📄 Abrir Log en Escritorio", font=("Arial", 12, "bold"), height=38, fg_color="#3B82F6", hover_color="#2563EB", command=abrir_log_archivo).pack(side="left", padx=4)
+    ctk.CTkButton(bar_inf, text="📦 Carpeta Cuarentena", font=("Arial", 12, "bold"), height=38, fg_color="#334155", hover_color="#475569", command=abrir_cuarentena).pack(side="left", padx=4)
+    ctk.CTkButton(bar_inf, text="🧹 Reiniciar Contador", font=("Arial", 12, "bold"), height=38, fg_color="#334155", hover_color="#475569", command=limpiar_alertas_ui).pack(side="right")
+
+    # --- CONSOLA DE ACTIVIDAD EN VIVO ---
+    txt_cen = ctk.CTkTextbox(win_cen, font=("Consolas", 12), fg_color="#050811", text_color="#00FFCC", border_width=1, border_color="#334155")
+    txt_cen.pack(side="top", fill="both", expand=True, padx=18, pady=6)
+
+    if CENTINELA_ESTADO["historial"]:
+        txt_cen.insert("end", "\n".join(CENTINELA_ESTADO["historial"]) + "\n")
+    else:
+        txt_cen.insert("end", "[*] Activa el interruptor 'Centinela Nocturno' en el HUD derecho o presiona 'Probar Barrido Ahora'.\n")
+    txt_cen.see("end")
+    txt_cen.configure(state="disabled")
+
+    def append_log_panel(linea):
+        if txt_cen.winfo_exists():
+            txt_cen.configure(state="normal")
+            txt_cen.insert("end", linea + "\n")
+            txt_cen.see("end")
+            txt_cen.configure(state="disabled")
+
+    CENTINELA_ESTADO["ui_panel_log_cb"] = append_log_panel
+
+    def tick_stats():
+        if not win_cen.winfo_exists():
+            CENTINELA_ESTADO["ui_panel_log_cb"] = None
+            return
+        est_txt = "ACTIVO" if CENTINELA_ESTADO["activo"] else "PAUSADO"
+        lbl_stats_panel.configure(
+            text=f"Estado: {est_txt} | Barridos: {CENTINELA_ESTADO['barridos']} | Alertas: {CENTINELA_ESTADO['alertas']}"
+        )
+        win_cen.after(1000, tick_stats)
+
+    tick_stats()
+
+# ============================================================================
+# 3.1.5 MODO STREAMER STUDIO (GRABADOR CON DIFUMINADO RETROACTIVO POR CURSOR)
+# ============================================================================
+STREAMER_ESTADO = {
+    "win": None,
+    "grabando": False,
+    "renderizando": False,
+    "temp_dir": None,
+    "frames": [],
+    "cap_bbox": None,
+    "fps": 15,
+    "inicio_ts": 0.0,
+    "zonas": [],              # Lista de dicts con template, bbox relativo, modo y overlay
+    "overlays_visibles": True,
+    "selector_activo": False,
+}
+
+def _streamer_excluir_de_captura(tk_win):
+    """Hace que una ventana Tkinter sea visible para el usuario pero INVISIBLE en la grabación (Windows 10/11)."""
+    if os.name != "nt":
+        return False
+    try:
+        tk_win.update_idletasks()
+        hwnd = tk_win.winfo_id()
+        parent = ctypes.windll.user32.GetParent(hwnd)
+        target_hwnd = parent if parent else hwnd
+        res = ctypes.windll.user32.SetWindowDisplayAffinity(target_hwnd, 0x00000011)
+        return bool(res)
+    except Exception:
+        return False
+
+def _streamer_carpeta_salida():
+    escritorio = os.path.join(os.environ.get("USERPROFILE", os.path.expanduser("~")), "Desktop")
+    if not os.path.exists(escritorio):
+        escritorio = os.path.join(os.environ.get("USERPROFILE", os.path.expanduser("~")), "Escritorio")
+    if not os.path.exists(escritorio):
+        escritorio = os.path.expanduser("~")
+    carp = os.path.join(escritorio, "TREMEND_Grabaciones")
+    os.makedirs(carp, exist_ok=True)
+    return carp
+
+def _streamer_precomputar_zona(tpl_rgb, frame_h):
+    """Precalcula espectros FFT y máscara de primer plano para seguimiento retroactivo ultrarrápido."""
+    import numpy as np
+    tpl_f = tpl_rgb.astype(np.float32)
+    tpl_g = tpl_f.mean(axis=2)
+    tpl_zm = tpl_g - tpl_g.mean()
+    tpl_norm = float(np.sqrt(np.sum(tpl_zm * tpl_zm)))
+    bg_med = np.median(tpl_f, axis=(0, 1))
+    fg_mask = np.abs(tpl_f - bg_med).mean(axis=2) > 15.0
+    th = tpl_rgb.shape[0]
+    n_fft = 1 << int(np.ceil(np.log2(max(frame_h + th, 16))))
+    F_t = np.fft.rfft(tpl_zm, n=n_fft, axis=0)
+    return (tpl_f, tpl_g, tpl_zm, tpl_norm, fg_mask, n_fft, F_t)
+
+def _streamer_buscar_template(frame_rgb, orig_bbox, precomp, last_bbox=None):
+    """
+    Buscador retroactivo de 3 niveles (inmune al cursor y al scroll):
+    1) Verificación directa en última posición / posición original (<0.1 ms)
+    2) Correlación FFT 1D vertical a lo largo de la columna (sigue scroll de consola/paneles)
+    3) Búsqueda gruesa 2D (escala 1/4) si una ventana emergente cambió de posición horizontal
+    """
+    import numpy as np
+    fh, fw = frame_rgb.shape[:2]
+    ox, oy, tw, th = orig_bbox
+    if tw < 6 or th < 6 or tw >= fw or th >= fh:
+        return None
+
+    tpl_f, tpl_g, tpl_zm, tpl_norm, fg_mask, n_fft, F_t = precomp
+    n_fg = int(fg_mask.sum())
+
+    def verify_patch(px, py):
+        if px < 0 or py < 0 or px + tw > fw or py + th > fh:
+            return False
+        patch = frame_rgb[py:py+th, px:px+tw].astype(np.float32)
+        diff = np.abs(patch - tpl_f).mean(axis=2)
+        if float(np.mean(diff < 18.0)) < 0.76:
+            return False
+        if n_fg >= 12:
+            if float(np.mean(diff[fg_mask] < 24.0)) < 0.70:
+                return False
+        return True
+
+    # Nivel 1: Posición anterior y posición original
+    cands = []
+    if last_bbox:
+        cands.append(last_bbox)
+    if orig_bbox != last_bbox:
+        cands.append(orig_bbox)
+    for cx, cy, _, _ in cands:
+        if verify_patch(cx, cy):
+            return (cx, cy, tw, th)
+
+    # Nivel 2: Búsqueda vertical 1D FFT (scroll de terminal / listas)
+    if tpl_norm >= 1e-3 and 0 <= ox and ox + tw <= fw:
+        strip = frame_rgb[:, ox:ox+tw].astype(np.float32).mean(axis=2)
+        F_s = np.fft.rfft(strip, n=n_fft, axis=0)
+        corr = np.fft.irfft(np.sum(F_s * np.conj(F_t), axis=1), n=n_fft)[:fh - th + 1]
+
+        row_sum = strip.sum(axis=1)
+        row_sq = (strip * strip).sum(axis=1)
+        cs_sum = np.concatenate(([0.0], np.cumsum(row_sum)))
+        cs_sq = np.concatenate(([0.0], np.cumsum(row_sq)))
+        n_pix = float(tw * th)
+        win_sum = cs_sum[th:] - cs_sum[:-th]
+        win_sq = cs_sq[th:] - cs_sq[:-th]
+        win_var = np.maximum(win_sq - (win_sum * win_sum) / n_pix, 1e-6)
+        zncc_map = corr / (np.sqrt(win_var) * tpl_norm)
+
+        k_peaks = min(3, len(zncc_map))
+        if k_peaks > 0:
+            top_ys = np.argpartition(zncc_map, -k_peaks)[-k_peaks:]
+            top_ys = top_ys[np.argsort(zncc_map[top_ys])[::-1]]
+            for by in top_ys:
+                if zncc_map[by] >= 0.55 and verify_patch(ox, int(by)):
+                    return (ox, int(by), tw, th)
+
+    # Nivel 3: Búsqueda 2D gruesa (submuestreo 4x) por si se arrastró una ventana emergente
+    if tpl_norm >= 1e-3 and tw >= 16 and th >= 12:
+        step = 4
+        fg_s = frame_rgb[::step, ::step].astype(np.float32).mean(axis=2)
+        tg_s = tpl_g[::step, ::step]
+        if tg_s.shape[0] >= 3 and tg_s.shape[1] >= 4 and tg_s.shape[0] < fg_s.shape[0] and tg_s.shape[1] < fg_s.shape[1]:
+            tzm_s = tg_s - tg_s.mean()
+            tn_s = float(np.sqrt(np.sum(tzm_s * tzm_s)))
+            if tn_s >= 1e-3:
+                sh, sw = fg_s.shape
+                r_h, r_w = tg_s.shape
+                nh2 = 1 << int(np.ceil(np.log2(sh + r_h)))
+                nw2 = 1 << int(np.ceil(np.log2(sw + r_w)))
+                F_img = np.fft.rfft2(fg_s - fg_s.mean(), s=(nh2, nw2))
+                F_tpl = np.fft.rfft2(tzm_s, s=(nh2, nw2))
+                c2d = np.fft.irfft2(F_img * np.conj(F_tpl), s=(nh2, nw2))[:sh - r_h + 1, :sw - r_w + 1]
+                flat_idx = np.argpartition(c2d.ravel(), -3)[-3:]
+                flat_idx = flat_idx[np.argsort(c2d.ravel()[flat_idx])[::-1]]
+                cw_map = c2d.shape[1]
+                for fi in flat_idx:
+                    cy_s, cx_s = divmod(int(fi), cw_map)
+                    base_x, base_y = cx_s * step, cy_s * step
+                    for dy in range(-step, step + 1, 2):
+                        for dx in range(-step, step + 1, 2):
+                            if verify_patch(base_x + dx, base_y + dy):
+                                return (base_x + dx, base_y + dy, tw, th)
+    return None
+
+def _streamer_aplicar_blur_pil(img_pil, bbox, estilo="fuerte"):
+    """Aplica difuminado real limpio (con margen de seguridad) sobre una región de una imagen PIL."""
+    from PIL import Image, ImageFilter
+    x, y, w, h = bbox
+    pad = 4
+    x1 = max(0, x - pad)
+    y1 = max(0, y - pad)
+    x2 = min(img_pil.width, x + w + pad)
+    y2 = min(img_pil.height, y + h + pad)
+    if x2 - x1 < 4 or y2 - y1 < 4:
+        return
+    region = img_pil.crop((x1, y1, x2, y2))
+    if estilo == "pixelado":
+        pw = max(4, (x2 - x1) // 10)
+        ph = max(3, (y2 - y1) // 10)
+        region = region.resize((pw, ph), Image.Resampling.BILINEAR).resize((x2 - x1, y2 - y1), Image.Resampling.NEAREST)
+        region = region.filter(ImageFilter.GaussianBlur(radius=4))
+    elif estilo == "suave":
+        region = region.filter(ImageFilter.GaussianBlur(radius=9))
+    else:
+        region = region.filter(ImageFilter.GaussianBlur(radius=16))
+    img_pil.paste(region, (x1, y1))
+
+def abrir_modo_streamer():
+    """
+    Barra flotante del Modo Streamer Studio (invisible en la grabación en Windows 10/11):
+    - Graba la ventana de TREMEND o pantalla completa a MP4 (H.264).
+    - Permite seleccionar con el cursor (o Ctrl+Shift+B) cualquier dato sensible en vivo:
+      se difumina de inmediato en pantalla Y al finalizar la grabación el motor retroactivo
+      rastrea esa información desde el primer fotograma en que apareció hasta que desapareció.
+    - Incluye captura PNG instantánea con las zonas difuminadas para publicar en Reddit/redes.
+    """
+    import datetime, tempfile, threading, subprocess, shutil, time
+    import tkinter as tk
+    from tkinter import messagebox
+    import customtkinter as ctk
+    from PIL import Image, ImageGrab, ImageTk
+    import numpy as np
+
+    if STREAMER_ESTADO["win"] and STREAMER_ESTADO["win"].winfo_exists():
+        STREAMER_ESTADO["win"].lift()
+        STREAMER_ESTADO["win"].focus_force()
+        return
+
+    win_st = ctk.CTkToplevel(app)
+    win_st.title("TREMEND · Modo Streamer (Difuminado Retroactivo)")
+    win_st.geometry("690x235")
+    win_st.minsize(640, 225)
+    win_st.attributes("-topmost", True)
+    win_st.configure(fg_color="#090D16")
+    # Ubicar en la esquina superior derecha para no tapar el panel central
+    try:
+        sw_scr = app.winfo_screenwidth()
+        win_st.geometry(f"690x235+{max(40, sw_scr - 720)}+40")
+    except Exception:
+        pass
+    STREAMER_ESTADO["win"] = win_st
+    excluida_ok = _streamer_excluir_de_captura(win_st)
+
+    # --- FILA 1: ENCABEZADO + ESTADO REC ---
+    top = ctk.CTkFrame(win_st, fg_color="#111827", corner_radius=10, border_width=1, border_color="#8B5CF6")
+    top.pack(fill="x", padx=12, pady=(10, 6))
+
+    lbl_titulo_st = ctk.CTkLabel(
+        top, text="🎥 MODO STREAMER · DIFUMINADO RETROACTIVO",
+        font=("Arial", 13, "bold"), text_color="#E2E8F0"
+    )
+    lbl_titulo_st.pack(side="left", padx=12, pady=8)
+
+    badge_inv = "👻 Barra invisible en video" if excluida_ok else "📌 Barra flotante"
+    ctk.CTkLabel(
+        top, text=badge_inv, font=("Consolas", 10, "bold"),
+        fg_color="#1E293B", text_color="#38BDF8", corner_radius=5, padx=7, pady=2
+    ).pack(side="left", padx=4)
+
+    lbl_rec_estado = ctk.CTkLabel(
+        top, text="● LISTO · 0 zonas", font=("Consolas", 11, "bold"), text_color="#94A3B8"
+    )
+    lbl_rec_estado.pack(side="right", padx=12)
+
+    # --- FILA 2: BOTONES PRINCIPALES DE ACCIÓN ---
+    fila_acc = ctk.CTkFrame(win_st, fg_color="transparent")
+    fila_acc.pack(fill="x", padx=12, pady=4)
+
+    btn_rec = ctk.CTkButton(
+        fila_acc, text="🔴 Grabar Video", height=38, width=155,
+        font=("Arial", 13, "bold"), fg_color="#DC2626", hover_color="#B91C1C", text_color="#FFFFFF"
+    )
+    btn_rec.pack(side="left", padx=(0, 6))
+
+    btn_sel_zona = ctk.CTkButton(
+        fila_acc, text="🖌️ Difuminar Zona (Ctrl+Shift+B)", height=38,
+        font=("Arial", 12, "bold"), fg_color="#7C3AED", hover_color="#6D28D9", text_color="#FFFFFF"
+    )
+    btn_sel_zona.pack(side="left", fill="x", expand=True, padx=4)
+
+    btn_captura = ctk.CTkButton(
+        fila_acc, text="📸 Captura PNG", height=38, width=130,
+        font=("Arial", 12, "bold"), fg_color="#0284C7", hover_color="#0369A1", text_color="#FFFFFF"
+    )
+    btn_captura.pack(side="right", padx=(6, 0))
+
+    # --- FILA 3: OPCIONES DE CAPTURA Y DIFUMINADO ---
+    fila_cfg = ctk.CTkFrame(win_st, fg_color="#111827", corner_radius=8)
+    fila_cfg.pack(fill="x", padx=12, pady=4)
+
+    var_objetivo = ctk.StringVar(value="Ventana TREMEND")
+    ctk.CTkOptionMenu(
+        fila_cfg, values=["Ventana TREMEND", "Pantalla Completa"],
+        variable=var_objetivo, width=155, height=28, font=("Arial", 11, "bold"),
+        fg_color="#1E293B", button_color="#334155"
+    ).pack(side="left", padx=(8, 6), pady=6)
+
+    var_modo_blur = ctk.StringVar(value="🎯 Retroactivo Inteligente")
+    ctk.CTkOptionMenu(
+        fila_cfg, values=["🎯 Retroactivo Inteligente", "🔒 Zona Fija (Todo Video)"],
+        variable=var_modo_blur, width=185, height=28, font=("Arial", 11, "bold"),
+        fg_color="#1E293B", button_color="#334155"
+    ).pack(side="left", padx=4, pady=6)
+
+    var_estilo_blur = ctk.StringVar(value="Blur Fuerte")
+    ctk.CTkOptionMenu(
+        fila_cfg, values=["Blur Fuerte", "Pixelado + Blur", "Blur Suave"],
+        variable=var_estilo_blur, width=120, height=28, font=("Arial", 11),
+        fg_color="#1E293B", button_color="#334155"
+    ).pack(side="left", padx=4, pady=6)
+
+    var_fps = ctk.StringVar(value="15 FPS")
+    ctk.CTkOptionMenu(
+        fila_cfg, values=["12 FPS", "15 FPS", "20 FPS"],
+        variable=var_fps, width=82, height=28, font=("Arial", 11),
+        fg_color="#1E293B", button_color="#334155"
+    ).pack(side="left", padx=4, pady=6)
+
+    # --- FILA 4: GESTIÓN DE ZONAS + BARRA DE PROGRESO ---
+    fila_zonas = ctk.CTkFrame(win_st, fg_color="transparent")
+    fila_zonas.pack(fill="x", padx=12, pady=(2, 4))
+
+    def _refrescar_estado_ui():
+        if not win_st.winfo_exists():
+            return
+        nz = len(STREAMER_ESTADO["zonas"])
+        if STREAMER_ESTADO["renderizando"]:
+            return
+        if STREAMER_ESTADO["grabando"]:
+            seg = int(time.time() - STREAMER_ESTADO["inicio_ts"])
+            mm, ss = divmod(seg, 60)
+            nf = len(STREAMER_ESTADO["frames"])
+            lbl_rec_estado.configure(text=f"● REC {mm:02d}:{ss:02d} · {nf}f · {nz} zonas", text_color="#EF4444")
+        else:
+            lbl_rec_estado.configure(text=f"● LISTO · {nz} zona(s) marcadas", text_color="#10B981" if nz > 0 else "#94A3B8")
+
+    def _obtener_bbox_captura():
+        """Calcula el rectángulo exacto de captura en píxeles físicos (ancho/alto pares para H.264)."""
+        full = ImageGrab.grab()
+        phys_w, phys_h = full.size
+        if var_objetivo.get() == "Pantalla Completa":
+            return (0, 0, phys_w & ~1, phys_h & ~1), (phys_w, phys_h)
+        try:
+            app.update_idletasks()
+            scr_w = max(1, app.winfo_screenwidth())
+            scr_h = max(1, app.winfo_screenheight())
+            sx = phys_w / float(scr_w)
+            sy = phys_h / float(scr_h)
+            x1 = max(0, int(round(app.winfo_rootx() * sx)))
+            y1 = max(0, int(round(app.winfo_rooty() * sy)))
+            w = int(round(app.winfo_width() * sx))
+            h = int(round(app.winfo_height() * sy))
+            x2 = min(phys_w, x1 + w)
+            y2 = min(phys_h, y1 + h)
+            # Asegurar dimensiones pares >= 64px para libx264 yuv420p
+            bw = (x2 - x1) & ~1
+            bh = (y2 - y1) & ~1
+            if bw >= 64 and bh >= 64:
+                return (x1, y1, x1 + bw, y1 + bh), (phys_w, phys_h)
+        except Exception:
+            pass
+        return (0, 0, phys_w & ~1, phys_h & ~1), (phys_w, phys_h)
+
+    def _estilo_clave():
+        v = var_estilo_blur.get()
+        if "Pixelado" in v:
+            return "pixelado"
+        if "Suave" in v:
+            return "suave"
+        return "fuerte"
+
+    def _crear_overlay_vivo(sx1, sy1, sx2, sy2, patch_pil, zona_dict):
+        """Muestra el difuminado EN VIVO sobre la pantalla inmediatamente (invisible para el grabador)."""
+        try:
+            ov = tk.Toplevel(app)
+            ov.overrideredirect(True)
+            ov.attributes("-topmost", True)
+            w_o = max(10, sx2 - sx1)
+            h_o = max(10, sy2 - sy1)
+            ov.geometry(f"{w_o}x{h_o}+{sx1}+{sy1}")
+
+            preview = patch_pil.copy()
+            _streamer_aplicar_blur_pil(preview, (0, 0, preview.width, preview.height), _estilo_clave())
+            # Borde sutil violeta para que tú sepas dónde está tu zona censurada en vivo
+            tk_img = ImageTk.PhotoImage(preview.resize((w_o, h_o), Image.Resampling.BILINEAR))
+            lbl_ov = tk.Label(ov, image=tk_img, bd=1, relief="solid", bg="#8B5CF6", highlightthickness=0)
+            lbl_ov.image = tk_img
+            lbl_ov.pack(fill="both", expand=True)
+
+            # Clic derecho sobre una caja difuminada en vivo solo oculta el parche visual (el video sigue censurándola)
+            lbl_ov.bind("<Button-3>", lambda _e, w=ov: w.withdraw())
+            _streamer_excluir_de_captura(ov)
+            if not STREAMER_ESTADO["overlays_visibles"]:
+                ov.withdraw()
+            zona_dict["overlay_win"] = ov
+        except Exception:
+            zona_dict["overlay_win"] = None
+
+    def _destruir_overlays():
+        for z in STREAMER_ESTADO["zonas"]:
+            ov = z.get("overlay_win")
+            if ov:
+                try: ov.destroy()
+                except Exception: pass
+            z["overlay_win"] = None
+
+    def toggle_overlays():
+        STREAMER_ESTADO["overlays_visibles"] = not STREAMER_ESTADO["overlays_visibles"]
+        for z in STREAMER_ESTADO["zonas"]:
+            ov = z.get("overlay_win")
+            if ov and ov.winfo_exists():
+                if STREAMER_ESTADO["overlays_visibles"]:
+                    ov.deiconify()
+                else:
+                    ov.withdraw()
+        btn_ov.configure(text="👁️ Overlays: ON" if STREAMER_ESTADO["overlays_visibles"] else "🙈 Overlays: OFF")
+
+    def deshacer_ultima_zona():
+        if not STREAMER_ESTADO["zonas"]:
+            return
+        z = STREAMER_ESTADO["zonas"].pop()
+        ov = z.get("overlay_win")
+        if ov:
+            try: ov.destroy()
+            except Exception: pass
+        _refrescar_estado_ui()
+
+    def limpiar_todas_zonas():
+        _destruir_overlays()
+        STREAMER_ESTADO["zonas"].clear()
+        _refrescar_estado_ui()
+
+    def abrir_carpeta_grabaciones():
+        try: os.startfile(_streamer_carpeta_salida())
+        except Exception: pass
+
+    ctk.CTkButton(fila_zonas, text="↩️ Deshacer Zona", height=26, width=115, font=("Arial", 11), fg_color="#1E293B", hover_color="#334155", command=deshacer_ultima_zona).pack(side="left", padx=(0, 4))
+    btn_ov = ctk.CTkButton(fila_zonas, text="👁️ Overlays: ON", height=26, width=115, font=("Arial", 11), fg_color="#1E293B", hover_color="#334155", command=toggle_overlays)
+    btn_ov.pack(side="left", padx=4)
+    ctk.CTkButton(fila_zonas, text="🧹 Limpiar", height=26, width=85, font=("Arial", 11), fg_color="#1E293B", hover_color="#334155", command=limpiar_todas_zonas).pack(side="left", padx=4)
+    ctk.CTkButton(fila_zonas, text="📂 Carpeta Videos", height=26, width=125, font=("Arial", 11, "bold"), fg_color="#1E293B", hover_color="#334155", text_color="#38BDF8", command=abrir_carpeta_grabaciones).pack(side="right")
+
+    # Barra de progreso para el renderizado retroactivo
+    lbl_prog = ctk.CTkLabel(win_st, text="Tip: Pulsa 'Difuminar Zona' (o Ctrl+Shift+B) en cualquier instante; al guardar se censura desde su 1er segundo.", font=("Arial", 11), text_color="#94A3B8")
+    lbl_prog.pack(anchor="w", padx=14, pady=(2, 2))
+    pb_render = ctk.CTkProgressBar(win_st, progress_color="#8B5CF6", height=8)
+    pb_render.pack(fill="x", padx=14, pady=(0, 10))
+    pb_render.set(0)
+
+    # --- SELECTOR DE ZONA CON EL CURSOR (EN VIVO) ---
+    def iniciar_seleccion_cursor(_event=None):
+        if STREAMER_ESTADO["selector_activo"] or STREAMER_ESTADO["renderizando"]:
+            return
+        STREAMER_ESTADO["selector_activo"] = True
+
+        sel_win = tk.Toplevel(app)
+        sel_win.overrideredirect(True)
+        sel_win.attributes("-topmost", True)
+        sel_win.attributes("-alpha", 0.22)
+        scr_w = app.winfo_screenwidth()
+        scr_h = app.winfo_screenheight()
+        sel_win.geometry(f"{scr_w}x{scr_h}+0+0")
+        sel_win.config(cursor="crosshair")
+        _streamer_excluir_de_captura(sel_win)
+
+        cnv = tk.Canvas(sel_win, bg="#050811", highlightthickness=0)
+        cnv.pack(fill="both", expand=True)
+        cnv.create_text(
+            scr_w // 2, 34,
+            text="ARRASTRA CON EL CURSOR SOBRE LA INFORMACIÓN A DIFUMINAR  (ESC o Clic Derecho para cancelar)",
+            fill="#00FFCC", font=("Arial", 14, "bold")
+        )
+
+        st_drag = {"x0": 0, "y0": 0, "cx0": 0, "cy0": 0, "rect": None}
+
+        def cancelar(_e=None):
+            STREAMER_ESTADO["selector_activo"] = False
+            try: sel_win.destroy()
+            except Exception: pass
+
+        def on_press(e):
+            st_drag["x0"], st_drag["y0"] = e.x_root, e.y_root
+            st_drag["cx0"], st_drag["cy0"] = e.x, e.y
+            st_drag["rect"] = cnv.create_rectangle(e.x, e.y, e.x, e.y, outline="#00FFCC", width=2, fill="#7C3AED", stipple="gray25")
+
+        def on_drag(e):
+            if st_drag["rect"]:
+                cnv.coords(st_drag["rect"], st_drag["cx0"], st_drag["cy0"], e.x, e.y)
+
+        def on_release(e):
+            x1_l, x2_l = sorted([int(st_drag["x0"]), int(e.x_root)])
+            y1_l, y2_l = sorted([int(st_drag["y0"]), int(e.y_root)])
+            cancelar()
+            if (x2_l - x1_l) < 8 or (y2_l - y1_l) < 8:
+                return
+
+            # Capturamos el parche LIMPIO (sin difuminar) justo antes de colocar el overlay vivo
+            full_clean = ImageGrab.grab()
+            phys_w, phys_h = full_clean.size
+            sx = phys_w / float(max(1, scr_w))
+            sy = phys_h / float(max(1, scr_h))
+            px1 = max(0, int(round(x1_l * sx)))
+            py1 = max(0, int(round(y1_l * sy)))
+            px2 = min(phys_w, int(round(x2_l * sx)))
+            py2 = min(phys_h, int(round(y2_l * sy)))
+            if (px2 - px1) < 8 or (py2 - py1) < 8:
+                return
+
+            patch_pil = full_clean.crop((px1, py1, px2, py2)).convert("RGB")
+            cap_box = STREAMER_ESTADO["cap_bbox"]
+            if cap_box is None:
+                cap_box, _ = _obtener_bbox_captura()
+
+            rx = px1 - cap_box[0]
+            ry = py1 - cap_box[1]
+            rw = px2 - px1
+            rh = py2 - py1
+            modo_z = "fijo" if "Fija" in var_modo_blur.get() else "retroactivo"
+
+            zona = {
+                "id": len(STREAMER_ESTADO["zonas"]) + 1,
+                "screen_bbox_logic": (x1_l, y1_l, x2_l, y2_l),
+                "screen_bbox_phys": (px1, py1, px2, py2),
+                "rel_bbox": (rx, ry, rw, rh),
+                "template_rgb": np.asarray(patch_pil).copy(),
+                "modo": modo_z,
+                "overlay_win": None,
+            }
+            STREAMER_ESTADO["zonas"].append(zona)
+            _crear_overlay_vivo(x1_l, y1_l, x2_l, y2_l, patch_pil, zona)
+            _refrescar_estado_ui()
+            lbl_prog.configure(
+                text=f"[+] Zona #{zona['id']} difuminada en vivo ({rw}x{rh}px · {modo_z.upper()}). Se aplicará retroactivamente al guardar.",
+                text_color="#00FFCC"
+            )
+
+        cnv.bind("<ButtonPress-1>", on_press)
+        cnv.bind("<B1-Motion>", on_drag)
+        cnv.bind("<ButtonRelease-1>", on_release)
+        cnv.bind("<Button-3>", cancelar)
+        sel_win.bind("<Escape>", cancelar)
+        sel_win.focus_force()
+
+    btn_sel_zona.configure(command=iniciar_seleccion_cursor)
+    try:
+        app.bind("<Control-Shift-B>", iniciar_seleccion_cursor)
+        app.bind("<Control-Shift-b>", iniciar_seleccion_cursor)
+    except Exception:
+        pass
+
+    # --- CAPTURA INSTANTÁNEA PNG CON ZONAS DIFUMINADAS ---
+    def tomar_captura_censurada():
+        cap_box, _ = _obtener_bbox_captura()
+        img = ImageGrab.grab(bbox=cap_box).convert("RGB")
+        estilo = _estilo_clave()
+        frame_np = np.asarray(img)
+        fh, fw = frame_np.shape[:2]
+        aplicadas = 0
+        for z in STREAMER_ESTADO["zonas"]:
+            px1, py1, px2, py2 = z["screen_bbox_phys"]
+            rel = (px1 - cap_box[0], py1 - cap_box[1], px2 - px1, py2 - py1)
+            if z["modo"] == "fijo":
+                _streamer_aplicar_blur_pil(img, rel, estilo)
+                aplicadas += 1
+            else:
+                pre = _streamer_precomputar_zona(z["template_rgb"], fh)
+                hit = _streamer_buscar_template(frame_np, rel, pre, rel)
+                if hit:
+                    _streamer_aplicar_blur_pil(img, hit, estilo)
+                    aplicadas += 1
+                elif 0 <= rel[0] < fw and 0 <= rel[1] < fh:
+                    _streamer_aplicar_blur_pil(img, rel, estilo)
+                    aplicadas += 1
+
+        sello = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
+        ruta_png = os.path.join(_streamer_carpeta_salida(), f"TREMEND_Captura_{sello}.png")
+        img.save(ruta_png)
+        lbl_prog.configure(text=f"📸 Captura guardada ({aplicadas} zona(s) censuradas): {os.path.basename(ruta_png)}", text_color="#38BDF8")
+        try: notificar_voz("Captura con difuminado guardada correctamente.")
+        except Exception: pass
+
+    btn_captura.configure(command=tomar_captura_censurada)
+
+    # --- MOTOR DE GRABACIÓN + RENDERIZADO RETROACTIVO A MP4 ---
+    def _hilo_grabacion():
+        cap_box = STREAMER_ESTADO["cap_bbox"]
+        fps = STREAMER_ESTADO["fps"]
+        intervalo = 1.0 / float(fps)
+        t_dir = STREAMER_ESTADO["temp_dir"]
+        idx = 0
+        while STREAMER_ESTADO["grabando"]:
+            t0 = time.perf_counter()
+            try:
+                img = ImageGrab.grab(bbox=cap_box).convert("RGB")
+                idx += 1
+                ruta_f = os.path.join(t_dir, f"f_{idx:06d}.jpg")
+                img.save(ruta_f, "JPEG", quality=93)
+                STREAMER_ESTADO["frames"].append(ruta_f)
+            except Exception:
+                pass
+            dt = time.perf_counter() - t0
+            if dt < intervalo:
+                time.sleep(intervalo - dt)
+
+    def _renderizar_video_retroactivo():
+        STREAMER_ESTADO["renderizando"] = True
+        frames_list = list(STREAMER_ESTADO["frames"])
+        zonas_list = list(STREAMER_ESTADO["zonas"])
+        fps = STREAMER_ESTADO["fps"]
+        cap_box = STREAMER_ESTADO["cap_bbox"]
+        estilo = _estilo_clave()
+        t_dir = STREAMER_ESTADO["temp_dir"]
+
+        def _upd_prog(pct, txt, col="#FCD34D"):
+            def _u():
+                if win_st.winfo_exists():
+                    pb_render.set(max(0.0, min(1.0, pct)))
+                    lbl_prog.configure(text=txt, text_color=col)
+            try: app.after(0, _u)
+            except Exception: pass
+
+        try:
+            if not frames_list:
+                _upd_prog(0, "[-] No se capturaron fotogramas.", "#EF4444")
+                return
+
+            total_f = len(frames_list)
+            first_im = Image.open(frames_list[0]).convert("RGB")
+            vid_w, vid_h = first_im.size
+            first_im.close()
+
+            # --- FASE 1: SEGUIMIENTO RETROACTIVO DE CADA ZONA EN TODOS LOS FOTOGRAMAS ---
+            _upd_prog(0.05, f"[1/2] Rastreando {len(zonas_list)} zona(s) retroactivamente en {total_f} frames...")
+            # mapa_cajas[i] = lista de bboxes a difuminar en el frame i
+            mapa_cajas = [[] for _ in range(total_f)]
+
+            if zonas_list:
+                zonas_retro = []
+                for z in zonas_list:
+                    px1, py1, px2, py2 = z["screen_bbox_phys"]
+                    rel = (px1 - cap_box[0], py1 - cap_box[1], px2 - px1, py2 - py1)
+                    if z["modo"] == "fijo":
+                        for i in range(total_f):
+                            mapa_cajas[i].append(rel)
+                    else:
+                        pre = _streamer_precomputar_zona(z["template_rgb"], vid_h)
+                        zonas_retro.append({"rel": rel, "pre": pre, "hits": [None] * total_f, "last": None})
+
+                if zonas_retro:
+                    for i, f_path in enumerate(frames_list):
+                        arr = np.asarray(Image.open(f_path).convert("RGB"))
+                        for zr in zonas_retro:
+                            hit = _streamer_buscar_template(arr, zr["rel"], zr["pre"], zr["last"])
+                            zr["hits"][i] = hit
+                            if hit:
+                                zr["last"] = hit
+                        if i % 4 == 0 or i == total_f - 1:
+                            _upd_prog(0.05 + 0.45 * ((i + 1) / total_f), f"[1/2] Seguimiento retroactivo: {i+1}/{total_f} frames...")
+
+                    # Relleno anti-parpadeo (puentea huecos <= 4 frames por paso del cursor) + padding de 1 frame al borde
+                    for zr in zonas_retro:
+                        hits = zr["hits"]
+                        # Puente de huecos cortos
+                        i = 0
+                        while i < total_f:
+                            if hits[i] is not None:
+                                j = i + 1
+                                while j < total_f and hits[j] is None and (j - i) <= 5:
+                                    j += 1
+                                if j < total_f and hits[j] is not None and (j - i) > 1:
+                                    for k in range(i + 1, j):
+                                        hits[k] = hits[i]
+                                i = j
+                            else:
+                                i += 1
+                        # Margen de seguridad de 1 frame antes de aparecer y 1 después de desaparecer
+                        padded = list(hits)
+                        for idx_h in range(total_f):
+                            if hits[idx_h] is not None:
+                                if idx_h > 0 and padded[idx_h - 1] is None:
+                                    padded[idx_h - 1] = hits[idx_h]
+                                if idx_h + 1 < total_f and padded[idx_h + 1] is None:
+                                    padded[idx_h + 1] = hits[idx_h]
+                        for idx_h, box in enumerate(padded):
+                            if box is not None:
+                                mapa_cajas[idx_h].append(box)
+
+            # --- FASE 2: APLICAR DIFUMINADO Y CODIFICAR MP4 (H.264 UNIVERSAL) ---
+            _upd_prog(0.52, "[2/2] Preparando motor FFmpeg (H.264 MP4)...")
+            ffmpeg_exe = shutil.which("ffmpeg")
+            if not ffmpeg_exe and os.path.exists(r"C:\Tremend_Media\ffmpeg.exe"):
+                ffmpeg_exe = r"C:\Tremend_Media\ffmpeg.exe"
+            if not ffmpeg_exe:
+                ffmpeg_exe = _asegurar_ffmpeg(lambda m: _upd_prog(0.54, m), r"C:\Tremend_Media")
+
+            sello = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
+            ruta_mp4 = os.path.join(_streamer_carpeta_salida(), f"TREMEND_Demo_{sello}.mp4")
+
+            if ffmpeg_exe and os.path.exists(ffmpeg_exe):
+                startupinfo_ff = None
+                if os.name == "nt":
+                    startupinfo_ff = subprocess.STARTUPINFO()
+                    startupinfo_ff.dwFlags |= subprocess.STARTF_USESHOWWINDOW
+                cmd_ff = [
+                    ffmpeg_exe, "-y",
+                    "-f", "rawvideo", "-vcodec", "rawvideo",
+                    "-pix_fmt", "rgb24", "-s", f"{vid_w}x{vid_h}",
+                    "-r", str(fps), "-i", "-",
+                    "-c:v", "libx264", "-pix_fmt", "yuv420p",
+                    "-preset", "fast", "-crf", "20", "-movflags", "+faststart",
+                    ruta_mp4
+                ]
+                proc_ff = subprocess.Popen(cmd_ff, stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, startupinfo=startupinfo_ff)
+                for i, f_path in enumerate(frames_list):
+                    im = Image.open(f_path).convert("RGB")
+                    for box in mapa_cajas[i]:
+                        _streamer_aplicar_blur_pil(im, box, estilo)
+                    proc_ff.stdin.write(im.tobytes())
+                    im.close()
+                    if i % 5 == 0 or i == total_f - 1:
+                        _upd_prog(0.55 + 0.43 * ((i + 1) / total_f), f"[2/2] Difuminando y codificando MP4: {i+1}/{total_f} frames...")
+                proc_ff.stdin.close()
+                proc_ff.wait()
+            else:
+                # Respaldo con imageio si no hay internet para descargar FFmpeg
+                import imageio.v2 as imageio
+                with imageio.get_writer(ruta_mp4, fps=fps) as writer:
+                    for i, f_path in enumerate(frames_list):
+                        im = Image.open(f_path).convert("RGB")
+                        for box in mapa_cajas[i]:
+                            _streamer_aplicar_blur_pil(im, box, estilo)
+                        writer.append_data(np.asarray(im))
+                        im.close()
+                        if i % 5 == 0 or i == total_f - 1:
+                            _upd_prog(0.55 + 0.43 * ((i + 1) / total_f), f"[2/2] Codificando video: {i+1}/{total_f} frames...")
+
+            _upd_prog(1.0, f"✅ ¡Video censurado guardado!: {os.path.basename(ruta_mp4)}", "#10B981")
+            try: notificar_voz("Video con difuminado retroactivo guardado con éxito.")
+            except Exception: pass
+
+            def _avisar_fin():
+                if win_st.winfo_exists():
+                    if messagebox.askyesno(
+                        "Video Guardado con Difuminado Retroactivo",
+                        f"Tu video quedó guardado y censurado desde el primer instante en que apareció cada dato:\n\n{ruta_mp4}\n\n"
+                        "¿Deseas reproducirlo ahora?",
+                        parent=win_st
+                    ):
+                        try: os.startfile(ruta_mp4)
+                        except Exception: pass
+            app.after(0, _avisar_fin)
+        except Exception as e:
+            _upd_prog(0, f"[-] Error al renderizar video: {e}", "#EF4444")
+        finally:
+            if t_dir and os.path.exists(t_dir):
+                try: shutil.rmtree(t_dir, ignore_errors=True)
+                except Exception: pass
+            STREAMER_ESTADO["frames"].clear()
+            STREAMER_ESTADO["temp_dir"] = None
+            STREAMER_ESTADO["renderizando"] = False
+            def _restaurar_btns():
+                if win_st.winfo_exists():
+                    btn_rec.configure(state="normal", text="🔴 Grabar Video", fg_color="#DC2626", hover_color="#B91C1C")
+                    btn_sel_zona.configure(state="normal")
+                    btn_captura.configure(state="normal")
+                    _refrescar_estado_ui()
+            try: app.after(0, _restaurar_btns)
+            except Exception: pass
+
+    def toggle_grabacion():
+        if STREAMER_ESTADO["renderizando"]:
+            return
+        if not STREAMER_ESTADO["grabando"]:
+            cap_box, _ = _obtener_bbox_captura()
+            STREAMER_ESTADO["cap_bbox"] = cap_box
+            STREAMER_ESTADO["fps"] = int(var_fps.get().split()[0])
+            STREAMER_ESTADO["temp_dir"] = tempfile.mkdtemp(prefix="tremend_streamer_")
+            STREAMER_ESTADO["frames"] = []
+            STREAMER_ESTADO["inicio_ts"] = time.time()
+            STREAMER_ESTADO["grabando"] = True
+
+            btn_rec.configure(text="⏹️ Detener y Guardar", fg_color="#10B981", hover_color="#059669", text_color="#000000")
+            pb_render.set(0)
+            lbl_prog.configure(text="🔴 Grabando... Ejecuta cualquier función y selecciona con el cursor lo que quieras difuminar.", text_color="#F87171")
+            threading.Thread(target=_hilo_grabacion, daemon=True).start()
+        else:
+            STREAMER_ESTADO["grabando"] = False
+            btn_rec.configure(state="disabled", text="⏳ Renderizando...", text_color="#FFFFFF", fg_color="#475569")
+            btn_sel_zona.configure(state="disabled")
+            btn_captura.configure(state="disabled")
+            threading.Thread(target=_renderizar_video_retroactivo, daemon=True).start()
+
+    btn_rec.configure(command=toggle_grabacion)
+
+    def _tick_streamer():
+        if not win_st.winfo_exists():
+            return
+        _refrescar_estado_ui()
+        win_st.after(500, _tick_streamer)
+
+    def _al_cerrar_streamer():
+        if STREAMER_ESTADO["grabando"]:
+            if not messagebox.askyesno("Grabación en Curso", "Aún estás grabando. ¿Deseas cancelar y descartar la grabación?", parent=win_st):
+                return
+            STREAMER_ESTADO["grabando"] = False
+            if STREAMER_ESTADO["temp_dir"] and os.path.exists(STREAMER_ESTADO["temp_dir"]):
+                try: shutil.rmtree(STREAMER_ESTADO["temp_dir"], ignore_errors=True)
+                except Exception: pass
+        _destruir_overlays()
+        STREAMER_ESTADO["win"] = None
+        win_st.destroy()
+
+    win_st.protocol("WM_DELETE_WINDOW", _al_cerrar_streamer)
+    _tick_streamer()
 
 def logica_diagnostico_rapido(log):
     log("\n[*] Ejecutando Diagnóstico Rápido y Evaluación de Rendimiento (WinSat)...")
@@ -5146,6 +9319,392 @@ def logica_rayos_x_archivo(log, ruta_archivo):
     try: notificar_voz("El análisis de rayos X ha concluido.")
     except: pass
 
+def logica_sanitizador_dangerzone(log=None):
+    """
+    Suite 2 en 1: Laboratorio de Rayos X + Sanitizador CDR por Reconstrucción de Píxeles RGB.
+    Flujo de desinfección e interfaz inspirados en Dangerzone (Freedom of the Press Foundation).
+    """
+    import os, sys, shutil, subprocess, threading, webbrowser, importlib.util
+    from pathlib import Path
+    import customtkinter as ctk
+    from tkinter import filedialog, messagebox
+
+    if log:
+        log("\n[*] Desplegando Centro de Rayos X & Sanitizador CDR (Inspirado en Dangerzone)...")
+
+    win_dz = ctk.CTkToplevel(app)
+    win_dz.title("TREMEND - Rayos X Binario & Sanitizador Seguro CDR (Estilo Dangerzone)")
+    win_dz.geometry("1100x700")
+    win_dz.minsize(920, 560)
+
+    # Estado interno
+    cola_archivos = []  # lista de dicts: {ruta, fila, lbl_dot, pb, lbl_est}
+    ruta_desk = Path.home() / "Desktop"
+    if not ruta_desk.exists():
+        ruta_desk = Path.home() / "Escritorio" if (Path.home() / "Escritorio").exists() else Path.home()
+    var_carpeta_destino = ctk.StringVar(value=str(ruta_desk))
+
+    TEXTO_BTN_CONVERTIR = "▶  Convertir a Documentos Seguros (CDR Píxeles RGB)"
+
+    # --- ENCABEZADO ---
+    frame_head = ctk.CTkFrame(win_dz, fg_color="#0F172A", corner_radius=10, border_width=1, border_color="#F59E0B")
+    frame_head.pack(fill="x", padx=18, pady=(12, 8))
+
+    ctk.CTkLabel(
+        frame_head,
+        text="LABORATORIO DE RAYOS X & SANITIZADOR SEGURO (CDR PÍXELES RGB)",
+        font=("Arial", 17, "bold"), text_color="#F59E0B"
+    ).pack(pady=(10, 2))
+    ctk.CTkLabel(
+        frame_head,
+        text="Audita archivos sospechosos sin ejecutarlos o reconstrúyelos píxel por píxel a un PDF limpio (destruye scripts, EXIF y payloads ocultos).",
+        font=("Arial", 12), text_color="#94A3B8"
+    ).pack(pady=(0, 10))
+
+    # --- PIE Y BOTÓN PRINCIPAL ANCLADOS AL FONDO PRIMERO (NUNCA SE RECORTAN) ---
+    ctk.CTkLabel(
+        win_dz,
+        text="Inspirado en Dangerzone por Freedom of the Press Foundation (github.com/freedomofpress/dangerzone • AGPL-3.0)",
+        font=("Consolas", 10), text_color="#64748B"
+    ).pack(side="bottom", anchor="e", padx=20, pady=(0, 8))
+
+    btn_convertir = ctk.CTkButton(
+        win_dz, text=TEXTO_BTN_CONVERTIR,
+        font=("Arial", 14, "bold"), height=42,
+        fg_color="#10B981", hover_color="#059669", text_color="#000000"
+    )
+    btn_convertir.pack(side="bottom", fill="x", padx=18, pady=(6, 4))
+
+    # --- CONTENEDOR DIVIDIDO (IZQUIERDA: OPCIONES | DERECHA: COLA EN VIVO) ---
+    frame_body = ctk.CTkFrame(win_dz, fg_color="transparent")
+    frame_body.pack(side="top", fill="both", expand=True, padx=18, pady=4)
+
+    # PANEL IZQUIERDO (Configuración estilo Dangerzone)
+    panel_izq = ctk.CTkFrame(frame_body, width=390, fg_color="#1E293B", corner_radius=10, border_width=1, border_color="#334155")
+    panel_izq.pack(side="left", fill="y", padx=(0, 10))
+    panel_izq.pack_propagate(False)
+
+    # 1. Botones de aislamiento anclados al fondo del panel izquierdo PRIMERO (lado a lado, siempre visibles)
+    frame_aisl = ctk.CTkFrame(panel_izq, fg_color="transparent")
+    frame_aisl.pack(side="bottom", fill="x", padx=12, pady=(6, 12))
+
+    ctk.CTkButton(
+        frame_aisl, text="Windows Sandbox", font=("Arial", 12, "bold"), height=36,
+        fg_color="#334155", hover_color="#475569",
+        command=lambda: abrir_consola_y_ejecutar("WINDOWS SANDBOX", lambda l: logica_entornos_aislados(l, '1'))
+    ).pack(side="left", expand=True, fill="x", padx=(0, 4))
+
+    ctk.CTkButton(
+        frame_aisl, text="Dangerzone (Docker)", font=("Arial", 12, "bold"), height=36,
+        fg_color="#7C3AED", hover_color="#6D28D9",
+        command=lambda: webbrowser.open("https://github.com/freedomofpress/dangerzone")
+    ).pack(side="right", expand=True, fill="x", padx=(4, 0))
+
+    ctk.CTkFrame(panel_izq, height=1, fg_color="#334155").pack(side="bottom", fill="x", padx=14, pady=(4, 2))
+
+    # 2. Área superior con scroll automático (evita cortes en cualquier resolución o zoom)
+    panel_izq_scroll = ctk.CTkScrollableFrame(panel_izq, fg_color="transparent")
+    panel_izq_scroll.pack(side="top", fill="both", expand=True, padx=4, pady=(6, 2))
+
+    lbl_sel_count = ctk.CTkLabel(panel_izq_scroll, text="0 documentos seleccionados", font=("Arial", 15, "bold"), text_color="#00FFCC")
+    lbl_sel_count.pack(pady=(6, 10))
+
+    frame_sel_btns = ctk.CTkFrame(panel_izq_scroll, fg_color="transparent")
+    frame_sel_btns.pack(fill="x", padx=10, pady=(0, 10))
+
+    # Sufijo de archivo seguro
+    ctk.CTkLabel(panel_izq_scroll, text="Sufijo de salida seguro:", font=("Arial", 12, "bold"), text_color="#CBD5E1").pack(anchor="w", padx=12, pady=(4, 2))
+    ent_sufijo = ctk.CTkEntry(panel_izq_scroll, font=("Consolas", 13), height=32)
+    ent_sufijo.pack(fill="x", padx=12, pady=(0, 10))
+    ent_sufijo.insert(0, "-safe.pdf")
+
+    # Opciones de ubicación
+    var_modo_destino = ctk.StringVar(value="unsafe")
+    ctk.CTkRadioButton(
+        panel_izq_scroll, text="Mover originales a subcarpeta 'unsafe'",
+        variable=var_modo_destino, value="unsafe",
+        font=("Arial", 12, "bold"), text_color="#E2E8F0", fg_color="#10B981"
+    ).pack(anchor="w", padx=12, pady=4)
+
+    ctk.CTkRadioButton(
+        panel_izq_scroll, text="Guardar PDFs seguros en carpeta elegida:",
+        variable=var_modo_destino, value="custom",
+        font=("Arial", 12, "bold"), text_color="#E2E8F0", fg_color="#10B981"
+    ).pack(anchor="w", padx=12, pady=(4, 4))
+
+    frame_dir_custom = ctk.CTkFrame(panel_izq_scroll, fg_color="transparent")
+    frame_dir_custom.pack(fill="x", padx=12, pady=(0, 10))
+    ent_dir_custom = ctk.CTkEntry(frame_dir_custom, textvariable=var_carpeta_destino, font=("Consolas", 11), height=30)
+    ent_dir_custom.pack(side="left", fill="x", expand=True, padx=(0, 5))
+
+    def elegir_carpeta_salida():
+        sel = filedialog.askdirectory(title="Elige carpeta para guardar los PDFs seguros", parent=win_dz)
+        if sel:
+            var_carpeta_destino.set(sel)
+            var_modo_destino.set("custom")
+
+    ctk.CTkButton(frame_dir_custom, text="...", width=38, height=30, font=("Arial", 13, "bold"), fg_color="#334155", hover_color="#475569", command=elegir_carpeta_salida).pack(side="right")
+
+    var_abrir_fin = ctk.BooleanVar(value=True)
+    ctk.CTkCheckBox(
+        panel_izq_scroll, text="Abrir carpeta al finalizar", variable=var_abrir_fin,
+        font=("Arial", 12), text_color="#CBD5E1", fg_color="#10B981"
+    ).pack(anchor="w", padx=12, pady=(2, 10))
+
+    # Sub-tarjeta limpia de alcance técnico (sin emoji roto)
+    card_nota = ctk.CTkFrame(panel_izq_scroll, fg_color="#0F172A", corner_radius=8, border_width=1, border_color="#334155")
+    card_nota.pack(fill="x", padx=10, pady=(2, 8))
+
+    ctk.CTkLabel(
+        card_nota, text="Alcance técnico y seguridad",
+        font=("Arial", 12, "bold"), text_color="#38BDF8"
+    ).pack(anchor="w", padx=12, pady=(8, 2))
+
+    nota_seg = (
+        "• Limpia nativamente PDFs e imágenes (.jpg, .png, .webp, .bmp, .tiff) reconstruyéndolos a píxeles RGB puros.\n"
+        "• Para archivos de Office (.docx/.xlsx) o riesgo extremo, usa los botones inferiores de Sandbox o Dangerzone."
+    )
+    ctk.CTkLabel(
+        card_nota, text=nota_seg, font=("Arial", 11), text_color="#94A3B8",
+        justify="left", wraplength=315
+    ).pack(anchor="w", padx=12, pady=(0, 8))
+
+    # PANEL DERECHO (Cola de documentos con barra de progreso individual)
+    panel_der = ctk.CTkFrame(frame_body, fg_color="#050811", corner_radius=10, border_width=1, border_color="#334155")
+    panel_der.pack(side="right", fill="both", expand=True)
+
+    ctk.CTkLabel(
+        panel_der, text="Cola de Inspección y Descontaminación",
+        font=("Consolas", 14, "bold"), text_color="#38BDF8"
+    ).pack(anchor="w", padx=16, pady=(12, 6))
+
+    scroll_cola = ctk.CTkScrollableFrame(panel_der, fg_color="transparent")
+    scroll_cola.pack(fill="both", expand=True, padx=10, pady=(0, 8))
+
+    lbl_estado_global = ctk.CTkLabel(
+        panel_der,
+        text="[*] Agrega uno o varios archivos a la izquierda para pasarlos por Rayos X o convertirlos a PDFs seguros.",
+        font=("Consolas", 12), text_color="#94A3B8"
+    )
+    lbl_estado_global.pack(anchor="w", padx=16, pady=(0, 10))
+
+    def refrescar_contador():
+        lbl_sel_count.configure(text=f"{len(cola_archivos)} documento(s) en cola")
+
+    def quitar_item(item_dict):
+        if item_dict in cola_archivos:
+            cola_archivos.remove(item_dict)
+        if item_dict["fila"].winfo_exists():
+            item_dict["fila"].destroy()
+        refrescar_contador()
+
+    def agregar_archivos():
+        rutas = filedialog.askopenfilenames(
+            title="Selecciona PDFs, Imágenes o Archivos Sospechosos",
+            filetypes=[
+                ("PDFs e Imágenes", "*.pdf *.jpg *.jpeg *.png *.webp *.bmp *.tif *.tiff"),
+                ("Todos los archivos (Rayos X)", "*.*")
+            ],
+            parent=win_dz
+        )
+        if not rutas:
+            return
+        rutas_existentes = {item["ruta"] for item in cola_archivos}
+        for r in rutas:
+            if r in rutas_existentes:
+                continue
+            fila = ctk.CTkFrame(scroll_cola, fg_color="#0F172A", corner_radius=8, border_width=1, border_color="#1E293B")
+            fila.pack(fill="x", pady=4, padx=4)
+
+            # Indicador vectorial sólido con color real (sin emoji monocromo)
+            lbl_dot = ctk.CTkLabel(fila, text="●", font=("Arial", 16, "bold"), text_color="#64748B", width=24)
+            lbl_dot.pack(side="left", padx=(10, 4), pady=8)
+
+            nom_corto = os.path.basename(r)
+            if len(nom_corto) > 28:
+                nom_corto = nom_corto[:25] + "..."
+            ctk.CTkLabel(fila, text=nom_corto, font=("Consolas", 12, "bold"), text_color="#E2E8F0", width=215, anchor="w").pack(side="left", padx=4)
+
+            pb_item = ctk.CTkProgressBar(fila, height=10, progress_color="#38BDF8", fg_color="#1E293B")
+            pb_item.pack(side="left", fill="x", expand=True, padx=10)
+            pb_item.set(0)
+
+            lbl_est = ctk.CTkLabel(fila, text="En espera", font=("Consolas", 11, "bold"), text_color="#94A3B8", width=95)
+            lbl_est.pack(side="left", padx=4)
+
+            item_ref = {
+                "ruta": r, "fila": fila, "lbl_dot": lbl_dot, "pb": pb_item, "lbl_est": lbl_est
+            }
+
+            ctk.CTkButton(
+                fila, text="✕", width=28, height=28,
+                fg_color="transparent", hover_color="#7F1D1D", text_color="#94A3B8", font=("Arial", 12, "bold"),
+                command=lambda it=item_ref: quitar_item(it)
+            ).pack(side="right", padx=(2, 8), pady=6)
+
+            ctk.CTkButton(
+                fila, text="Rayos X", width=78, height=28,
+                fg_color="#1E293B", hover_color="#334155", border_width=1, border_color="#38BDF8",
+                text_color="#38BDF8", font=("Arial", 11, "bold"),
+                command=lambda ruta_obj=r: abrir_consola_y_ejecutar("RAYOS X", lambda l: logica_rayos_x_archivo(l, ruta_obj))
+            ).pack(side="right", padx=4, pady=6)
+
+            cola_archivos.append(item_ref)
+        refrescar_contador()
+
+    def limpiar_cola():
+        cola_archivos.clear()
+        for w in scroll_cola.winfo_children():
+            w.destroy()
+        refrescar_contador()
+        lbl_estado_global.configure(text="[*] Cola vaciada.", text_color="#94A3B8")
+
+    ctk.CTkButton(frame_sel_btns, text="+ Elegir Archivos", fg_color="#3B82F6", hover_color="#2563EB", font=("Arial", 12, "bold"), height=36, command=agregar_archivos).pack(side="left", expand=True, fill="x", padx=(0, 4))
+    ctk.CTkButton(frame_sel_btns, text="Limpiar", width=95, fg_color="#334155", hover_color="#475569", font=("Arial", 12, "bold"), height=36, command=limpiar_cola).pack(side="right", padx=(4, 0))
+
+    # --- MOTOR CDR (RECONSTRUCCIÓN A PÍXELES RGB PUROS) ---
+    def ruta_sin_colision(ruta_p: Path) -> Path:
+        if not ruta_p.exists():
+            return ruta_p
+        c = 1
+        while True:
+            cand = ruta_p.parent / f"{ruta_p.stem}_({c}){ruta_p.suffix}"
+            if not cand.exists():
+                return cand
+            c += 1
+
+    def ejecutar_sanitizacion():
+        if not cola_archivos:
+            messagebox.showwarning("Cola vacía", "Agrega al menos un archivo PDF o imagen primero.", parent=win_dz)
+            return
+
+        sufijo = ent_sufijo.get().strip() or "-safe.pdf"
+        if not sufijo.lower().endswith(".pdf"):
+            sufijo += ".pdf"
+        modo_dest = var_modo_destino.get()
+        dir_custom = Path(var_carpeta_destino.get().strip())
+        abrir_al_fin = var_abrir_fin.get()
+
+        btn_convertir.configure(state="disabled", text="Sanitizando documentos...")
+
+        def _worker():
+            def set_global(msg, col="#F59E0B"):
+                if win_dz.winfo_exists():
+                    app.after(0, lambda: lbl_estado_global.configure(text=msg, text_color=col))
+
+            def set_item(item, pct, txt, col):
+                if win_dz.winfo_exists():
+                    def _u():
+                        if item["pb"].winfo_exists():
+                            item["lbl_dot"].configure(text_color=col)
+                            item["pb"].set(pct)
+                            item["pb"].configure(progress_color=col)
+                            item["lbl_est"].configure(text=txt, text_color=col)
+                    app.after(0, _u)
+
+            faltantes = []
+            if importlib.util.find_spec("PIL") is None:
+                faltantes.append("pillow")
+            if any(it["ruta"].lower().endswith(".pdf") for it in cola_archivos):
+                if importlib.util.find_spec("fitz") is None:
+                    faltantes.append("pymupdf")
+
+            if faltantes:
+                set_global(f"[*] Instalando motores de reconstrucción RGB ({', '.join(faltantes)})...", "#38BDF8")
+                res_pip = subprocess.run([sys.executable, "-m", "pip", "install"] + faltantes, capture_output=True, text=True)
+                if res_pip.returncode != 0:
+                    set_global("[-] Error al instalar dependencias (verifica internet o permisos).", "#EF4444")
+                    if win_dz.winfo_exists():
+                        app.after(0, lambda: btn_convertir.configure(state="normal", text=TEXTO_BTN_CONVERTIR))
+                    return
+
+            from PIL import Image
+            exts_img = (".jpg", ".jpeg", ".png", ".webp", ".bmp", ".tif", ".tiff")
+            exitos = 0
+            errores = 0
+            ultima_carpeta = None
+
+            for item in list(cola_archivos):
+                ruta_orig = Path(item["ruta"])
+                ext = ruta_orig.suffix.lower()
+
+                if not ruta_orig.exists():
+                    set_item(item, 1.0, "No existe", "#EF4444")
+                    errores += 1
+                    continue
+
+                if ext != ".pdf" and ext not in exts_img:
+                    set_item(item, 1.0, "Usar Sandbox", "#F59E0B")
+                    errores += 1
+                    continue
+
+                set_item(item, 0.25, "Leyendo RGB...", "#F59E0B")
+                set_global(f"[*] Reconstruyendo píxeles RGB puros de: {ruta_orig.name}...")
+
+                try:
+                    paginas_limpias = []
+                    if ext == ".pdf":
+                        import fitz
+                        doc = fitz.open(str(ruta_orig))
+                        total_pags = max(1, len(doc))
+                        for idx_p, page in enumerate(doc):
+                            pix = page.get_pixmap(dpi=150, alpha=False)
+                            img_clean = Image.frombytes("RGB", (pix.width, pix.height), pix.samples)
+                            paginas_limpias.append(img_clean)
+                            set_item(item, 0.25 + 0.55 * ((idx_p + 1) / total_pags), f"Pág {idx_p+1}/{total_pags}", "#38BDF8")
+                        doc.close()
+                    else:
+                        with Image.open(str(ruta_orig)) as im:
+                            im_rgb = im.convert("RGB")
+                            raw_rgb = im_rgb.tobytes()
+                            w, h = im_rgb.size
+                        paginas_limpias.append(Image.frombytes("RGB", (w, h), raw_rgb))
+                        set_item(item, 0.75, "Reconstruyendo", "#38BDF8")
+
+                    if not paginas_limpias:
+                        raise ValueError("Documento sin páginas renderizables.")
+
+                    nombre_out = f"{ruta_orig.stem}{sufijo}"
+                    if modo_dest == "custom":
+                        dir_custom.mkdir(parents=True, exist_ok=True)
+                        ruta_safe = ruta_sin_colision(dir_custom / nombre_out)
+                    else:
+                        ruta_safe = ruta_sin_colision(ruta_orig.parent / nombre_out)
+
+                    paginas_limpias[0].save(
+                        str(ruta_safe), "PDF", resolution=150.0,
+                        save_all=True, append_images=paginas_limpias[1:]
+                    )
+                    ultima_carpeta = ruta_safe.parent
+
+                    if modo_dest == "unsafe":
+                        carpeta_unsafe = ruta_orig.parent / "unsafe"
+                        carpeta_unsafe.mkdir(exist_ok=True)
+                        dest_unsafe = ruta_sin_colision(carpeta_unsafe / ruta_orig.name)
+                        try:
+                            shutil.move(str(ruta_orig), str(dest_unsafe))
+                        except Exception:
+                            pass
+
+                    set_item(item, 1.0, "Seguro ✔", "#10B981")
+                    exitos += 1
+                except Exception:
+                    set_item(item, 1.0, "Error", "#EF4444")
+                    errores += 1
+
+            set_global(f"[+] Sanitización finalizada: ✔ {exitos} seguro(s)  |  ✖ {errores} omitido(s)/error.", "#10B981" if errores == 0 else "#F59E0B")
+            if win_dz.winfo_exists():
+                app.after(0, lambda: btn_convertir.configure(state="normal", text=TEXTO_BTN_CONVERTIR))
+            if abrir_al_fin and ultima_carpeta and ultima_carpeta.exists():
+                try: os.startfile(str(ultima_carpeta))
+                except Exception: pass
+            try: notificar_voz("La descontaminación de documentos ha finalizado.")
+            except Exception: pass
+
+        threading.Thread(target=_worker, daemon=True).start()
+
+    btn_convertir.configure(command=ejecutar_sanitizacion)
+
 def logica_gestor_winget(*args, **kwargs):
     import subprocess, json, threading, os, re, shutil, winreg
     from tkinter import ttk, messagebox
@@ -5722,9 +10281,10 @@ $apps | ConvertTo-Json -Compress -Depth 2
         # ====================================================================
         # PESTAÑA 3: MIGRAR / CLONAR PC (PRE-FORMATEO)
         # ====================================================================
-        ctk.CTkLabel(tab_mig, text="¿Vas a formatear este equipo o acabas de instalar Windows desde cero?", font=("Arial", 20, "bold"), text_color="#00FFCC").pack(pady=(90, 10))
-        ctk.CTkLabel(tab_mig, text="Usa nuestro Clonador Pre-Formateo para respaldar todos tus programas en una USB (.JSON auto-instalable + Excel .CSV)\no instalar el Kit Esencial Posformateo con un solo clic.", font=("Arial", 14), text_color="#94A3B8").pack(pady=(0, 30))
-        ctk.CTkButton(tab_mig, text="💾 Abrir Centro de Clonación y Kits Posformateo", font=("Arial", 15, "bold"), height=50, fg_color="#10B981", hover_color="#059669", command=lambda: logica_inventario_software(None)).pack()
+        ctk.CTkLabel(tab_mig, text="¿Vas a formatear este equipo o acabas de instalar Windows desde cero?", font=("Arial", 20, "bold"), text_color="#00FFCC").pack(pady=(55, 10))
+        ctk.CTkLabel(tab_mig, text="Respalda todos tus programas en una USB (.JSON auto-instalable + Excel .CSV), instala el Kit Esencial Posformateo\no guarda todos los controladores originales (Wi-Fi, Audio y Video) antes de formatear.", font=("Arial", 14), text_color="#94A3B8").pack(pady=(0, 24))
+        ctk.CTkButton(tab_mig, text="💾 Abrir Centro de Clonación y Kits Posformateo (JSON + CSV)", font=("Arial", 15, "bold"), height=48, width=480, fg_color="#10B981", hover_color="#059669", text_color="#000000", command=lambda: logica_inventario_software(None)).pack(pady=8)
+        ctk.CTkButton(tab_mig, text="🧩 Respaldar Controladores del Equipo (DISM -> C:\\RespaldoDrivers)", font=("Arial", 14, "bold"), height=44, width=480, fg_color="#3B82F6", hover_color="#2563EB", command=lambda: abrir_consola_y_ejecutar("RESPALDO DRIVERS", logica_respaldo_drivers)).pack(pady=8)
 
     threading.Thread(target=escanear_sistema, daemon=True).start()
 
@@ -5996,7 +10556,8 @@ def logica_auditoria_licencias(log):
         "TX9XD-98N7V-6WMQ6-BX7FG-H8Q99": "Genérica Windows 10/11 Home KMS/Retail",
         "BT79Q-G7N6G-PGBYW-4YWX6-6F4BT": "Genérica Windows 10/11 Home Single Language",
         "W269N-WFGWX-YVC9B-4J6C9-T83GX": "Genérica Corporativa GVLK Windows 10/11 Pro (Cliente KMS)",
-        "NPPR9-FWDCX-D2C8J-H872K-2YT43": "Genérica Corporativa GVLK Windows 10/11 Enterprise (Cliente KMS)"
+        "NPPR9-FWDCX-D2C8J-H872K-2YT43": "Genérica Corporativa GVLK Windows 10/11 Enterprise (Cliente KMS)",
+        "6TP4R-GNPTD-KYYHQ-7B7DP-J447Y": "Genérica Windows 10/11 Education (Solo cambio de edición)"
     }
 
     resumen_pasaporte = []
@@ -6231,6 +10792,275 @@ def logica_auditoria_licencias(log):
 
     if messagebox.askyesno("Ventana Oficial slmgr /dlv", "¿Deseas abrir también la ventana oficial detallada del Servicio de Licencias de Windows (slmgr /dlv) para ver el certificado del sistema?"):
         subprocess.Popen("cscript //nologo C:\\Windows\\System32\\slmgr.vbs /dlv" if False else "wscript.exe C:\\Windows\\System32\\slmgr.vbs /dlv", shell=True)
+
+def logica_cambiar_edicion_windows(log, clave_objetivo, nombre_edicion, es_generica=True):
+    """
+    Ejecuta el cambio de edición sin pérdida de datos o activación con clave original
+    mediante la utilidad oficial de Windows changepk.exe.
+    """
+    import os, re, subprocess, datetime
+
+    clave_limpia = clave_objetivo.strip().upper()
+    log("\n" + "="*75)
+    log(f" ⬆️ GESTOR OFICIAL DE EDICIÓN Y LICENCIA WINDOWS ({nombre_edicion}) ")
+    log("="*75)
+
+    if not re.match(r"^[A-Z0-9]{5}(-[A-Z0-9]{5}){4}$", clave_limpia):
+        log("[-] Formato de clave inválido. Debe tener 25 caracteres (XXXXX-XXXXX-XXXXX-XXXXX-XXXXX).")
+        return
+
+    startupinfo = subprocess.STARTUPINFO()
+    startupinfo.dwFlags |= subprocess.STARTF_USESHOWWINDOW
+
+    # 1. Leer edición actual y respaldar clave OEM/Registro antes de modificar
+    log("[1/3] Auditando edición actual y creando respaldo preventivo de tu licencia...")
+    script_prev = r"""
+    $os = (Get-CimInstance Win32_OperatingSystem -ErrorAction SilentlyContinue).Caption
+    $bios = (Get-CimInstance SoftwareLicensingService -ErrorAction SilentlyContinue).OA3xOriginalProductKey
+    $reg = (Get-ItemProperty -Path "HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\SoftwareProtectionPlatform" -Name "BackupProductKeyDefault" -ErrorAction SilentlyContinue).BackupProductKeyDefault
+    Write-Output ($os + "|" + $bios + "|" + $reg)
+    """
+    out_prev = subprocess.run(["powershell", "-NoProfile", "-Command", script_prev], capture_output=True, text=True, startupinfo=startupinfo).stdout.strip()
+    partes = (out_prev.split("|") + ["", "", ""])[:3]
+    edicion_actual, clave_bios, clave_reg = partes[0].strip(), partes[1].strip(), partes[2].strip()
+
+    log(f"    -> Edición actual detectada : {edicion_actual or 'Desconocida'}")
+
+    try:
+        escritorio = os.path.join(os.environ.get("USERPROFILE", ""), "Desktop")
+        if not os.path.exists(escritorio):
+            escritorio = os.path.join(os.environ.get("USERPROFILE", ""), "Escritorio")
+        ruta_bkp = os.path.join(escritorio, "Respaldo_PreCambioEdicion_TREMEND.txt")
+        with open(ruta_bkp, "w", encoding="utf-8") as f:
+            f.write("=== RESPALDO PREVENTIVO DE LICENCIA - TREMEND TOOLKIT ===\n")
+            f.write(f"Fecha          : {datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S')}\n")
+            f.write(f"Edición previa : {edicion_actual}\n")
+            f.write(f"Clave BIOS OEM : {clave_bios or 'No detectada'}\n")
+            f.write(f"Clave Registro : {clave_reg or 'No detectada'}\n")
+        log(f"    [+] Respaldo preventivo guardado en: {ruta_bkp}")
+    except Exception:
+        pass
+
+    # 2. Verificar binario oficial changepk.exe
+    changepk_exe = os.path.join(os.environ.get("SystemRoot", r"C:\Windows"), "System32", "changepk.exe")
+    if not os.path.exists(changepk_exe):
+        log("[-] No se encontró C:\\Windows\\System32\\changepk.exe en este sistema.")
+        return
+
+    # 3. Ejecutar cambio de edición o activación
+    modo_txt = "CAMBIO DE EDICIÓN CON CLAVE GENÉRICA" if es_generica else "ACTIVACIÓN CON CLAVE ORIGINAL"
+    log(f"\n[2/3] Ejecutando {modo_txt} vía changepk.exe...")
+    if es_generica:
+        log("[!] NOTA: Las claves genéricas solo actualizan la edición (ej. Home -> Pro) sin borrar archivos.")
+        log("[!] Después del reinicio Windows figurará 'Sin activar' hasta que ingreses tu licencia original.")
+    log("[*] Inyectando comando oficial en el núcleo de Windows...")
+
+    try:
+        res = subprocess.run([changepk_exe, "/productkey", clave_limpia], capture_output=True, text=True, startupinfo=startupinfo)
+        log(f"\n[3/3] Orden enviada al asistente de actualización de Windows (Código de retorno: {res.returncode}).")
+        if res.returncode == 0:
+            log("[+] El proceso de cambio de edición/activación fue aceptado por Windows.")
+            log("    -> No apagues el equipo mientras Windows prepara las funciones nuevas (puede reiniciar automáticamente).")
+        else:
+            log("[!] Windows reportó una advertencia o cierre temprano.")
+            log("    💡 Solución clásica en Windows 11 Home -> Pro (Error 0xc004f050):")
+            log("       Desconecta temporalmente tu Wi-Fi o cable de red y vuelve a ejecutar el cambio con clave genérica.")
+    except Exception as e:
+        log(f"[-] Error al invocar changepk.exe: {e}")
+
+    try: notificar_voz("El proceso de cambio de edición de Windows ha sido enviado al sistema.")
+    except Exception: pass
+
+
+def logica_centro_licencias(log=None):
+    """
+    Centro Unificado de Licencias y Ediciones Windows (3 en 1):
+    1. Auditoría Forense y Extractor Triple de Claves (BIOS/Registro/Office).
+    2. Salto de Edición Oficial sin Formatear (Home -> Pro / Education / Enterprise vía changepk.exe).
+    3. Activación Rápida con Licencia Original OEM/Retail + puente a Tienda TREMEND.
+    """
+    import re, subprocess
+    import customtkinter as ctk
+    from tkinter import messagebox
+
+    if log:
+        log("\n[*] Desplegando Centro Unificado de Licencias y Cambio de Edición...")
+
+    win_lic = ctk.CTkToplevel(app)
+    win_lic.title("TREMEND - Centro Forense de Licencias y Salto de Edición Windows")
+    win_lic.geometry("1040x610")
+    win_lic.minsize(880, 520)
+
+    startupinfo = subprocess.STARTUPINFO()
+    startupinfo.dwFlags |= subprocess.STARTF_USESHOWWINDOW
+
+    # Detectar edición y estado actual en vivo (compatible con Windows 11 24H2/25H2 sin WMIC)
+    def consultar_edicion_actual():
+        script = r"""
+        $os = (Get-CimInstance Win32_OperatingSystem -ErrorAction SilentlyContinue).Caption
+        $p = Get-CimInstance SoftwareLicensingProduct -Filter "ApplicationID = '55c92734-d682-4d71-983e-d6ec3f16059f' AND PartialProductKey IS NOT NULL" -ErrorAction SilentlyContinue | Select-Object -First 1
+        $st = if ($p -and $p.LicenseStatus -eq 1) { "ACTIVADO" } else { "SIN ACTIVAR" }
+        Write-Output ($os + "|" + $st)
+        """
+        try:
+            out = subprocess.run(["powershell", "-NoProfile", "-Command", script], capture_output=True, text=True, startupinfo=startupinfo, timeout=6).stdout.strip()
+            partes = (out.split("|") + ["Windows", "DESCONOCIDO"])[:2]
+            return partes[0].strip(), partes[1].strip()
+        except Exception:
+            return "Windows (No detectado)", "DESCONOCIDO"
+
+    edicion_actual, estado_actual = consultar_edicion_actual()
+    es_home = ("home" in edicion_actual.lower())
+
+    # --- ENCABEZADO ---
+    frame_head = ctk.CTkFrame(win_lic, fg_color="#0F172A", corner_radius=10, border_width=1, border_color="#38BDF8")
+    frame_head.pack(fill="x", padx=18, pady=(12, 8))
+
+    ctk.CTkLabel(
+        frame_head, text="CENTRO DE LICENCIAS, AUDITORÍA Y SALTO DE EDICIÓN WINDOWS",
+        font=("Arial", 17, "bold"), text_color="#00FFCC"
+    ).pack(pady=(10, 2))
+
+    color_est = "#10B981" if estado_actual == "ACTIVADO" else "#EF4444"
+    ctk.CTkLabel(
+        frame_head, text=f"Edición detectada: {edicion_actual}   |   Estado: {estado_actual}",
+        font=("Consolas", 13, "bold"), text_color=color_est
+    ).pack(pady=(0, 10))
+
+    # --- PIE DE CRÉDITOS ANCLADO AL FONDO PRIMERO ---
+    ctk.CTkLabel(
+        win_lic,
+        text="Motor nativo Microsoft changepk.exe + CIM/OSPP • Truco de salto Home -> Pro documentado por PC Fácil Digital",
+        font=("Consolas", 10), text_color="#64748B"
+    ).pack(side="bottom", anchor="e", padx=20, pady=(0, 8))
+
+    # --- CUERPO A DOS PANELES ---
+    body = ctk.CTkFrame(win_lic, fg_color="transparent")
+    body.pack(side="top", fill="both", expand=True, padx=18, pady=4)
+
+    # PANEL IZQUIERDO: AUDITORÍA FORENSE Y RESPALDO
+    panel_izq = ctk.CTkFrame(body, width=410, fg_color="#1E293B", corner_radius=10, border_width=1, border_color="#334155")
+    panel_izq.pack(side="left", fill="both", expand=True, padx=(0, 8))
+
+    ctk.CTkLabel(panel_izq, text="1. Auditoría Forense y Pasaporte", font=("Arial", 16, "bold"), text_color="#38BDF8").pack(anchor="w", padx=18, pady=(16, 4))
+    ctk.CTkLabel(
+        panel_izq,
+        text="Extrae tu clave OEM de la BIOS, desencripta el serial del Registro (Base-24), revisa el canal (OEM / Retail / MAK / KMS), audita Office y exporta tu pasaporte antes de formatear o cambiar de edición.",
+        font=("Arial", 12), text_color="#CBD5E1", justify="left", wraplength=390
+    ).pack(anchor="w", padx=18, pady=(0, 12))
+
+    ctk.CTkButton(
+        panel_izq, text="▶ Ejecutar Auditoría Completa y Respaldar Claves",
+        font=("Arial", 13, "bold"), height=42, fg_color="#3B82F6", hover_color="#2563EB",
+        command=lambda: abrir_consola_y_ejecutar("AUDITOR DE LICENCIAS", logica_auditoria_licencias)
+    ).pack(fill="x", padx=18, pady=6)
+
+    ctk.CTkButton(
+        panel_izq, text="Abrir Certificado Oficial (slmgr /dlv)",
+        font=("Arial", 12, "bold"), height=36, fg_color="#334155", hover_color="#475569",
+        command=lambda: subprocess.Popen("wscript.exe C:\\Windows\\System32\\slmgr.vbs /dlv", shell=True)
+    ).pack(fill="x", padx=18, pady=(4, 14))
+
+    # Tarjeta informativa de beneficios de Pro
+    card_pro = ctk.CTkFrame(panel_izq, fg_color="#0F172A", corner_radius=8, border_width=1, border_color="#334155")
+    card_pro.pack(fill="both", expand=True, padx=18, pady=(4, 16))
+    ctk.CTkLabel(card_pro, text="¿Por qué subir de Home a Pro?", font=("Arial", 13, "bold"), text_color="#FCD34D").pack(anchor="w", padx=12, pady=(10, 4))
+    beneficios = (
+        "• Desbloquea BitLocker (cifrado completo de disco).\n"
+        "• Habilita Hyper-V y Windows Sandbox (módulos #6 y #20).\n"
+        "• Activa Escritorio Remoto (RDP) y Editor de Directivas (gpedit.msc).\n"
+        "• Conserva el 100% de tus programas, configuraciones y archivos."
+    )
+    ctk.CTkLabel(card_pro, text=beneficios, font=("Arial", 12), text_color="#94A3B8", justify="left", wraplength=360).pack(anchor="w", padx=12, pady=(0, 10))
+
+    # PANEL DERECHO: SALTO DE EDICIÓN + ACTIVACIÓN LEGAL
+    panel_der = ctk.CTkFrame(body, width=520, fg_color="#1E293B", corner_radius=10, border_width=1, border_color="#10B981")
+    panel_der.pack(side="right", fill="both", expand=True, padx=(8, 0))
+
+    # Botón inferior hacia tu Tienda TREMEND (anclado primero para nunca cortarse)
+    def ir_a_tienda():
+        win_lic.destroy()
+        try: cargar_categoria_tienda()
+        except Exception: pass
+
+    ctk.CTkButton(
+        panel_der, text="¿Necesitas una Licencia Original OEM/Retail? Ir a Venta de Licencias",
+        font=("Arial", 12, "bold"), height=36, fg_color="#F59E0B", hover_color="#D97706", text_color="#000000",
+        command=ir_a_tienda
+    ).pack(side="bottom", fill="x", padx=18, pady=(6, 16))
+
+    # Bloque A: Salto de edición con clave genérica oficial de Microsoft
+    ctk.CTkLabel(panel_der, text="2. Cambiar Edición Sin Formatear (Clave Genérica)", font=("Arial", 16, "bold"), text_color="#10B981").pack(anchor="w", padx=18, pady=(16, 4))
+    aviso_ed = (
+        "Tu PC usa Windows Home: puedes subir a Pro ahora mismo sin perder archivos."
+        if es_home else
+        "Ya cuentas con una edición avanzada. Solo usa esta opción si deseas migrar a otra edición."
+    )
+    ctk.CTkLabel(panel_der, text=aviso_ed, font=("Arial", 12), text_color="#CBD5E1", justify="left", wraplength=480).pack(anchor="w", padx=18, pady=(0, 8))
+
+    claves_salto = {
+        "Windows 10/11 Pro (Recomendado)": ("VK7JG-NPHTM-C97JM-9MPGT-3V66T", "Windows Pro"),
+        "Windows 10/11 Education":         ("6TP4R-GNPTD-KYYHQ-7B7DP-J447Y", "Windows Education"),
+        "Windows 10/11 Enterprise":        ("NPPR9-FWDCX-D2C8J-H872K-2YT43", "Windows Enterprise"),
+    }
+    var_ed_dest = ctk.StringVar(value="Windows 10/11 Pro (Recomendado)")
+    ctk.CTkOptionMenu(
+        panel_der, values=list(claves_salto.keys()), variable=var_ed_dest,
+        font=("Arial", 13, "bold"), height=34, fg_color="#0F172A", button_color="#334155"
+    ).pack(fill="x", padx=18, pady=(2, 8))
+
+    def lanzar_salto_generico():
+        clave_gen, nom_ed = claves_salto[var_ed_dest.get()]
+        confirm = messagebox.askyesno(
+            "Confirmar Cambio de Edición Sin Formatear",
+            f"Vas a migrar tu equipo hacia: {nom_ed}\n"
+            f"Clave genérica oficial: {clave_gen}\n\n"
+            "• Tus archivos y programas NO se borrarán.\n"
+            "• Si vienes de Windows Home activado, perderás la activación de Home hasta que ingreses una licencia original de Pro.\n"
+            "• Guarda cualquier documento abierto porque Windows puede reiniciar al finalizar.\n"
+            "• Tip: Si sale error con internet activo, desconecta el Wi-Fi/cable un minuto y reintenta.\n\n"
+            "¿Deseas respaldar tu clave actual e iniciar el cambio ahora?",
+            parent=win_lic
+        )
+        if confirm:
+            abrir_consola_y_ejecutar(
+                f"SALTO A {nom_ed.upper()}",
+                lambda l: logica_cambiar_edicion_windows(l, clave_gen, nom_ed, es_generica=True)
+            )
+
+    ctk.CTkButton(
+        panel_der, text="⬆ Iniciar Cambio de Edición (changepk.exe)",
+        font=("Arial", 13, "bold"), height=40, fg_color="#10B981", hover_color="#059669", text_color="#000000",
+        command=lanzar_salto_generico
+    ).pack(fill="x", padx=18, pady=(0, 12))
+
+    ctk.CTkFrame(panel_der, height=1, fg_color="#334155").pack(fill="x", padx=18, pady=6)
+
+    # Bloque B: Activación permanente con clave original OEM / Retail
+    ctk.CTkLabel(panel_der, text="3. Activar con Licencia Original (OEM / Retail)", font=("Arial", 15, "bold"), text_color="#A78BFA").pack(anchor="w", padx=18, pady=(6, 4))
+    ctk.CTkLabel(
+        panel_der, text="Ingresa tu clave original de 25 caracteres para activar Windows permanentemente en tu placa base:",
+        font=("Arial", 12), text_color="#94A3B8", justify="left", wraplength=480
+    ).pack(anchor="w", padx=18, pady=(0, 6))
+
+    ent_clave_orig = ctk.CTkEntry(panel_der, placeholder_text="XXXXX-XXXXX-XXXXX-XXXXX-XXXXX", font=("Consolas", 14, "bold"), height=36, justify="center")
+    ent_clave_orig.pack(fill="x", padx=18, pady=(0, 8))
+
+    def activar_clave_original():
+        k = ent_clave_orig.get().strip().upper()
+        if not re.match(r"^[A-Z0-9]{5}(-[A-Z0-9]{5}){4}$", k):
+            messagebox.showwarning("Formato Inválido", "Ingresa una clave válida de 25 caracteres separada por guiones:\nXXXXX-XXXXX-XXXXX-XXXXX-XXXXX", parent=win_lic)
+            return
+        abrir_consola_y_ejecutar(
+            "ACTIVACIÓN LICENCIA ORIGINAL",
+            lambda l: logica_cambiar_edicion_windows(l, k, "Licencia Original OEM/Retail", es_generica=False)
+        )
+
+    ctk.CTkButton(
+        panel_der, text="Aplicar y Activar Licencia Original",
+        font=("Arial", 13, "bold"), height=38, fg_color="#7C3AED", hover_color="#6D28D9",
+        command=activar_clave_original
+    ).pack(fill="x", padx=18, pady=(0, 6))
 
 def logica_gestor_suscripciones(log=None):
     import os, json, datetime, urllib.parse, webbrowser
@@ -7168,6 +11998,200 @@ def logica_desproteger_excel(log, ruta_archivo):
         try: shutil.rmtree(temp_dir, ignore_errors=True)
         except: pass
 
+
+def logica_limpiar_espacios_texto(log, rutas_archivos):
+    """
+    Limpiador automático de espacios múltiples, caracteres invisibles y líneas vacías
+    para archivos de texto (.txt, .md, .log) y documentos de Microsoft Word (.docx)
+    conservando formato, tablas, encabezados e imágenes.
+    """
+    import os, re, sys, subprocess, importlib.util
+    from tkinter import messagebox
+
+    if isinstance(rutas_archivos, str):
+        rutas_archivos = [rutas_archivos]
+
+    log("\n" + "="*75)
+    log(f" 🧹 LIMPIADOR AUTOMÁTICO DE ESPACIOS Y FORMATO ({len(rutas_archivos)} ARCHIVO/S) ")
+    log("="*75)
+
+    # Patrones de espacios raros (copiados de PDFs, IA o páginas web)
+    re_invisibles = re.compile(r'[\u200b\u200c\u200d\ufeff]')
+    re_espacios_raros = re.compile(r'[\u00a0\u1680\u2000-\u200a\u202f\u205f\u3000\t]+')
+    re_multi_espacio = re.compile(r' {2,}')
+
+    # Verificar python-docx solo si hay al menos un archivo .docx
+    hay_docx = any(r.lower().endswith(".docx") for r in rutas_archivos)
+    if hay_docx and importlib.util.find_spec("docx") is None:
+        log("[*] Se detectó documento Word (.docx). Instalando motor 'python-docx'...")
+        res_pip = subprocess.run([sys.executable, "-m", "pip", "install", "python-docx"], capture_output=True, text=True)
+        if res_pip.returncode != 0:
+            log("[-] No se pudo instalar 'python-docx'. Verifica tu conexión a internet.")
+            hay_docx = False
+        else:
+            log("[+] Motor 'python-docx' instalado correctamente.")
+
+    def limpiar_parrafo_word(parrafo):
+        """Limpia espacios en los runs de un párrafo preservando negritas, fuentes e imágenes."""
+        cambios = 0
+        runs_seguros = []
+        for run in parrafo.runs:
+            # Protege imágenes, dibujos, objetos incrustados y saltos de línea/página
+            tiene_objeto = any(
+                child.tag.endswith(("drawing", "pict", "object", "br", "cr"))
+                for child in run._r
+            )
+            if not tiene_objeto and run.text:
+                runs_seguros.append(run)
+
+        if not runs_seguros:
+            return 0
+
+        prev_termino_espacio = True  # También recorta espacios sobrantes al inicio del párrafo
+        ultimo_run_con_texto = None
+
+        for run in runs_seguros:
+            orig = run.text
+            txt = re_invisibles.sub("", orig)
+            txt = re_espacios_raros.sub(" ", txt)
+            txt = re_multi_espacio.sub(" ", txt)
+
+            if prev_termino_espacio and txt.startswith(" "):
+                txt = txt.lstrip(" ")
+
+            if txt:
+                prev_termino_espacio = txt.endswith(" ")
+                ultimo_run_con_texto = run
+
+            if txt != orig:
+                cambios += max(1, abs(len(orig) - len(txt)))
+                run.text = txt
+
+        # Recortar espacios sobrantes al final del párrafo
+        if ultimo_run_con_texto and ultimo_run_con_texto.text.endswith(" "):
+            antes = len(ultimo_run_con_texto.text)
+            ultimo_run_con_texto.text = ultimo_run_con_texto.text.rstrip(" ")
+            cambios += antes - len(ultimo_run_con_texto.text)
+
+        return cambios
+
+    ultima_carpeta = None
+    exitos = 0
+
+    for idx, ruta in enumerate(rutas_archivos, 1):
+        if not os.path.exists(ruta):
+            log(f"[-] [{idx}/{len(rutas_archivos)}] Archivo no encontrado: {ruta}")
+            continue
+
+        directorio = os.path.dirname(ruta)
+        nombre_arch = os.path.basename(ruta)
+        base, ext = os.path.splitext(nombre_arch)
+        ext_low = ext.lower()
+        ruta_salida = os.path.join(directorio, f"{base}_SinEspacios{ext}")
+        ultima_carpeta = directorio
+
+        log(f"\n[*] [{idx}/{len(rutas_archivos)}] Procesando: {nombre_arch}")
+
+        # --- RAMA 1: DOCUMENTOS DE WORD (.docx) ---
+        if ext_low == ".docx":
+            if not hay_docx:
+                log("    [-] Omitido: falta la librería 'python-docx'.")
+                continue
+            try:
+                from docx import Document  # type: ignore
+                doc = Document(ruta)
+                espacios_eliminados = 0
+                parrafos_revisados = 0
+
+                # 1. Párrafos principales
+                for p in doc.paragraphs:
+                    espacios_eliminados += limpiar_parrafo_word(p)
+                    parrafos_revisados += 1
+
+                # 2. Tablas (celdas)
+                for tabla in doc.tables:
+                    for fila in tabla.rows:
+                        for celda in fila.cells:
+                            for p in celda.paragraphs:
+                                espacios_eliminados += limpiar_parrafo_word(p)
+                                parrafos_revisados += 1
+
+                # 3. Encabezados y pies de página
+                for sec in doc.sections:
+                    for bloque in (sec.header, sec.footer):
+                        for p in bloque.paragraphs:
+                            espacios_eliminados += limpiar_parrafo_word(p)
+                            parrafos_revisados += 1
+
+                doc.save(ruta_salida)
+                log(f"    [+] Párrafos auditados (incl. tablas/encabezados): {parrafos_revisados}")
+                log(f"    [+] Espacios y caracteres ocultos eliminados     : {espacios_eliminados}")
+                log(f"    [+] Guardado (formato 100% intacto) en           : {os.path.basename(ruta_salida)}")
+                exitos += 1
+            except Exception as e:
+                log(f"    [-] Error limpiando Word (.docx): {e}")
+
+        # --- RAMA 2: ARCHIVOS DE TEXTO PLANO (.txt, .md, .log, etc.) ---
+        else:
+            try:
+                contenido = None
+                for enc in ("utf-8-sig", "utf-8", "cp1252", "latin-1"):
+                    try:
+                        with open(ruta, "r", encoding=enc) as f:
+                            contenido = f.read()
+                        break
+                    except UnicodeDecodeError:
+                        continue
+
+                if contenido is None:
+                    log("    [-] No se pudo leer como texto plano (archivo binario no soportado).")
+                    continue
+
+                chars_antes = len(contenido)
+                lineas_limpias = []
+                vacias_seguidas = 0
+                lineas_vacias_borradas = 0
+
+                for linea in contenido.splitlines():
+                    l = re_invisibles.sub("", linea)
+                    l = re_espacios_raros.sub(" ", l)
+                    l = re_multi_espacio.sub(" ", l).strip()
+
+                    if l == "":
+                        vacias_seguidas += 1
+                        if vacias_seguidas <= 1:
+                            lineas_limpias.append("")
+                        else:
+                            lineas_vacias_borradas += 1
+                    else:
+                        vacias_seguidas = 0
+                        lineas_limpias.append(l)
+
+                texto_final = "\n".join(lineas_limpias).strip() + "\n"
+                reducidos = max(0, chars_antes - len(texto_final))
+
+                with open(ruta_salida, "w", encoding="utf-8") as f_out:
+                    f_out.write(texto_final)
+
+                log(f"    [+] Espacios / caracteres redundantes purgados : {reducidos}")
+                log(f"    [+] Líneas vacías excesivas eliminadas         : {lineas_vacias_borradas}")
+                log(f"    [+] Guardado en                                : {os.path.basename(ruta_salida)}")
+                exitos += 1
+            except Exception as e:
+                log(f"    [-] Error procesando archivo de texto: {e}")
+
+    log("\n=======================================================")
+    log(f" [+] LIMPIEZA COMPLETADA: {exitos}/{len(rutas_archivos)} archivo(s) optimizados.")
+    log("=======================================================")
+
+    try: notificar_voz("La limpieza automática de espacios ha finalizado.")
+    except Exception: pass
+
+    if exitos > 0 and ultima_carpeta:
+        if messagebox.askyesno("Limpieza Exitosa", f"Se limpiaron {exitos} archivo(s) conservando los originales intactos.\n\n¿Deseas abrir la carpeta para ver los documentos limpios?"):
+            try: os.startfile(ultima_carpeta)
+            except Exception: pass
+
 def logica_optimizador_android(log):
     import urllib.request, zipfile, os, shutil, subprocess, time
     from tkinter import messagebox
@@ -7339,6 +12363,22 @@ def logica_ytdlp(log=None, lista_urls=None, calidad=None, formato="mp4", ruta_co
     btn_cookies = ctk.CTkButton(frame_opts, text="🍪 Inyectar cookies.txt (Opcional)", width=210, fg_color="#334155", hover_color="#475569", font=("Arial", 12), command=seleccionar_cookies)
     btn_cookies.pack(side="right", padx=10, pady=12)
 
+    # --- FILA EXTRA: SUBTÍTULOS Y CONTROL DE PLAYLIST ---
+    frame_opts_extra = ctk.CTkFrame(win_media, fg_color="#0F172A", corner_radius=8)
+    frame_opts_extra.pack(fill="x", padx=20, pady=(0, 6))
+
+    var_subs = ctk.BooleanVar(value=False)
+    ctk.CTkCheckBox(
+        frame_opts_extra, text="💬 Descargar Subtítulos (ES/EN en .SRT)", variable=var_subs,
+        font=("Arial", 12, "bold"), text_color="#38BDF8", fg_color="#10B981"
+    ).pack(side="left", padx=15, pady=8)
+
+    var_playlist = ctk.BooleanVar(value=False)
+    ctk.CTkCheckBox(
+        frame_opts_extra, text="📑 Descargar Playlist completa (Si está desmarcado, solo baja el video actual)", variable=var_playlist,
+        font=("Arial", 12, "bold"), text_color="#FCD34D", fg_color="#10B981"
+    ).pack(side="left", padx=15, pady=8)
+
     # --- CONSOLA INTERNA EN TIEMPO REAL ---
     txt_media = ctk.CTkTextbox(win_media, font=("Consolas", 13), fg_color="#050811", text_color="#00FFCC", border_width=1, border_color="#334155")
     txt_media.pack(fill="both", expand=True, padx=20, pady=8)
@@ -7370,7 +12410,7 @@ def logica_ytdlp(log=None, lista_urls=None, calidad=None, formato="mp4", ruta_co
         txt_media.configure(state="normal"); txt_media.delete("1.0", "end"); txt_media.configure(state="disabled")
         threading.Thread(
             target=_ejecutar_motor_multimedia,
-            args=(log_ui, urls, cal, fmt, ck, win_media),
+            args=(log_ui, urls, cal, fmt, ck, win_media, var_subs.get(), var_playlist.get()),
             daemon=True
         ).start()
 
@@ -7453,7 +12493,8 @@ def _asegurar_ffmpeg(log, temp_dir):
     return ffmpeg_path
 
 
-def _ejecutar_motor_multimedia(log, lista_urls, calidad, formato, ruta_cookies="", parent_win=None):
+
+def _ejecutar_motor_multimedia(log, lista_urls, calidad, formato, ruta_cookies="", parent_win=None, descargar_subs=False, descargar_playlist=False):
     import os, shutil, subprocess, json, urllib.request
     from tkinter import messagebox
 
@@ -7528,7 +12569,7 @@ def _ejecutar_motor_multimedia(log, lista_urls, calidad, formato, ruta_cookies="
         except Exception: pass
         return
 
-    # === RAMA DE VIDEOS Y AUDIO (YT-DLP + FFMPEG) ===
+    # === RAMA DE VIDEOS Y AUDIO (YT-DLP + FFMPEG MEJORADO) ===
     log(f"\n[*] Iniciando Descargador Multimedia Avanzado (Lote de {len(lista_urls)} enlaces)")
     exe_path = os.path.join(temp_dir, "yt-dlp.exe")
 
@@ -7539,22 +12580,33 @@ def _ejecutar_motor_multimedia(log, lista_urls, calidad, formato, ruta_cookies="
         except Exception as e:
             log(f"[-] Error de red en yt-dlp: {e}")
             return
+    else:
+        log("[*] Verificando actualizaciones del motor yt-dlp...")
+        subprocess.run(f'"{exe_path}" -U', shell=True, capture_output=True)
 
     dl_path = os.path.join(os.environ.get("USERPROFILE"), "Downloads")
     urls_param = ' '.join([f'"{u}"' for u in lista_urls])
     cookie_flag = f'--cookies "{ruta_cookies}"' if (ruta_cookies and os.path.exists(ruta_cookies)) else ""
-    params_base = f'--yes-playlist --windows-filenames {cookie_flag} -o "%(playlist_index|)s%(playlist_index& - |)s%(title).80s [%(id)s].%(ext)s" --embed-metadata --embed-thumbnail'
+    playlist_flag = "--yes-playlist" if descargar_playlist else "--no-playlist"
+    subs_flag = '--write-subs --write-auto-subs --sub-langs "es.*,es,en" --convert-subs srt' if descargar_subs else ""
+
+    # -N 4 descarga 4 fragmentos en paralelo (ideal para streams HLS/DASH públicos)
+    params_base = (
+        f'-N 4 {playlist_flag} --no-overwrites --windows-filenames {cookie_flag} {subs_flag} '
+        f'-o "%(playlist_index|)s%(playlist_index& - |)s%(title).80s [%(id)s].%(ext)s" '
+        f'--embed-metadata --embed-thumbnail'
+    )
 
     if calidad == '3':
         cmd = f'"{exe_path}" --ffmpeg-location "{temp_dir}" {params_base} -x --audio-format mp3 -P "{dl_path}" {urls_param}'
     elif calidad == '1':
-        cmd = f'"{exe_path}" --ffmpeg-location "{temp_dir}" {params_base} -S "vcodec:vp9" --remux-video {formato} -f "bestvideo+bestaudio/best" --merge-output-format {formato} -P "{dl_path}" {urls_param}'
+        cmd = f'"{exe_path}" --ffmpeg-location "{temp_dir}" {params_base} -f "bv*+ba/b" --merge-output-format {formato} -P "{dl_path}" {urls_param}'
     elif calidad == '2':
-        cmd = f'"{exe_path}" --ffmpeg-location "{temp_dir}" {params_base} -S "vcodec:vp9,res:1080" --remux-video {formato} -f "bestvideo[height<=1080]+bestaudio/best" --merge-output-format {formato} -P "{dl_path}" {urls_param}'
+        cmd = f'"{exe_path}" --ffmpeg-location "{temp_dir}" {params_base} -f "bv*[height<=1080]+ba/b[height<=1080]/b" --merge-output-format {formato} -P "{dl_path}" {urls_param}'
     elif calidad == '6':
-        cmd = f'"{exe_path}" --ffmpeg-location "{temp_dir}" {params_base} -S "vcodec:vp9,res:720" --remux-video {formato} -f "bestvideo[height<=720]+bestaudio/best" --merge-output-format {formato} -P "{dl_path}" {urls_param}'
+        cmd = f'"{exe_path}" --ffmpeg-location "{temp_dir}" {params_base} -f "bv*[height<=720]+ba/b[height<=720]/b" --merge-output-format {formato} -P "{dl_path}" {urls_param}'
     elif calidad == '7':
-        cmd = f'"{exe_path}" --ffmpeg-location "{temp_dir}" {params_base} -S "vcodec:vp9,res:480" --remux-video {formato} -f "bestvideo[height<=480]+bestaudio/best" --merge-output-format {formato} -P "{dl_path}" {urls_param}'
+        cmd = f'"{exe_path}" --ffmpeg-location "{temp_dir}" {params_base} -f "bv*[height<=480]+ba/b[height<=480]/b" --merge-output-format {formato} -P "{dl_path}" {urls_param}'
     else:
         return
 
@@ -7563,6 +12615,724 @@ def _ejecutar_motor_multimedia(log, lista_urls, calidad, formato, ruta_cookies="
     log("\n[+] ¡EXTRACCIÓN COMPLETADA! Archivos guardados en tu carpeta de Descargas.")
     try: notificar_voz("La descarga del contenido ha finalizado.")
     except Exception: pass
+
+def _asegurar_filee_portable(log):
+    """
+    Localiza o descarga Filee Portable (Windows) y devuelve la tupla (gui_exe, cli_exe)
+    sin confundir nunca Filee.exe con filee-cli.exe.
+    Créditos: Myeonggu Kim (KnifeLemon) - Licencia MIT (https://github.com/KnifeLemon/Filee).
+    """
+    import os, json, shutil, zipfile, platform, subprocess, urllib.request
+
+    if platform.system().lower() != "windows":
+        return None, None
+
+    temp_dir = os.path.join(os.environ.get("TEMP", r"C:\Windows\Temp"), "Tremend_Filee")
+    os.makedirs(temp_dir, exist_ok=True)
+
+    local_app = os.environ.get("LOCALAPPDATA", "")
+    prog_files = os.environ.get("ProgramW6432", os.environ.get("ProgramFiles", r"C:\Program Files"))
+    rutas_busqueda = [
+        temp_dir,
+        os.path.join(local_app, "Filee"),
+        os.path.join(local_app, "Programs", "Filee"),
+        os.path.join(prog_files, "Filee"),
+    ]
+
+    def escanear_binarios():
+        gui_exe, cli_exe = None, None
+        gui_fallback = None
+        for base in rutas_busqueda:
+            if not base or not os.path.exists(base):
+                continue
+            for root_d, _, files_d in os.walk(base):
+                for f in files_d:
+                    fl = f.lower()
+                    ruta_f = os.path.join(root_d, f)
+                    if fl == "filee.exe":
+                        gui_exe = ruta_f
+                    elif fl in ("filee-cli.exe", "filee_cli.exe"):
+                        cli_exe = ruta_f
+                    elif fl.startswith("filee") and fl.endswith(".exe") and not any(x in fl for x in ("cli", "setup", "unins", "install", "update")):
+                        if not gui_fallback:
+                            gui_fallback = ruta_f
+        return (gui_exe or gui_fallback), cli_exe
+
+    gui_exe, cli_exe = escanear_binarios()
+    if gui_exe or cli_exe:
+        return gui_exe, cli_exe
+
+    log("[*] Consultando API de GitHub (KnifeLemon/Filee) para obtener el paquete portable...")
+    api_url = "https://api.github.com/repos/KnifeLemon/Filee/releases/latest"
+    url_descarga, nombre_asset = None, ""
+
+    try:
+        req = urllib.request.Request(api_url, headers={"User-Agent": "TREMEND-Toolkit"})
+        with urllib.request.urlopen(req, timeout=15) as resp:
+            data = json.loads(resp.read().decode("utf-8"))
+
+        cand_zip, cand_exe, cand_msi = [], [], []
+        for a in data.get("assets", []):
+            nom = a.get("name", "")
+            nl = nom.lower()
+            if any(bad in nl for bad in ("arm64", ".sha256", ".sig", ".blockmap", "linux", "mac", "osx", "darwin", ".dmg", ".appimage", ".deb")):
+                continue
+            if nl.endswith(".zip") and any(w in nl for w in ("win", "portable", "x64", "64")):
+                cand_zip.append((nom, a["browser_download_url"]))
+            elif nl.endswith(".exe"):
+                cand_exe.append((nom, a["browser_download_url"]))
+            elif nl.endswith(".msi"):
+                cand_msi.append((nom, a["browser_download_url"]))
+
+        elegido = cand_zip or cand_exe or cand_msi
+        if elegido:
+            nombre_asset, url_descarga = elegido[0]
+    except Exception as e:
+        log(f"[-] Error consultando API de GitHub: {e}")
+        return None, None
+
+    if not url_descarga:
+        return None, None
+
+    ruta_archivo = os.path.join(temp_dir, nombre_asset)
+    log(f"[*] Descargando paquete oficial ({nombre_asset})...")
+    try:
+        req_dl = urllib.request.Request(url_descarga, headers={"User-Agent": "Mozilla/5.0"})
+        with urllib.request.urlopen(req_dl, timeout=120) as resp, open(ruta_archivo, "wb") as out_f:
+            shutil.copyfileobj(resp, out_f)
+        log("[+] Descarga completada.")
+    except Exception as e:
+        log(f"[-] Falló la descarga: {e}")
+        return None, None
+
+    if ruta_archivo.lower().endswith(".zip"):
+        log("[*] Extrayendo versión portable en caché temporal...")
+        try:
+            with zipfile.ZipFile(ruta_archivo, "r") as zf:
+                zf.extractall(temp_dir)
+            try: os.remove(ruta_archivo)
+            except Exception: pass
+        except Exception as e:
+            log(f"[-] Error extrayendo ZIP: {e}")
+            return None, None
+    elif ruta_archivo.lower().endswith(".msi"):
+        startupinfo = subprocess.STARTUPINFO()
+        startupinfo.dwFlags |= subprocess.STARTF_USESHOWWINDOW
+        subprocess.run(f'msiexec.exe /i "{ruta_archivo}" /passive /norestart', shell=True, startupinfo=startupinfo)
+
+    return escanear_binarios()
+
+
+def logica_filee_ghost(log):
+    """
+    Lanza la aplicación gráfica oficial Filee.exe (bandeja del sistema + Ctrl+Arrastrar).
+    Créditos: Myeonggu Kim (KnifeLemon) - Licencia MIT (https://github.com/KnifeLemon/Filee).
+    """
+    import os, time, shutil, platform, subprocess, webbrowser
+    from tkinter import messagebox
+
+    log("\n" + "="*75)
+    log(" 🟣 DESPLIEGUE MOTOR OFICIAL FILEE (263 FORMATOS OFFLINE - MODO GHOST) ")
+    log("="*75)
+    log("[*] Créditos: Filee por Myeonggu Kim (KnifeLemon) • Licencia MIT")
+
+    if platform.system().lower() != "windows":
+        log("[-] El despliegue automático está configurado para Windows.")
+        webbrowser.open("https://github.com/KnifeLemon/Filee/releases/latest")
+        return
+
+    startupinfo = subprocess.STARTUPINFO()
+    startupinfo.dwFlags |= subprocess.STARTF_USESHOWWINDOW
+    temp_dir = os.path.join(os.environ.get("TEMP", r"C:\Windows\Temp"), "Tremend_Filee")
+
+    gui_exe, cli_exe = _asegurar_filee_portable(log)
+
+    if not gui_exe or not os.path.exists(gui_exe):
+        log("[-] No se encontró el ejecutable gráfico Filee.exe en el paquete descargado.")
+        if cli_exe:
+            log(f"[+] Motor CLI disponible en: {cli_exe} (ya conectado a la rueda Donut de TREMEND).")
+        log("[*] Abriendo carpeta temporal para inspección...")
+        try: os.startfile(temp_dir)
+        except Exception: pass
+        return
+
+    log(f"[+] App gráfica localizada: {gui_exe}")
+    if cli_exe:
+        log(f"[+] Motor CLI silencioso listo: {cli_exe}")
+
+    log("[*] Iniciando Filee.exe en segundo plano...")
+    log("[!] IMPORTANTE: Filee se aloja en la bandeja del sistema (flechita ^ junto al reloj de Windows).")
+    log("[!] USO: Mantén presionado [Ctrl] y arrastra cualquier archivo en Windows para abrir la rueda Donut oficial.")
+
+    try:
+        DETACHED = 0x00000008
+        subprocess.Popen([gui_exe], cwd=os.path.dirname(gui_exe), creationflags=DETACHED)
+        log("[+] Filee.exe lanzado correctamente. Revisa el ícono en la bandeja del sistema (^).")
+    except Exception as e:
+        log(f"[-] Error al lanzar Filee.exe: {e}")
+        return
+
+    if messagebox.askyesno("Caché de Filee", "Filee.exe se ha iniciado en segundo plano (revisa la flechita ^ junto al reloj).\n\n¿Deseas conservarlo en caché para usarlo al instante tanto en la rueda Donut silenciosa como con Ctrl+Arrastrar?\n(Elige 'No' para cerrarlo y borrar la caché ahora mismo)."):
+        log("[*] Filee conservado en caché local (GUI + CLI silencioso listos).")
+    else:
+        subprocess.run("taskkill /F /IM Filee.exe /T", shell=True, capture_output=True, startupinfo=startupinfo)
+        time.sleep(0.8)
+        shutil.rmtree(temp_dir, ignore_errors=True)
+        log("[+] Limpieza táctica completada: Filee cerrado y caché temporal eliminada.")
+
+
+def logica_conversor_filee(log=None):
+    """
+    Conversor Universal Offline con Menú Radial (Donut) nativo + ejecución silenciosa
+    de filee-cli.exe (263 formatos: Word, Excel, PowerPoint, HEIC, AVIF, E-books, ISO, etc.).
+    Diseño radial y motor CLI: Filee por Myeonggu Kim (KnifeLemon) • Licencia MIT.
+    """
+    import os, sys, math, shutil, zipfile, tarfile, subprocess, threading, webbrowser, importlib.util
+    from pathlib import Path
+    import tkinter as tk
+    from tkinter import filedialog, messagebox
+    import customtkinter as ctk
+
+    if log:
+        log("\n[*] Desplegando TREMEND Conversor Universal Donut (Estilo Filee + CLI Silencioso)...")
+
+    win_conv = ctk.CTkToplevel(app)
+    win_conv.title("TREMEND - Conversor Universal Offline Donut (Estilo Filee)")
+    win_conv.geometry("1120x700")
+    win_conv.minsize(960, 580)
+
+    archivos_cola = []
+    var_carpeta_out = ctk.StringVar(value="")
+    var_usar_misma_carpeta = ctk.BooleanVar(value=True)
+    var_purgar_meta = ctk.BooleanVar(value=True)
+    estado_donut = {"formatos": [], "hover_idx": -1, "ocupado": False, "categoria": "Vacío", "ext_muestra": ""}
+
+    # Familias de archivos soportadas (Nativo + Filee CLI 263 formatos)
+    EXT_IMG = {".jpg", ".jpeg", ".png", ".webp", ".bmp", ".tif", ".tiff", ".ico", ".gif", ".avif", ".heic", ".svg"}
+    EXT_VID = {".mp4", ".mkv", ".mov", ".avi", ".webm", ".flv", ".wmv", ".m4v"}
+    EXT_AUD = {".mp3", ".wav", ".flac", ".ogg", ".m4a", ".aac", ".wma", ".opus"}
+    EXT_PDF = {".pdf"}
+    EXT_DOC = {".docx", ".doc", ".odt", ".rtf", ".txt", ".md", ".html", ".htm", ".hwp", ".hwpx"}
+    EXT_XLS = {".xlsx", ".xls", ".ods", ".csv", ".tsv", ".json"}
+    EXT_PPT = {".pptx", ".ppt", ".odp"}
+    EXT_EBK = {".epub", ".mobi", ".azw3", ".fb2"}
+
+    MAPA_FORMATOS = {
+        "Imagen":       ["PNG", "JPG", "WEBP", "PDF", "ICO", "AVIF", "GIF", "OTRO..."],
+        "Video":        ["MP4", "MKV", "MOV", "WEBM", "GIF", "MP3", "WAV", "OTRO..."],
+        "Audio":        ["MP3", "WAV", "FLAC", "OGG", "M4A", "AAC", "OTRO..."],
+        "PDF":          ["DOCX", "PNG", "JPG", "WEBP", "TXT", "PDF-SAFE", "OTRO..."],
+        "Documento":    ["PDF", "DOCX", "TXT", "MD", "HTML", "EPUB", "OTRO..."],
+        "Hoja":         ["PDF", "XLSX", "CSV", "JSON", "HTML", "TXT", "OTRO..."],
+        "Presentación": ["PDF", "PNG", "JPG", "PPTX", "OTRO..."],
+        "E-Book":       ["PDF", "EPUB", "TXT", "HTML", "OTRO..."],
+        "Avanzado":     ["PDF", "PNG", "JPG", "TXT", "ZIP", "TAR.GZ", "OTRO..."],
+        "Vacío":        ["PNG", "JPG", "WEBP", "PDF", "DOCX", "MP4", "MP3", "OTRO..."],
+    }
+
+    # --- ENCABEZADO ---
+    frame_head = ctk.CTkFrame(win_conv, fg_color="#0F172A", corner_radius=10, border_width=1, border_color="#8B5CF6")
+    frame_head.pack(fill="x", padx=18, pady=(12, 8))
+
+    ctk.CTkLabel(
+        frame_head, text="CONVERSOR UNIVERSAL OFFLINE • MENÚ RADIAL DONUT (ESTILO FILEE)",
+        font=("Arial", 17, "bold"), text_color="#A78BFA"
+    ).pack(pady=(10, 2))
+    ctk.CTkLabel(
+        frame_head, text="Carga uno o varios archivos a la izquierda y haz clic en la rueda radial. Office, HEIC, AVIF y 263 formatos corren vía Filee CLI en silencio.",
+        font=("Arial", 12), text_color="#94A3B8"
+    ).pack(pady=(0, 10))
+
+    # --- PIE DE CRÉDITOS ANCLADO AL FONDO PRIMERO ---
+    ctk.CTkLabel(
+        win_conv,
+        text="Inspirado y potenciado con Filee CLI por Myeonggu Kim / KnifeLemon (github.com/KnifeLemon/Filee • Licencia MIT)",
+        font=("Consolas", 10), text_color="#64748B"
+    ).pack(side="bottom", anchor="e", padx=20, pady=(0, 8))
+
+    # --- CUERPO DIVIDIDO ---
+    body = ctk.CTkFrame(win_conv, fg_color="transparent")
+    body.pack(side="top", fill="both", expand=True, padx=18, pady=(0, 4))
+
+    # ================= PANEL IZQUIERDO =================
+    panel_izq = ctk.CTkFrame(body, width=390, fg_color="#1E293B", corner_radius=10, border_width=1, border_color="#334155")
+    panel_izq.pack(side="left", fill="y", padx=(0, 10))
+    panel_izq.pack_propagate(False)
+
+    # 1. Botones inferiores anclados primero
+    frame_filee_ext = ctk.CTkFrame(panel_izq, fg_color="transparent")
+    frame_filee_ext.pack(side="bottom", fill="x", padx=12, pady=(4, 12))
+
+    ctk.CTkButton(
+        frame_filee_ext, text="▶ Abrir App Filee Oficial (Ctrl+Arrastrar)",
+        font=("Arial", 12, "bold"), height=38, fg_color="#7C3AED", hover_color="#6D28D9",
+        command=lambda: abrir_consola_y_ejecutar("FILEE - APP OFICIAL", logica_filee_ghost)
+    ).pack(fill="x", pady=(0, 6))
+
+    ctk.CTkButton(
+        frame_filee_ext, text="Abrir Repo GitHub (KnifeLemon/Filee)",
+        font=("Arial", 11, "bold"), height=30, fg_color="#334155", hover_color="#475569", text_color="#CBD5E1",
+        command=lambda: webbrowser.open("https://github.com/KnifeLemon/Filee")
+    ).pack(fill="x")
+
+    ctk.CTkFrame(panel_izq, height=1, fg_color="#334155").pack(side="bottom", fill="x", padx=14, pady=4)
+
+    # 2. Opciones de salida y purga
+    frame_opts_izq = ctk.CTkFrame(panel_izq, fg_color="#0F172A", corner_radius=8)
+    frame_opts_izq.pack(side="bottom", fill="x", padx=12, pady=6)
+
+    ctk.CTkCheckBox(
+        frame_opts_izq, text="Purgar metadatos ocultos (EXIF / GPS / Tags)",
+        variable=var_purgar_meta, font=("Arial", 12, "bold"), text_color="#10B981", fg_color="#10B981"
+    ).pack(anchor="w", padx=10, pady=(8, 4))
+
+    ctk.CTkCheckBox(
+        frame_opts_izq, text="Guardar junto al archivo original",
+        variable=var_usar_misma_carpeta, font=("Arial", 12), text_color="#E2E8F0", fg_color="#8B5CF6"
+    ).pack(anchor="w", padx=10, pady=(2, 4))
+
+    row_dir = ctk.CTkFrame(frame_opts_izq, fg_color="transparent")
+    row_dir.pack(fill="x", padx=10, pady=(2, 8))
+    ent_dir = ctk.CTkEntry(row_dir, textvariable=var_carpeta_out, placeholder_text="Carpeta destino personalizada...", font=("Consolas", 11), height=28)
+    ent_dir.pack(side="left", fill="x", expand=True, padx=(0, 5))
+
+    def elegir_destino():
+        sel = filedialog.askdirectory(title="Elige carpeta destino para las conversiones", parent=win_conv)
+        if sel:
+            var_carpeta_out.set(sel)
+            var_usar_misma_carpeta.set(False)
+
+    ctk.CTkButton(row_dir, text="...", width=36, height=28, fg_color="#334155", hover_color="#475569", command=elegir_destino).pack(side="right")
+
+    # 3. Cola de archivos
+    lbl_cola_info = ctk.CTkLabel(panel_izq, text="0 archivo(s) cargados", font=("Arial", 15, "bold"), text_color="#00FFCC")
+    lbl_cola_info.pack(pady=(12, 6))
+
+    frame_add_btns = ctk.CTkFrame(panel_izq, fg_color="transparent")
+    frame_add_btns.pack(fill="x", padx=12, pady=(0, 8))
+
+    scroll_files = ctk.CTkScrollableFrame(panel_izq, fg_color="#0F172A", corner_radius=8)
+    scroll_files.pack(side="top", fill="both", expand=True, padx=12, pady=(0, 4))
+
+    # ================= PANEL DERECHO (RUEDA DONUT RADIAL + CONSOLA) =================
+    panel_der = ctk.CTkFrame(body, fg_color="#050811", corner_radius=10, border_width=1, border_color="#334155")
+    panel_der.pack(side="right", fill="both", expand=True)
+
+    txt_log_conv = ctk.CTkTextbox(panel_der, height=130, font=("Consolas", 12), fg_color="#0B1120", text_color="#38BDF8", border_width=1, border_color="#1E293B")
+    txt_log_conv.pack(side="bottom", fill="x", padx=14, pady=(4, 12))
+    txt_log_conv.insert("end", "[*] Selecciona archivos a la izquierda y haz clic en cualquier sector de la rueda Donut para convertir.\n")
+    txt_log_conv.configure(state="disabled")
+
+    pb_conv = ctk.CTkProgressBar(panel_der, height=10, progress_color="#8B5CF6", fg_color="#1E293B")
+    pb_conv.pack(side="bottom", fill="x", padx=14, pady=(2, 4))
+    pb_conv.set(0)
+
+    lbl_donut_hint = ctk.CTkLabel(panel_der, text="Pasa el cursor sobre la rueda y haz clic en el formato deseado", font=("Consolas", 12, "bold"), text_color="#CBD5E1")
+    lbl_donut_hint.pack(side="bottom", pady=(0, 4))
+
+    CANVAS_W, CANVAS_H = 420, 355
+    CX, CY = CANVAS_W // 2, CANVAS_H // 2
+    R_OUT, R_IN = 152, 58
+
+    canvas_donut = tk.Canvas(panel_der, width=CANVAS_W, height=CANVAS_H, bg="#050811", highlightthickness=0, cursor="hand2")
+    canvas_donut.pack(side="top", expand=True, pady=(8, 0))
+
+    def log_c(msg):
+        if txt_log_conv.winfo_exists():
+            def _u():
+                txt_log_conv.configure(state="normal")
+                txt_log_conv.insert("end", str(msg) + "\n")
+                txt_log_conv.see("end")
+                txt_log_conv.configure(state="disabled")
+            app.after(0, _u)
+
+    def detectar_categoria():
+        if not archivos_cola:
+            return "Vacío", ""
+        ext0 = Path(archivos_cola[0]).suffix.lower()
+        if ext0 in EXT_IMG: return "Imagen", ext0.lstrip(".").upper()
+        if ext0 in EXT_VID: return "Video", ext0.lstrip(".").upper()
+        if ext0 in EXT_AUD: return "Audio", ext0.lstrip(".").upper()
+        if ext0 in EXT_PDF: return "PDF", "PDF"
+        if ext0 in EXT_DOC: return "Documento", ext0.lstrip(".").upper()
+        if ext0 in EXT_XLS: return "Hoja", ext0.lstrip(".").upper()
+        if ext0 in EXT_PPT: return "Presentación", ext0.lstrip(".").upper()
+        if ext0 in EXT_EBK: return "E-Book", ext0.lstrip(".").upper()
+        return "Avanzado", (ext0.lstrip(".").upper() or "ARCH")
+
+    def dibujar_donut():
+        canvas_donut.delete("all")
+        cat, ext_m = detectar_categoria()
+        formatos = MAPA_FORMATOS.get(cat, MAPA_FORMATOS["Vacío"])
+        estado_donut["formatos"] = formatos
+        estado_donut["categoria"] = cat
+        estado_donut["ext_muestra"] = ext_m
+
+        n = len(formatos)
+        step = 360.0 / n
+        hover = estado_donut["hover_idx"]
+
+        for i, fmt in enumerate(formatos):
+            start_ang = i * step
+            es_hover = (i == hover)
+            r_cur = R_OUT + (8 if es_hover else 0)
+            fill_col = "#7C3AED" if es_hover else ("#312E81" if fmt == "OTRO..." else "#1E293B")
+            out_col = "#C4B5FD" if es_hover else "#0F172A"
+
+            canvas_donut.create_arc(
+                CX - r_cur, CY - r_cur, CX + r_cur, CY + r_cur,
+                start=start_ang, extent=step, style="pieslice",
+                fill=fill_col, outline=out_col, width=3
+            )
+
+            mid_rad = math.radians(start_ang + step / 2.0)
+            r_txt = (R_IN + r_cur) / 2.0 + 4
+            tx = CX + r_txt * math.cos(mid_rad)
+            ty = CY - r_txt * math.sin(mid_rad)
+            txt_col = "#FFFFFF" if es_hover else ("#C4B5FD" if fmt == "OTRO..." else "#E2E8F0")
+            canvas_donut.create_text(tx, ty, text=fmt, fill=txt_col, font=("Arial", 11 if len(fmt) <= 5 else 9, "bold"))
+
+        canvas_donut.create_oval(
+            CX - R_IN, CY - R_IN, CX + R_IN, CY + R_IN,
+            fill="#0F172A", outline="#8B5CF6", width=2
+        )
+
+        if not archivos_cola:
+            canvas_donut.create_text(CX, CY - 8, text="SIN ARCHIVOS", fill="#94A3B8", font=("Arial", 9, "bold"))
+            canvas_donut.create_text(CX, CY + 10, text="Agrega a la izq.", fill="#64748B", font=("Arial", 8))
+        else:
+            canvas_donut.create_text(CX, CY - 12, text=f"{len(archivos_cola)} {ext_m}", fill="#00FFCC", font=("Arial", 12, "bold"))
+            if 0 <= hover < n:
+                canvas_donut.create_text(CX, CY + 10, text=f"-> {formatos[hover]}", fill="#FFFFFF", font=("Arial", 11, "bold"))
+            else:
+                canvas_donut.create_text(CX, CY + 10, text=cat, fill="#94A3B8", font=("Arial", 9))
+
+    def indice_en_coordenada(mx, my):
+        dx = mx - CX
+        dy = CY - my
+        dist = math.hypot(dx, dy)
+        if dist < R_IN or dist > R_OUT + 10:
+            return -1
+        n = len(estado_donut["formatos"])
+        if n == 0:
+            return -1
+        ang = math.degrees(math.atan2(dy, dx)) % 360.0
+        return int(ang // (360.0 / n)) % n
+
+    def on_mouse_move(event):
+        idx = indice_en_coordenada(event.x, event.y)
+        if idx != estado_donut["hover_idx"]:
+            estado_donut["hover_idx"] = idx
+            dibujar_donut()
+            if 0 <= idx < len(estado_donut["formatos"]):
+                fmt = estado_donut["formatos"][idx]
+                if fmt == "OTRO...":
+                    lbl_donut_hint.configure(text="Clic para escribir cualquiera de los 263 formatos de Filee CLI (ej: docx, heic, avif, epub, iso)", text_color="#A78BFA")
+                else:
+                    lbl_donut_hint.configure(text=f"Clic para convertir {len(archivos_cola)} archivo(s) a .{fmt}", text_color="#10B981")
+            else:
+                lbl_donut_hint.configure(text="Pasa el cursor sobre la rueda y haz clic en el formato deseado", text_color="#CBD5E1")
+
+    def on_mouse_leave(_):
+        if estado_donut["hover_idx"] != -1:
+            estado_donut["hover_idx"] = -1
+            dibujar_donut()
+
+    def ruta_libre(p: Path) -> Path:
+        if not p.exists():
+            return p
+        c = 1
+        while True:
+            cand = p.parent / f"{p.stem}_({c}){p.suffix}"
+            if not cand.exists():
+                return cand
+            c += 1
+
+    def convertir_lote_a(formato_dest, forzar_cli=False):
+        if not archivos_cola:
+            messagebox.showwarning("Sin archivos", "Primero agrega uno o más archivos usando '+ Agregar Archivos'.", parent=win_conv)
+            return
+        if estado_donut["ocupado"]:
+            return
+
+        if formato_dest == "OTRO...":
+            dlg = ctk.CTkInputDialog(
+                text="Escribe el formato destino (263 soportados vía Filee CLI silencioso):\nEj: pdf, docx, xlsx, csv, epub, heic, avif, webp, svg, iso, mp3, mp4",
+                title="Filee CLI - Formato Personalizado"
+            )
+            custom_fmt = (dlg.get_input() or "").strip().lstrip(".").upper()
+            if not custom_fmt:
+                return
+            formato_dest = custom_fmt
+            forzar_cli = True
+
+        estado_donut["ocupado"] = True
+        purgar = var_purgar_meta.get()
+        usar_misma = var_usar_misma_carpeta.get()
+        carpeta_custom = Path(var_carpeta_out.get().strip()) if var_carpeta_out.get().strip() else None
+
+        def _worker():
+            exitos, errores = 0, 0
+            ultima_dir = None
+            total = len(archivos_cola)
+            cat_actual = estado_donut["categoria"]
+            app.after(0, lambda: pb_conv.set(0.05))
+
+            # Decidir si esta conversión se ejecuta por Filee CLI silencioso
+            usar_filee_cli = forzar_cli or (
+                cat_actual in ("Documento", "Hoja", "Presentación", "E-Book")
+                or (cat_actual == "Avanzado" and formato_dest not in ("ZIP", "TAR.GZ"))
+                or (cat_actual == "PDF" and formato_dest == "DOCX")
+                or (cat_actual == "Imagen" and (
+                    formato_dest in ("AVIF", "HEIC", "SVG")
+                    or any(Path(r).suffix.lower() in (".heic", ".avif", ".svg") for r in archivos_cola)
+                ))
+            )
+
+            motor_txt = "Filee CLI Silencioso (263 Formatos)" if usar_filee_cli else "Motor Nativo TREMEND"
+            log_c(f"\n[*] Iniciando conversión de {total} archivo(s) -> {formato_dest} [{motor_txt}]...")
+
+            startupinfo = subprocess.STARTUPINFO() if os.name == "nt" else None
+            if startupinfo:
+                startupinfo.dwFlags |= subprocess.STARTF_USESHOWWINDOW
+
+            # 0. RAMA FILEE CLI SILENCIOSO (Ofimática, HEIC/AVIF, E-books, PDF->DOCX y 263 formatos)
+            if usar_filee_cli:
+                _, cli_exe = _asegurar_filee_portable(log_c)
+                if not cli_exe or not os.path.exists(cli_exe):
+                    log_c("[-] No se encontró filee-cli.exe. Verifica tu conexión a internet o abre 'App Filee Oficial'.")
+                    estado_donut["ocupado"] = False
+                    return
+
+                fmt_cli = formato_dest.lower()
+                for idx, ruta_str in enumerate(list(archivos_cola), 1):
+                    p_in = Path(ruta_str)
+                    dir_out = p_in.parent if (usar_misma or not carpeta_custom) else carpeta_custom
+                    dir_out.mkdir(parents=True, exist_ok=True)
+                    ultima_dir = dir_out
+
+                    cmd_list = [cli_exe, "convert", str(p_in), "--to", fmt_cli, "-o", str(dir_out)]
+                    try:
+                        res = subprocess.run(
+                            cmd_list, capture_output=True, text=True,
+                            encoding="utf-8", errors="replace",
+                            cwd=os.path.dirname(cli_exe), startupinfo=startupinfo
+                        )
+                        salida_txt = (res.stdout + "\n" + res.stderr).strip()
+                        if res.returncode == 0:
+                            log_c(f"  ✔ [{idx}/{total}] {p_in.name} -> .{fmt_cli} (OK vía Filee CLI)")
+                            exitos += 1
+                        elif res.returncode == 3:
+                            log_c(f"  ⚪ [{idx}/{total}] {p_in.name}: sin cambios / omitido por Filee.")
+                        else:
+                            detalle = [ln.strip() for ln in salida_txt.splitlines() if ln.strip()]
+                            msg_err = detalle[-1][:140] if detalle else f"Código salida {res.returncode}"
+                            log_c(f"  ✖ [{idx}/{total}] {p_in.name}: {msg_err}")
+                            if any(eng in salida_txt.lower() for eng in ("pandoc", "libreoffice", "ghostscript", "calibre", "engine")):
+                                log_c("     💡 Este formato requiere un motor opcional de Filee (puedes instalarlo abriendo 'App Filee Oficial' o con: filee-cli engines install <motor>).")
+                            errores += 1
+                    except Exception as e:
+                        log_c(f"  ✖ [{idx}/{total}] Error ejecutando Filee CLI: {e}")
+                        errores += 1
+                    app.after(0, lambda v=idx/total: pb_conv.set(v))
+
+                log_c(f"[+] Conversión Filee CLI finalizada: ✔ {exitos} completado(s) | ✖ {errores} error(es).")
+                if ultima_dir and ultima_dir.exists() and exitos > 0:
+                    try: os.startfile(str(ultima_dir))
+                    except Exception: pass
+                try: notificar_voz("La conversión con Filee ha finalizado.")
+                except Exception: pass
+                estado_donut["ocupado"] = False
+                return
+
+            # 1. Empaquetado rápido ZIP / TAR.GZ
+            if formato_dest in ("ZIP", "TAR.GZ"):
+                try:
+                    base_dir = Path(archivos_cola[0]).parent if (usar_misma or not carpeta_custom) else carpeta_custom
+                    base_dir.mkdir(parents=True, exist_ok=True)
+                    ext_pkg = ".zip" if formato_dest == "ZIP" else ".tar.gz"
+                    out_pkg = ruta_libre(base_dir / f"TREMEND_Paquete{ext_pkg}")
+                    if formato_dest == "ZIP":
+                        with zipfile.ZipFile(str(out_pkg), "w", zipfile.ZIP_DEFLATED) as zf:
+                            for idx, r in enumerate(archivos_cola, 1):
+                                zf.write(r, os.path.basename(r))
+                                app.after(0, lambda v=idx/total: pb_conv.set(v))
+                    else:
+                        with tarfile.open(str(out_pkg), "w:gz") as tf:
+                            for idx, r in enumerate(archivos_cola, 1):
+                                tf.add(r, arcname=os.path.basename(r))
+                                app.after(0, lambda v=idx/total: pb_conv.set(v))
+                    log_c(f"[+] Paquete creado con éxito: {out_pkg}")
+                    try: os.startfile(str(out_pkg.parent))
+                    except Exception: pass
+                except Exception as e:
+                    log_c(f"[-] Error empaquetando lote: {e}")
+                estado_donut["ocupado"] = False
+                return
+
+            # Asegurar motores nativos según categoría
+            if cat_actual in ("Imagen", "PDF") and importlib.util.find_spec("PIL") is None:
+                log_c("[*] Instalando Pillow...")
+                subprocess.run([sys.executable, "-m", "pip", "install", "pillow"], capture_output=True)
+            if cat_actual == "PDF" and importlib.util.find_spec("fitz") is None:
+                log_c("[*] Instalando PyMuPDF...")
+                subprocess.run([sys.executable, "-m", "pip", "install", "pymupdf"], capture_output=True)
+
+            ffmpeg_exe = None
+            if cat_actual in ("Video", "Audio"):
+                ffmpeg_exe = _asegurar_ffmpeg(log_c, r"C:\Tremend_Media")
+                if not ffmpeg_exe:
+                    log_c("[-] No se pudo preparar FFmpeg.")
+                    estado_donut["ocupado"] = False
+                    return
+
+            for idx, ruta_str in enumerate(list(archivos_cola), 1):
+                p_in = Path(ruta_str)
+                dir_out = p_in.parent if (usar_misma or not carpeta_custom) else carpeta_custom
+                dir_out.mkdir(parents=True, exist_ok=True)
+                ultima_dir = dir_out
+
+                try:
+                    # 2. CONVERSIÓN NATIVA DE IMÁGENES (PILLOW + PURGA EXIF)
+                    if cat_actual == "Imagen":
+                        from PIL import Image
+                        with Image.open(str(p_in)) as im:
+                            if purgar:
+                                modo_img = "RGB" if formato_dest in ("JPG", "PDF", "BMP") else ("RGBA" if im.mode in ("RGBA", "LA", "P") else "RGB")
+                                im_conv = im.convert(modo_img)
+                                im_limpia = Image.frombytes(im_conv.mode, im_conv.size, im_conv.tobytes())
+                            else:
+                                im_limpia = im.convert("RGB") if formato_dest in ("JPG", "PDF", "BMP") else im.copy()
+
+                            ext_out = ".jpg" if formato_dest == "JPG" else f".{formato_dest.lower()}"
+                            p_out = ruta_libre(dir_out / f"{p_in.stem}_conv{ext_out}")
+
+                            if formato_dest == "JPG":
+                                im_limpia.save(str(p_out), "JPEG", quality=92)
+                            elif formato_dest == "ICO":
+                                im_ico = im_limpia.copy()
+                                im_ico.thumbnail((256, 256))
+                                im_ico.save(str(p_out), "ICO")
+                            elif formato_dest == "PDF":
+                                im_limpia.save(str(p_out), "PDF", resolution=150.0)
+                            else:
+                                im_limpia.save(str(p_out))
+                        log_c(f"  ✔ [{idx}/{total}] {p_in.name} -> {p_out.name}")
+                        exitos += 1
+
+                    # 3. CONVERSIÓN NATIVA DE PDF (PYMUPDF + PILLOW)
+                    elif cat_actual == "PDF":
+                        import fitz
+                        from PIL import Image
+                        doc = fitz.open(str(p_in))
+                        if formato_dest == "TXT":
+                            p_out = ruta_libre(dir_out / f"{p_in.stem}_texto.txt")
+                            with open(p_out, "w", encoding="utf-8") as ftxt:
+                                for num_p, pag in enumerate(doc, 1):
+                                    ftxt.write(f"--- Página {num_p} ---\n{pag.get_text('text')}\n\n")
+                            log_c(f"  ✔ [{idx}/{total}] Texto extraído -> {p_out.name}")
+                        elif formato_dest == "PDF-SAFE":
+                            pags_rgb = []
+                            for pag in doc:
+                                pix = pag.get_pixmap(dpi=150, alpha=False)
+                                pags_rgb.append(Image.frombytes("RGB", (pix.width, pix.height), pix.samples))
+                            p_out = ruta_libre(dir_out / f"{p_in.stem}-safe.pdf")
+                            pags_rgb[0].save(str(p_out), "PDF", resolution=150.0, save_all=True, append_images=pags_rgb[1:])
+                            log_c(f"  ✔ [{idx}/{total}] PDF sanitizado RGB -> {p_out.name}")
+                        else:
+                            carpeta_pags = dir_out / f"{p_in.stem}_{formato_dest}"
+                            carpeta_pags.mkdir(exist_ok=True)
+                            ext_img = ".jpg" if formato_dest == "JPG" else f".{formato_dest.lower()}"
+                            for num_p, pag in enumerate(doc, 1):
+                                pix = pag.get_pixmap(dpi=150, alpha=False)
+                                img_p = Image.frombytes("RGB", (pix.width, pix.height), pix.samples)
+                                ruta_pag = carpeta_pags / f"pag_{num_p:03d}{ext_img}"
+                                img_p.save(str(ruta_pag), "JPEG" if formato_dest == "JPG" else formato_dest, quality=92)
+                            ultima_dir = carpeta_pags
+                            log_c(f"  ✔ [{idx}/{total}] {len(doc)} página(s) exportadas en: {carpeta_pags.name}/")
+                        doc.close()
+                        exitos += 1
+
+                    # 4. CONVERSIÓN NATIVA DE VIDEO Y AUDIO (FFMPEG)
+                    elif cat_actual in ("Video", "Audio"):
+                        ext_out = f".{formato_dest.lower()}"
+                        p_out = ruta_libre(dir_out / f"{p_in.stem}_conv{ext_out}")
+                        meta_flag = "-map_metadata -1" if purgar else ""
+                        if formato_dest == "GIF":
+                            cmd_ff = f'"{ffmpeg_exe}" -y -i "{p_in}" {meta_flag} -vf "fps=12,scale=640:-1:flags=lanczos" "{p_out}"'
+                        elif formato_dest in ("MP3", "WAV", "FLAC", "OGG", "M4A", "AAC"):
+                            cmd_ff = f'"{ffmpeg_exe}" -y -i "{p_in}" -vn {meta_flag} "{p_out}"'
+                        else:
+                            cmd_ff = f'"{ffmpeg_exe}" -y -i "{p_in}" {meta_flag} "{p_out}"'
+                        res = subprocess.run(cmd_ff, shell=True, capture_output=True, text=True, startupinfo=startupinfo)
+                        if res.returncode == 0 and p_out.exists():
+                            log_c(f"  ✔ [{idx}/{total}] {p_in.name} -> {p_out.name}")
+                            exitos += 1
+                        else:
+                            log_c(f"  ✖ [{idx}/{total}] Error FFmpeg en {p_in.name}")
+                            errores += 1
+                except Exception as e:
+                    log_c(f"  ✖ [{idx}/{total}] Fallo en {p_in.name}: {e}")
+                    errores += 1
+
+                app.after(0, lambda v=idx/total: pb_conv.set(v))
+
+            log_c(f"[+] Conversión terminada: ✔ {exitos} completado(s) | ✖ {errores} error(es).")
+            if ultima_dir and ultima_dir.exists() and exitos > 0:
+                try: os.startfile(str(ultima_dir))
+                except Exception: pass
+            try: notificar_voz("La conversión de archivos ha finalizado.")
+            except Exception: pass
+            estado_donut["ocupado"] = False
+
+        threading.Thread(target=_worker, daemon=True).start()
+
+    def on_mouse_click(event):
+        idx = indice_en_coordenada(event.x, event.y)
+        if 0 <= idx < len(estado_donut["formatos"]):
+            convertir_lote_a(estado_donut["formatos"][idx])
+
+    canvas_donut.bind("<Motion>", on_mouse_move)
+    canvas_donut.bind("<Leave>", on_mouse_leave)
+    canvas_donut.bind("<Button-1>", on_mouse_click)
+
+    # --- GESTIÓN VISUAL DE LA COLA DE ARCHIVOS ---
+    def render_cola():
+        for w in scroll_files.winfo_children():
+            w.destroy()
+        lbl_cola_info.configure(text=f"{len(archivos_cola)} archivo(s) cargados")
+        for r in archivos_cola:
+            row = ctk.CTkFrame(scroll_files, fg_color="#1E293B", corner_radius=6)
+            row.pack(fill="x", pady=3, padx=4)
+            nom = os.path.basename(r)
+            if len(nom) > 32:
+                nom = nom[:29] + "..."
+            ctk.CTkLabel(row, text=nom, font=("Consolas", 11), text_color="#E2E8F0", anchor="w").pack(side="left", padx=8, pady=5)
+            ctk.CTkButton(
+                row, text="✕", width=26, height=24, fg_color="transparent", hover_color="#7F1D1D",
+                text_color="#94A3B8", font=("Arial", 11, "bold"),
+                command=lambda ruta_del=r: (archivos_cola.remove(ruta_del), render_cola())
+            ).pack(side="right", padx=4, pady=3)
+        dibujar_donut()
+
+    def agregar_a_cola():
+        rutas = filedialog.askopenfilenames(title="Selecciona archivos para convertir", parent=win_conv)
+        if not rutas:
+            return
+        for r in rutas:
+            if r not in archivos_cola:
+                archivos_cola.append(r)
+        render_cola()
+
+    def limpiar_cola():
+        archivos_cola.clear()
+        render_cola()
+        pb_conv.set(0)
+
+    ctk.CTkButton(frame_add_btns, text="+ Agregar Archivos", fg_color="#3B82F6", hover_color="#2563EB", font=("Arial", 12, "bold"), height=36, command=agregar_a_cola).pack(side="left", expand=True, fill="x", padx=(0, 4))
+    ctk.CTkButton(frame_add_btns, text="Limpiar", width=90, fg_color="#334155", hover_color="#475569", font=("Arial", 12, "bold"), height=36, command=limpiar_cola).pack(side="right", padx=(4, 0))
+
+    dibujar_donut()
 
 def logica_gestor_usb(log, accion, disco=""):
     import winreg, os, subprocess, shutil
@@ -7697,7 +13467,26 @@ def logica_gestor_usb(log, accion, disco=""):
     except: pass
 
 def logica_sysprep(log):
+    import winreg
+    from tkinter import messagebox
+
     log("\n[*] Preparando equipo para clonación/venta (Iniciando Sysprep)...")
+
+    if messagebox.askyesno(
+        "Cuenta Local en Próximo Arranque (OOBE)",
+        "Al encender este PC después de Sysprep, Windows 11 pedirá iniciar sesión con cuenta de Microsoft.\n\n"
+        "¿Deseas pre-inyectar la llave 'BypassNRO' en el Registro para facilitar la creación de una cuenta local sin internet?"
+    ):
+        try:
+            key = winreg.CreateKey(winreg.HKEY_LOCAL_MACHINE, r"SOFTWARE\Microsoft\Windows\CurrentVersion\OOBE")
+            winreg.SetValueEx(key, "BypassNRO", 0, winreg.REG_DWORD, 1)
+            winreg.CloseKey(key)
+            log("[+] Directiva OOBE 'BypassNRO = 1' inyectada en el Registro.")
+        except Exception as e:
+            log(f"[-] No se pudo inyectar BypassNRO en el Registro: {e}")
+
+    log("[💡] Truco rápido en el próximo arranque (Windows 11 24H2/25H2):")
+    log("    -> En la pantalla de cuenta Microsoft presiona Shift + F10 y escribe: start ms-cxh:localonly")
     log("[!] El sistema generalizará la imagen y ejecutará el apagado automático.")
     run_cmd(log, r"%windir%\System32\Sysprep\sysprep.exe /generalize /oobe /shutdown")
 
@@ -8694,115 +14483,66 @@ def abrir_guia_asistente():
     ]
 
     guia_red_win = [
-        ("1. Info Básica de Red e IP", "Muestra tu dirección IP local y pública real al instante junto con todos los detalles de tus adaptadores."),
-        ("2. Reparador de Red Autónomo", "Soluciona el fallo de conectado sin internet. Limpia DNS, renueva IP, reinicia Winsock, fuerza DHCP, destruye proxies maliciosos y restaura el archivo Hosts."),
-        ("3. Prueba de Conectividad", "Envía señales a una página web o a un puerto TCP específico para comprobar si están en línea o bloqueados por un firewall."),
-        ("4. Monitor Conexiones TCP", "Escanea y muestra en tiempo real qué programas de tu computadora están conectados a internet transmitiendo datos en segundo plano."),
-        ("5. Identificar Proceso por Puerto", "Si un programa o servidor falla porque el puerto está ocupado, descubre exactamente qué proceso lo está bloqueando."),
-        ("6. Auditoría y Migración Wi-Fi", "Extrae todas las contraseñas Wi-Fi guardadas, audita su nivel de seguridad, consulta en Have I Been Pwned si fueron filtradas por hackers y permite exportar o importar backups."),
-        ("7. Generador Universal de QR", "Crea códigos QR en alta calidad para compartir tu red Wi-Fi sin dictar la clave o para compartir enlaces web."),
-        ("8. Radar OSINT de IP", "Rastrea cualquier dirección IP del mundo extrayendo proveedor ISP, coordenadas y generando un mapa satelital interactivo en modo oscuro."),
-        ("9. Diagnóstico Wi-Fi", "Genera el reporte oficial interactivo de Windows con el historial detallado de caídas y desconexiones inalámbricas."),
-        ("10. Resolución DNS Inversa", "Interroga los servidores raíz para descubrir las direcciones IP reales detrás de cualquier dominio web."),
-        ("11. Gestor Avanzado de Hosts", "Permite bloquear páginas web desde la raíz del sistema, desbloquear dominios específicos o restaurar el archivo Hosts de fábrica."),
-        ("12. Abrir Puertos Firewall", "Inyecta reglas de entrada TCP o UDP en el Firewall de Windows para liberar juegos, bases de datos o servidores locales."),
-        ("13. Purgar Historial Wi-Fi", "Elimina de un solo golpe todos los perfiles inalámbricos memorizados para resolver conflictos de red."),
-        ("14. Reset Firewall a Fábrica", "Restaura todas las políticas del Firewall de Windows a su estado original."),
-        ("15. Purgar Caché ARP", "Vacía las tablas de dirección física MAC para obligar al equipo a redescubrir los dispositivos de la red local."),
-        ("16. Optimizador Avanzado de DNS", "Inyecta 12 perfiles de DNS en tus adaptadores: máxima velocidad con Cloudflare o Google, bloqueo de publicidad con AdGuard o Mullvad, escudo anti-malware con Quad9 y filtros familiares."),
-        ("17. Gestionar Sesiones SMB", "Detecta al instante si otro equipo en tu red local está conectado a tus carpetas compartidas."),
-        ("18. Radar Wi-Fi de Espectro", "Realiza 5 barridos consecutivos mostrando la potencia de señal y los canales de todas las redes cercanas."),
-        ("19. Auditoría Latencia", "Envía paquetes continuos con reloj atómico para detectar microcortes de internet y pérdida de paquetes."),
-        ("20. Radar de Puertos Avanzado", "Escáner multihilo ultrarrápido que auto-detecta tu IP o analiza equipos remotos buscando 16 puertos críticos abiertos."),
-        ("21. Crear Servidor NAS Compartido", "Transforma cualquier carpeta de tu PC en un servidor de red local accesible desde celulares o televisores."),
-        ("22. Auditar Caché DNS Web", "Extrae de la memoria las páginas web que se han visitado recientemente en el equipo, incluso en modo incógnito."),
-        ("23. Visualizador de Tráfico de Red", "Despliega el motor gráfico Sniffnet en Rust para visualizar en tiempo real gráficas de tráfico y países de destino."),
-        ("24. Escáner Forense Táctico Nmap", "Despliega Nmap con evasión de ping para detectar puertos, servicios y versiones de sistema operativo, con opción de autolimpieza sin dejar rastros."),
-        ("25. Reparar Visibilidad LAN", "Activa los servicios PnP, UPnP y reglas de Firewall para que tu computadora vuelva a ser visible en la red local."),
-        ("26. Auditor Web Forense DirBuster", "Escanea servidores web o routers extrayendo cabeceras ocultas del servidor, escudos de seguridad y buscando paneles de administración o archivos expuestos."),
-        ("27. Radar Táctico de Enjambre Geo WiFi", "Auto-detecta todas las antenas Wi-Fi a tu alrededor o busca una dirección MAC específica para triangular su ubicación física en un mapa satelital."),
-        ("28. Radar Financiero y Laboratorio A P I", "Dashboard interactivo conectado a la bolsa global en tiempo real para cruzar divisas como Dólar, Euro y Peso Colombiano, mostrando el código Python en vivo."),
-        ("29. Laboratorio Forense Anti Phishing", "Analiza el código original de cualquier correo electrónico verificando firmas SPF, DKIM y DMARC para detectar suplantaciones y geolocalizar el servidor de origen."),
-        ("30. Decodificador Forense y Hashing Senior CyberChef", "Transforma datos entre Base sesenta y cuatro, Hexadecimal y Binario, y permite forjar y verificar hashes lentos profesionales con Scrypt y Salt único por usuario, evitando el riesgo de guardar contraseñas cifradas o en M D cinco."),
-        ("31. Centro de Blindaje Perimetral, Código y Comando Cyber Teams", "Suite completa con cinco módulos que integra a los seis equipos de ciberseguridad: audita y bloquea puertos en el Firewall, descubre subdominios expuestos en crt punto sh, blinda cabeceras y cookies web con DNS anti-malware, repara código fuente como Yellow Team, y ejecuta simulaciones Purple Team Attack versus Defend junto con monitoreo S O C Blue y Green Team y exportación de actas White Team.")
+        ("1. Centro de Diagnóstico y Conectividad de Red", "Cuatro herramientas en una: muestra tu dirección IP local y pública real junto con ipconfig completo, prueba conectividad Ping y puertos TCP, mide microcortes continuos de latencia y realiza resolución DNS inversa."),
+        ("2. Centro de Rescate y Reparación de Red", "Soluciona el fallo de conectado sin internet en orden correcto con modo rápido sin reinicio y modo profundo, purga caché ARP, repara visibilidad de equipos en LAN y exporta un script punto bat portable para clientes."),
+        ("3. Suite Forense y Diagnóstico Wi-Fi", "Cuatro funciones inalámbricas en una: extrae contraseñas Wi-Fi auditándolas en Have I Been Pwned con respaldo XML, genera el reporte oficial WlanReport, escanea el espectro de canales y purga el historial Wi-Fi."),
+        ("4. Monitor de Conexiones y Escáner de Puertos", "Cuatro herramientas en una: audita programas conectados por TCP en tiempo real, identifica qué proceso bloquea un puerto local, escanea puertos con motor multihilo en Python y despliega Nmap táctico."),
+        ("5. Gestor de Firewall y Bloqueo Perimetral", "Tres funciones en una: bloquea o restaura sitios web desde el archivo Hosts, abre puertos TCP o UDP en Windows Defender Firewall y permite restaurar el Firewall a valores de fábrica."),
+        ("6. Escudo de Privacidad y Red Cifrada Entropy Shield", "Panel visual inspirado en Entropy Shield: inyecta once perfiles de DNS con cifrado DNS over HTTPS nativo, integra Cloudflare WARP, Tor Browser e I2P aislado, bloquea fugas IPv6, ejecuta Leak Test de cuatro vectores, auditoría Wi Fi público y VPN, consulta la caché DNS local, abre Onion Drop y ofrece botón Panic."),
+        ("7. Centro de Compartición de Red NAS, SMB y Onion Drop", "Tres modos en uno: convierte cualquier carpeta en servidor NAS local en tu LAN, audita sesiones SMB activas para ver quién accede a tus carpetas, o publícala como enlace efímero punto onion por Tor sin abrir puertos."),
+        ("8. Suite OSINT y Geolocalización Táctica", "Dos radares en modo oscuro con mapas satelitales Leaflet: rastrea cualquier dirección IP pública con proveedor y coordenadas, o triangula enjambres de redes Wi-Fi cercanas y remotas."),
+        ("9. Visualizador de Tráfico de Red Sniffnet", "Despliega el motor gráfico Sniffnet en Rust para visualizar en tiempo real gráficas de tráfico, protocolos y países de destino."),
+        ("10. Radar Financiero, Laboratorio A P I y Cotizador R O I", "Dos herramientas financieras en una: consulta en tiempo real la tasa del Dólar, Euro y Peso Colombiano mostrando el código Python de la API, e incluye calculadora ROI por valor con argumento anti objeción y propuesta HTML y PDF."),
+        ("11. Laboratorio Forense Anti Phishing", "Analiza el código original de cualquier correo electrónico verificando firmas SPF, DKIM y DMARC para detectar suplantaciones y geolocalizar el servidor de origen."),
+        ("12. Centro de Blindaje, DirBuster, Cyber Teams y Cyber Kill Chain", "Seis pestañas en una: escudo de puertos y subdominios, auditor web con fuzzer DirBuster y cookies, reparador de código Yellow Team, manual anti ataques, simulador Purple Team con actas White Team y mapa interactivo de las siete fases de la Cyber Kill Chain con auditoría real y reto SOC.")
     ]
 
     guia_mant_win = [
-        ("1. Mantenimiento Extremo a Discos", "Purga papeleras ocultas, rastros de Mac, cachés visuales, reportes de fallos y destruye automáticamente la pesada carpeta Windows punto old, protegiendo la caché de TREMEND y reparando el núcleo con DISM y SFC."),
-        ("2. Optimización Avanzada Chris Titus", "Lanza el panel de optimización avanzada para desactivar servicios innecesarios y acelerar Windows."),
-        ("3. Debloat del Sistema Apps Nativas", "Elimina paquetes preinstalados de Windows por nombre mediante PowerShell."),
-        ("4. Restablecer Cola de Impresión", "Reinicia el servicio Spooler y destruye los documentos atascados que impiden imprimir."),
-        ("5. Limpieza Extrema de WinSxS", "Comprime y limpia el almacén de componentes de actualizaciones antiguas de Windows para liberar gigabytes."),
-        ("6. Reparar Windows Update Roto", "Detiene los servicios de actualización, renombra las bases de datos corruptas SoftwareDistribution y Catroot2 y reactiva el sistema."),
+        ("1. Centro Monitor, Liberador Kernel RAM y Optimizador Stacer Pro", "Seis módulos en un solo panel visual sin funciones repetidas: medidores en vivo de CPU, RAM, disco y red, liberador profundo de RAM a nivel de Kernel estilo RAMMap que purga Working Sets, Standby List, caché de archivos y deduplica páginas sin cerrar tus apps o en modo Pánico Extremo, Auditor Inteligente con bloqueo persistente anti reinicio para servicios, tareas y aplicaciones de inicio, apps de inicio, tareas programadas, servicios y gestor de procesos."),
+        ("2. Suite de Limpieza Profunda e Integridad Windows", "Tres motores en uno: mantenimiento extremo de discos y USBs eliminando Windows punto old y reparando con DISM y SFC, limpieza profunda del almacén WinSxS y optimizador interactivo Mole en consola."),
+        ("3. Radar de Almacenamiento, Fugas y Memoria Virtual", "Dos herramientas en una: mapa visual interactivo que ordena las carpetas más pesadas de tu disco y corrige fugas de Windows once calibrando tu archivo de memoria virtual pagefile."),
+        ("4. Centro de Reparación Rápida de Servicios Windows", "Soluciona en un clic cinco fallos frecuentes o todos en cadena: cola de impresión atascada, Windows Update roto, telemetría base WMI, sincronización de hora atómica e iconos blancos dañados."),
+        ("5. Suite Anti Bloatware y Privacidad Windows", "Tres funciones en una: elimina aplicaciones preinstaladas basura UWP, desactiva la telemetría DiagTrack de Microsoft y despliega Chris Titus WinUtil."),
+        ("6. Centro OEM para Portátiles Gaming", "Auto detecta el fabricante de tu laptop e integra G Helper y GlideX para ASUS o Lenovo Legion Toolkit sin cargar programas pesados."),
         ("7. Gestor de Puntos de Restauración", "Analiza la antigüedad de tus puntos de restauración, te advierte si son obsoletos y te permite crear un respaldo fresco o regresar el PC en el tiempo."),
-        ("8. Reparar Telemetría Base W M I", "Reconstruye el repositorio WMI cuando Windows deja de leer correctamente la batería, el brillo o los sensores."),
-        ("9. Bloquear Espionaje Microsoft", "Desactiva el servicio DiagTrack y bloquea el envío de telemetría por Registro."),
-        ("10. Reparar Sincronización de Hora", "Fuerza la sincronización del reloj de la placa base con los servidores atómicos globales."),
-        ("11. Higiene de Navegadores y Escudo Anti Robo de Sesiones", "Ofrece dos modos para Chrome, Edge, Brave y Firefox: el modo uno elimina gigabytes de caché pesada conservando tus cuentas abiertas, y el modo dos ejecuta una purga de emergencia que cierra los navegadores y destruye las cookies session I D y tokens locales para impedir el secuestro de sesiones y el salto del segundo factor de autenticación."),
-        ("12. Reparación Física de Disco CHKDSK", "Programa un escaneo magnético CHKDSK para aislar sectores defectuosos en el próximo reinicio."),
-        ("13. Reconstruir Caché de Iconos", "Purga la base de datos IconCache y reinicia el explorador para reparar iconos blancos o dañados."),
-        ("14. G-Helper Optimizador ASUS", "Verifica que tu laptop sea ASUS y despliega G-Helper portátil para controlar ventiladores, batería y potencia sin consumir RAM."),
-        ("15. Lenovo Legion Toolkit", "Verifica que tu equipo sea Lenovo y despliega Legion Toolkit con opción de desinstalación limpia al terminar."),
-        ("16. Mole Optimizador Terminal", "Despliega la herramienta interactiva Mole en consola para limpieza rápida en sistemas Windows y Mac."),
-        ("17. Escáner de Fugas y Memoria Virtual", "Repara el bug de almacenamiento de Windows 11 y calcula matemáticamente los límites exactos de memoria virtual pagefile según tu RAM física."),
-        ("18. Suite Automatizadora de Archivos, Lotes y Duplicados", "Cuatro herramientas en una: organiza tus Descargas o Escritorio por tipo con botón para deshacer cambios, clasifica facturas por año y mes generando gráficas de volumen mensual, ordena y renombra cientos de archivos por su fecha conservando su nombre original en menos de un segundo, y detecta duplicados mediante huella S H A doscientos cincuenta y seis."),
-        ("19. Radar Visual de Almacenamiento", "Escanea tus discos en dos fases: primero sugiere purgar cachés pesadas de Windows y luego despliega un árbol interactivo ordenando tus carpetas por tamaño."),
-        ("20. Gestor de Pánico Liberar RAM y CPU", "Monitorea en tiempo real el procesador y la memoria. Con un clic aniquila procesos pesados y obliga al Kernel mediante Empty Working Set a liberar la RAM inactiva.")
+        ("8. Higiene de Navegadores y Escudo Anti Robo de Sesiones", "Ofrece dos modos para Chrome, Edge, Brave y Firefox: limpia gigabytes de caché conservando tus sesiones o ejecuta una purga de emergencia destruyendo cookies session I D para frenar el robo de cuentas con segundo factor."),
+        ("9. Reparación Física CHKDSK y Suite Automatizadora de Archivos", "Combina la suite automatizadora cuatro en uno para organizar carpetas con deshacer, clasificar facturas, renombrar cientos de archivos por fecha y cazar duplicados SHA doscientos cincuenta y seis, junto con reparación física de sectores CHKDSK.")
     ]
 
     guia_diag_win = [
-        ("1. Cazador Forense Anti Keyloggers", "Cruza las conexiones de red establecidas con las firmas digitales Authenticode. Si descubre un programa sin firma enviando datos, lo asesina en RAM y lanza MRT y Defender."),
-        ("2. Diagnóstico Veloz", "Ejecuta WinSat para calcular la puntuación matemática oficial de tu procesador, RAM, disco y tarjeta gráfica."),
-        ("3. Radiografía Completa Hardware", "Extrae marcas, modelos, velocidades y capacidades exactas de tu placa base, BIOS, procesador, módulos RAM y GPU."),
-        ("4. Salud de Discos S.M.A.R.T", "Interroga el firmware físico de tus discos duros y SSDs para verificar si su estado de salud es óptimo o riesgoso."),
-        ("5. Monitor de Estabilidad Windows", "Abre el historial gráfico de confiabilidad o el reporte diagnóstico avanzado del sistema."),
-        ("6. Cuadrícula Forense de Tareas", "Despliega tablas interactivas con filtro para auditar procesos activos, servicios o los últimos 100 errores del sistema."),
-        ("7. Tiempo de Actividad Real", "Revela exactamente cuántos días y horas lleva encendido el núcleo sin un reinicio real."),
-        ("8. Auditar Tareas Ocultas", "Lista todos los servicios que se encuentran actualmente en ejecución en segundo plano."),
-        ("9. Auditoría de Arranque", "Muestra en una tabla interactiva todos los comandos y programas que se inician automáticamente al encender el PC."),
-        ("10. Historial Forense de USBs", "Lee el registro USBSTOR para listar cada memoria USB y disco externo que se ha conectado históricamente al equipo."),
-        ("11. Extractor de Pantallazos", "Extrae del visor de eventos los registros BugCheck para diagnosticar la causa de los pantallazos azules."),
-        ("12. Optimizador de Energía y Salud de Batería", "Detecta en tiempo real qué procesos están drenando tu energía, permite cambiar entre los planes Economizador, Equilibrado o Alto Rendimiento con un clic, monitorea tu batería física y genera el reporte oficial de desgaste en HTML."),
-        ("13. Reporte de Suspensión", "Genera el informe SleepStudy para descubrir qué componente gasta batería mientras la laptop está suspendida."),
-        ("14. Gestor Avanzado BitLocker", "Consulta el estado de cifrado, extrae claves activas, busca archivos de recuperación perdidos en todos tus discos con expresiones regulares o desbloquea unidades."),
-        ("15. Inspector CAT Pro y Blindaje de Cuentas", "Suite con tres herramientas: audita las cuentas locales SAM de Windows y passwd de Linux permitiendo deshabilitar cuentas inseguras como Invitado, lee archivos numerados estilo cat guion n resaltando errores, y concatena múltiples archivos en uno solo."),
-        ("16. Extraer Serial de Fábrica", "Extrae el número de serie quemado en la placa base y lo copia automáticamente al portapapeles."),
-        ("17. Escudo de Integridad RAM y Cazador de Inyectores", "Defiende la memoria en tres fases: neutraliza programas que intenten modificar valores en RAM como Cheat Engine o depuradores, activa la aleatorización de direcciones A S L R y protección D E P en el Kernel, y ejecuta el motor Ghost en Rust para buscar código malicioso inyectado."),
-        ("18. Visualizador Forense Web", "Auto-detecta los navegadores instalados, clona su base de datos SQLite en memoria y renderiza un dashboard HTML5 con gráficas de los sitios más visitados y búsquedas."),
-        ("19. Radar de Hardware en Conflicto", "Detecta piezas físicas con códigos de error en el Administrador de Dispositivos y lanza una búsqueda avanzada Dork en foros de ingeniería con la firma exacta del hardware."),
-        ("20. Gestor de Entornos Aislados y Sandbox", "Verifica si tu procesador y BIOS tienen la virtualización activada y despliega máquinas virtuales desechables Windows Sandbox para probar archivos sospechosos sin riesgo."),
-        ("21. Laboratorio de Rayos X Binario", "Analiza el ADN interno de cualquier archivo sin ejecutarlo: calcula su hash SHA-256, detecta ejecutables disfrazados mediante Magic Bytes, busca esteganografía, extrae metadatos EXIF y filtra textos maliciosos.")
+        ("1. Cazador Forense S O C Anti Mineros y Keyloggers", "Audita tu equipo usando cuatro señales SOC: detecta nombres camuflados como s v c h cero s t, procesos falsos fuera de System treinta y dos, alto consumo de CPU desde carpetas temporales y conexiones sin firma digital, permitiendo aislarlos en cuarentena."),
+        ("2. Centro Maestro de Hardware, Discos y Drivers", "Seis herramientas físicas en una: radiografía completa de placa, CPU, RAM y GPU, serial OEM al portapapeles, salud S M A R T de discos, calificación WinSat, radar Auto Dorker de hardware con fallos y escaneo forzado Plug and Play."),
+        ("3. Centro Forense de Estabilidad, BSOD y Uptime Real", "Tres diagnósticos en uno: línea de tiempo de crasheos perfmon, extractor de códigos BugCheck de pantallazos azules y tiempo de actividad real del Kernel."),
+        ("4. Centro de Energía, Batería y Suspensión", "Monitorea procesos que drenan batería, cambia planes de energía en un clic, genera el reporte oficial de salud de batería y analiza fugas en suspensión con SleepStudy."),
+        ("5. Historial Forense de USBs", "Lee el registro USBSTOR para listar cada memoria USB y disco externo que se ha conectado históricamente al equipo."),
+        ("6. Gestor Avanzado BitLocker", "Consulta el estado de cifrado, extrae claves de cuarenta y ocho dígitos, rastrea claves perdidas en USBs o desbloquea unidades protegidas."),
+        ("7. Inspector CAT Pro y Blindaje de Cuentas", "Audita cuentas locales SAM de Windows y passwd de Linux, deshabilita cuentas inseguras, lee archivos numerados estilo cat guion n y concatena archivos."),
+        ("8. Escudo de Integridad RAM y Cazador de Inyectores", "Neutraliza inyectores de memoria, activa mitigaciones ASLR y DEP en el Kernel y ejecuta el auditor Ghost en Rust."),
+        ("9. Visualizador Forense Web", "Auto detecta navegadores Chromium, clona su base SQLite evitando bloqueos y renderiza un dashboard con gráficas de sitios visitados y búsquedas."),
+        ("10. Gestor de Virtualización y Entornos Aislados", "Panel unificado para activar Hyper V o Windows Sandbox, auditar virtualización en BIOS, lanzar cajas de arena desechables y subir de Home a Pro si hace falta."),
+        ("11. Laboratorio de Rayos X y Sanitizador Dangerzone", "Inspecciona el ADN binario de archivos sin abrirlos y descontamina PDFs e imágenes reconstruyéndolos a píxeles RGB puros libres de scripts y virus.")
     ]
-    
+
     guia_soft_win = [
-        ("1. Centro de Inteligencia de Software y Cazador Forense", "Superior a Revo Uninstaller. Escanea en línea todas las actualizaciones disponibles con buscador, filtros y selección individual o masiva. En desinstalación, cierra procesos activos, desinstala el programa y barre el disco duro y el Registro destruyendo carpetas y claves residuales."),
-        ("2. Clonador Pre-Formateo e Inventario de Software", "Centro de migración completo: exporta tus programas a una memoria USB en formato JSON auto-instalable limpio de basura y en formato CSV para Excel, restaura todos tus programas tras formatear sin confirmaciones manuales, o instala el Kit Esencial Posformateo con un clic."),
-        ("3. Respaldo Total de Controladores Drivers", "Extrae y clona todos los controladores originales instalados en el sistema hacia la carpeta RespaldoDrivers antes de formatear."),
-        ("4. Activador Seguro de Windows M A S", "Lanza la consola externa de Microsoft Activation Scripts para gestión de licencias digitales."),
-        ("5. Forzar Escaneo de Hardware PnP", "Obliga al núcleo de Windows a reescanear todos los puertos Plug and Play para detectar hardware recién conectado."),
-        ("6. Instalar ASUS GlideX Multipantalla", "Instala desde Microsoft Store la utilidad para usar tablets o celulares como segunda pantalla."),
-        ("7. Auditor Forense y Extractor de Claves de Licencias", "Extrae tu clave OEM de la placa base, desencripta la clave instalada en el Registro de Windows aunque el equipo sea armado, analiza el canal O E M, Retail, M A K o K M S nivel s l m g r, audita Office, detecta activadores ocultos y guarda un pasaporte con tus claves en el Escritorio antes de formatear."),
-        ("8. Gestor de Suscripciones Compartidas y Cobros Mensuales", "Administra los miembros de tu grupo familiar de Google Gemini Pro, Office o servicios compartidos. Calcula automáticamente quién debe pagar el día treinta, envía el cobro directo a su WhatsApp con tu cuenta de pago y te abre el panel oficial de Google el día treinta y uno para suspender el servicio a quienes estén en mora.")
+        ("1. Centro Maestro de Software y Kit Pre Formateo", "Cuatro módulos en uno: actualiza programas en línea con Winget, desinstala destruyendo residuos en AppData y Registro, clona tu lista de programas en JSON y CSV antes de formatear y respalda todos tus drivers con DISM."),
+        ("2. Centro Forense de Licencias y Salto de Edición", "Extrae y respalda claves de BIOS, Registro y Office, permite subir de Windows Home a Pro, Education o Enterprise sin formatear usando changepk punto exe y activar con licencia original."),
+        ("3. Activador Seguro de Windows M A S", "Lanza la consola de Microsoft Activation Scripts para gestión de licencias digitales."),
+        ("4. Gestor de Suscripciones Compartidas y Cobros", "Administra grupos familiares como Gemini Pro u Office, lleva el calendario de pago del día treinta, envía recordatorios por WhatsApp y abre el panel de gestión el día treinta y uno.")
     ]
 
     guia_soporte_win = [
-        ("1. Destructor Forzado de Carpetas", "Toma posesión a nivel de Kernel mediante takeown, icacls y PowerShell para pulverizar carpetas bloqueadas o rebeldes."),
-        ("2. Bypass de Contraseñas Windows", "Altera directamente la base de datos SAM local para restablecer la contraseña de cualquier usuario del equipo."),
-        ("3. Extractor de Credenciales LaZagne", "Ejecuta una auditoría de recuperación de credenciales almacenadas en navegadores y sistema, generando el reporte en el Escritorio."),
-        ("4. TREMEND Media y Cobalt Studio", "Centro multimedia inspirado en Cobalt que descarga videos hasta en cuatro K, música en M P tres, fotos en J P G original y carruseles enteros de Instagram, TikTok, YouTube, Equis y más de mil sitios, además de convertir archivos locales borrando sus metadatos ocultos."),
-        ("5. Gestor Avanzado de USB y Vacuna Forense", "Cuatro herramientas en una: bloquea o desbloquea puertos de almacenamiento USB, elimina la protección contra escritura por Registro y Diskpart, o desinfecta memorias USB rescatando carpetas ocultas por virus y aplicando una vacuna anti-autorun inmutable."),
-        ("6. Gestor de Virtualización de Hardware", "Escanea si tu edición de Windows es compatible e inyecta la activación directa en el núcleo de Hyper-V o Windows Sandbox mediante DISM."),
-        ("7. Reinicio de Fábrica para Ventas Sysprep", "Ejecuta Sysprep generalizando la imagen del sistema para dejar el equipo listo para entregar a un nuevo dueño."),
-        ("8. Borrado de Archivos Irreversible Wipe", "Sobrescribe el espacio libre del disco duro mediante cifrado Cipher para impedir que programas forenses recuperen archivos borrados."),
-        ("9. Salto de BIOS Forzado UEFI", "Verifica si tu placa base es UEFI y reinicia el computador entrando directamente a la configuración de la BIOS sin presionar teclas."),
-        ("10. Hackeo de Archivos Bloqueados JtR", "Utiliza John The Ripper con aceleración por GPU o CPU multinúcleo para recuperar contraseñas olvidadas en archivos ZIP, RAR, 7z y PDF."),
-        ("11. Destructor de Candados Excel", "Desempaqueta la estructura XML interna de documentos Excel modernos para eliminar la protección de celdas bloqueadas."),
-        ("12. Limpiador Android Extremo Vía USB", "Conecta por ADB con teléfonos Android para purgar cachés ocultas, miniaturas fantasma y bases de datos antiguas de WhatsApp sin tocar tus chats ni fotos."),
-        ("13. Auditoría Total de Ciberseguridad WinPEAS", "Ejecuta WinPEAS para detectar brechas de escalada de privilegios y ofrece un protocolo de Auto-Blindaje que activa protección LSA en RAM, UAC y limpia historiales."),
-        ("14. Bóveda Criptográfica y Escudo Anti Fuerza Bruta", "Panel dual de defensa: calcula la resistencia matemática de tus contraseñas, forja claves militares y tokens de 256 bits, audita en el visor de eventos si alguien intentó forzar tu sesión y activa el bloqueo automático de Windows tras cinco intentos fallidos."),
-        ("15. Modo Dios Escáner QR, Barras e I M E I", "Despliega una cámara con interfaz holográfica que lee códigos QR y valida matemáticamente códigos de barras IMEI mediante el algoritmo de Luhn, abriendo bases de datos para verificar si un celular es robado."),
-        ("16. Borrador de Fondos con Inteligencia Artificial", "Ejecuta la red neuronal U-2-Net localmente para recortar el fondo de cualquier fotografía y entregar un archivo PNG transparente."),
-        ("17. Escáner Óptico de Pantalla O. C. R.", "Congela y atenúa tu pantalla con soporte multimonitor para que dibujes un recuadro sobre cualquier imagen o error, aplicando escalado óptico 3X e inteligencia artificial nativa para copiar el texto a tu portapapeles.")
+        ("1. Suite de Destrucción y Borrado Forense", "Dos herramientas en una: toma posesión a nivel de Kernel para eliminar carpetas bloqueadas rebeldes y sobrescribe el espacio libre con borrado criptográfico irreversible Wipe."),
+        ("2. Centro Forense de Credenciales Windows", "Permite restablecer o quitar contraseñas locales en la base SAM y ejecutar auditoría de recuperación de credenciales guardadas con LaZagne."),
+        ("3. Suite de Desbloqueo de Archivos", "Combina John The Ripper para recuperar contraseñas perdidas de archivos ZIP, RAR y PDF junto con el destructor instantáneo de candados de hojas Excel."),
+        ("4. TREMEND Media y Cobalt Studio", "Descarga videos hasta cuatro K, audio MP3, fotos JPG y carruseles de más de mil sitios, además de convertir archivos locales borrando metadatos ocultos."),
+        ("5. Gestor Avanzado de USB y Vacuna Forense", "Bloquea o desbloquea puertos USB, quita protección contra escritura o rescata carpetas ocultas aplicando vacuna anti autorun."),
+        ("6. Reinicio de Fábrica para Ventas Sysprep", "Generaliza la imagen de Windows eliminando identidad del equipo para entregarlo como recién salido de fábrica."),
+        ("7. Centro de Arranque Avanzado y Rescate Windows", "Con chequeo previo de BitLocker: entra al menú azul de Modo Seguro una sola vez sin bucles, fuerza Modo Seguro con Red, salta directo a BIOS UEFI o WinRE, restaura el arranque normal y exporta punto bat de rescate."),
+        ("8. Auditoría Total de Ciberseguridad WinPEAS", "Escanea brechas de escalada de privilegios y aplica protocolo de auto blindaje en memoria LSA y defensas de Windows."),
+        ("9. Bóveda Criptográfica, Hashing Senior y CyberChef", "Unifica cálculo de entropía, generador de tokens de doscientos cincuenta y seis bits, bloqueo anti fuerza bruta de Windows, hashing lento Scrypt con Salt y decodificador Base sesenta y cuatro, Hex y Binario."),
+        ("10. Centro QR, Códigos de Barras e I M E I", "Genera códigos QR para compartir Wi Fi o enlaces y despliega el escáner holográfico Modo Dios para leer códigos QR, barras y validar IMEI con algoritmo de Luhn."),
+        ("11. Estudio de Visión I A Local O C R y Fondos", "Combina el escáner óptico de pantalla WinRT con escalado tres equis para copiar texto de imágenes y el borrador de fondos con red neuronal local U dos Net."),
+        ("12. Suite Offline de Documentos y Conversión", "Integra la rueda radial offline Donut estilo Filee con soporte hasta doscientos sesenta y tres formatos y el limpiador automático de espacios múltiples para texto y documentos Word.")
     ]
 
     # --- LÓGICA DE NAVEGACIÓN INTERACTIVA (MENÚS ANIDADOS) ---
@@ -8895,8 +14635,12 @@ def abrir_guia_asistente():
         lista_funcs = ctk.CTkScrollableFrame(panel_nav, fg_color="transparent")
         lista_funcs.pack(fill="both", expand=True, padx=5, pady=5)
         
-        for nombre, _ in diccionario:
-            ctk.CTkLabel(lista_funcs, text=nombre, font=("Arial", 12), text_color="#CBD5E1", anchor="w", justify="left").pack(fill="x", pady=2)
+        for item_f in diccionario:
+            ctk.CTkButton(
+                lista_funcs, text=item_f[0], font=("Arial", 12), fg_color="transparent",
+                hover_color="#334155", text_color="#CBD5E1", anchor="w", height=30,
+                command=lambda it=item_f: reproducir_guia("Función Seleccionada", [it])
+            ).pack(fill="x", pady=1)
 
         ctk.CTkButton(panel_nav, text="⬅️ Volver", font=("Arial", 13), height=35, fg_color="#334155", hover_color="#475569", command=vista_windows).pack(side="bottom", pady=10, fill="x", padx=15)
         ctk.CTkButton(panel_nav, text="🛑 Detener Voz", font=("Arial", 13, "bold"), height=30, fg_color="#EF4444", hover_color="#DC2626", command=detener_habla).pack(side="bottom", pady=0, fill="x", padx=15)
@@ -8914,100 +14658,214 @@ def abrir_guia_asistente():
     ventana_guia.protocol("WM_DELETE_WINDOW", on_closing)
 
 # ============================================================================
-# 4. INTERFAZ GRÁFICA Y SISTEMA DE CATEGORÍAS
+# 4. INTERFAZ GRÁFICA Y SISTEMA DE CATEGORÍAS (PRECISION SLATE & COBALT V3.4)
 # ============================================================================
 
-# 1. Contenedor Maestro Rígido (Evita que el menú se aplaste)
-sidebar_container = ctk.CTkFrame(app, width=240, corner_radius=0)
-sidebar_container.pack_propagate(False) 
+# 1. Contenedor Maestro Rígido (Sidebar estructural con divisor fino)
+sidebar_container = ctk.CTkFrame(app, width=258, corner_radius=0, fg_color=UI["bg_sidebar"])
+sidebar_container.pack_propagate(False)
 sidebar_container.pack(side="left", fill="y")
 
-# 2. Botón de Apoyo anclado AL FONDO (Siempre visible y estético)
+ctk.CTkFrame(app, width=1, corner_radius=0, fg_color=UI["border"]).pack(side="left", fill="y")
+
+# 2. Bloque de Marca en la parte superior del Sidebar
+brand_box = ctk.CTkFrame(sidebar_container, fg_color="transparent")
+brand_box.pack(side="top", fill="x", padx=16, pady=(18, 12))
+
+brand_top = ctk.CTkFrame(brand_box, fg_color="transparent")
+brand_top.pack(fill="x")
+ctk.CTkLabel(
+    brand_top, text="TREMEND",
+    font=(UI["font_ui"], 22, "bold"), text_color="#F8FAFC"
+).pack(side="left")
+ctk.CTkLabel(
+    brand_top, text=f"v{VERSION_ACTUAL}",
+    font=(UI["font_mono"], 11, "bold"), text_color=UI["badge_fg"],
+    fg_color=UI["badge_bg"], corner_radius=6, padx=7, pady=2
+).pack(side="left", padx=(8, 0), pady=(3, 0))
+ctk.CTkLabel(
+    brand_box, text="IT Operations & Diagnostics Suite",
+    font=(UI["font_ui"], 11), text_color=UI["text_mute"]
+).pack(anchor="w", pady=(2, 0))
+ctk.CTkFrame(sidebar_container, height=1, fg_color=UI["border"]).pack(side="top", fill="x", padx=14, pady=(0, 6))
+
+# 3. Dock Inferior Estructurado (se empaqueta antes del scroll para quedar siempre fijo)
+dock_sidebar = ctk.CTkFrame(sidebar_container, fg_color="transparent")
+dock_sidebar.pack(side="bottom", fill="x", padx=12, pady=(4, 12))
+ctk.CTkFrame(dock_sidebar, height=1, fg_color=UI["border"]).pack(fill="x", pady=(0, 10))
+
 def abrir_kofi():
     import webbrowser
     webbrowser.open("https://ko-fi.com/ldvp55")
 
-btn_kofi = ctk.CTkButton(sidebar_container, text="☕ Apoyar a TREMEND", font=("Arial", 14, "bold"), fg_color="#F59E0B", hover_color="#D97706", text_color="#000000", command=abrir_kofi)
-btn_kofi.pack(side="bottom", pady=20, padx=20, fill="x")
+btn_streamer_sb = ctk.CTkButton(
+    dock_sidebar, text="🎥  Modo Streamer (Grabar)",
+    font=(UI["font_ui"], 12, "bold"), height=32, corner_radius=8,
+    fg_color="#1A2744", hover_color="#243760", border_width=1, border_color="#334E82",
+    text_color="#DBEAFE", anchor="w", command=abrir_modo_streamer
+)
+btn_streamer_sb.pack(fill="x", pady=(0, 5))
 
-# 3. Motor de Scroll Independiente (La barra espaciadora tipo mouse)
-sidebar_scroll = ctk.CTkScrollableFrame(sidebar_container, corner_radius=0, fg_color="transparent")
-sidebar_scroll.pack(side="top", fill="both", expand=True)
+btn_asistente_voz = ctk.CTkButton(
+    dock_sidebar, text="🎙️  Guía TREMEND (Voz)",
+    font=(UI["font_ui"], 12, "bold"), height=32, corner_radius=8,
+    fg_color=UI["bg_card"], hover_color=UI["bg_card_hover"], border_width=1, border_color=UI["border_strong"],
+    text_color="#E2E8F0", anchor="w", command=abrir_guia_asistente
+)
+btn_asistente_voz.pack(fill="x", pady=(0, 6))
 
-# 4. Tu 'sidebar' original, inyectado DENTRO del scroll.
-# ¡Así tu código antiguo funcionará a la perfección sin romper la barra espaciadora!
+dock_row_1 = ctk.CTkFrame(dock_sidebar, fg_color="transparent")
+dock_row_1.pack(fill="x", pady=(0, 5))
+dock_row_2 = ctk.CTkFrame(dock_sidebar, fg_color="transparent")
+dock_row_2.pack(fill="x")
+
+btn_kofi = ctk.CTkButton(
+    dock_row_1, text="☕ Apoyar", font=(UI["font_ui"], 11, "bold"), height=30, corner_radius=7,
+    fg_color="#1E293B", hover_color="#2D3E57", border_width=1, border_color="#384E6E",
+    text_color="#FCD34D", command=abrir_kofi
+)
+btn_kofi.pack(side="right", expand=True, fill="x", padx=(3, 0))
+
+# 4. Motor de Scroll Independiente para navegación principal
+sidebar_scroll = ctk.CTkScrollableFrame(
+    sidebar_container, corner_radius=0, fg_color="transparent",
+    scrollbar_button_color="#1E2D42", scrollbar_button_hover_color="#2C4263"
+)
+sidebar_scroll.pack(side="top", fill="both", expand=True, padx=4)
+
 sidebar = ctk.CTkFrame(sidebar_scroll, fg_color="transparent")
 sidebar.pack(fill="both", expand=True)
 
-# --- EL RESTO DE TU CÓDIGO SIGUE IGUAL A PARTIR DE AQUÍ ---
-main_frame = ctk.CTkFrame(app, corner_radius=0, fg_color="transparent")
+# --- CONTENEDOR DERECHO PRINCIPAL ---
+main_frame = ctk.CTkFrame(app, corner_radius=0, fg_color=UI["bg_app"])
 main_frame.pack(side="right", fill="both", expand=True)
 
-# --- FIX MAESTRO: ORDEN DE EMPAQUETADO ---
-# 1. Empaquetamos PRIMERO el HUD a la derecha para que reserve sus 280px exactos y no se aplaste.
-hud_frame = ctk.CTkFrame(main_frame, width=280, fg_color="#1E293B", corner_radius=15, border_width=1, border_color="#38BDF8")
-hud_frame.pack(side="right", fill="y", padx=(10, 20), pady=20)
-hud_frame.pack_propagate(False) # Congelamos el ancho para que no se deforme
+# 1. Empaquetamos PRIMERO el HUD a la derecha (292px fijos)
+hud_frame = ctk.CTkFrame(
+    main_frame, width=292, fg_color=UI["bg_panel"],
+    corner_radius=14, border_width=1, border_color=UI["border"]
+)
+hud_frame.pack(side="right", fill="y", padx=(8, 18), pady=16)
+hud_frame.pack_propagate(False)
 
-# 2. Empaquetamos DESPUÉS el panel central para que tome solo el espacio restante.
+# 2. Empaquetamos DESPUÉS el panel central de herramientas
 tools_frame = ctk.CTkFrame(main_frame, fg_color="transparent")
-tools_frame.pack(side="left", fill="both", expand=True, padx=(20, 10), pady=20)
+tools_frame.pack(side="left", fill="both", expand=True, padx=(18, 10), pady=16)
 
 def limpiar_panel():
     for widget in tools_frame.winfo_children(): widget.destroy()
 
-# --- DISEÑO DEL HUD ---
-ctk.CTkLabel(hud_frame, text="🎛️ Monitor de Sistema", font=("Arial", 18, "bold"), text_color="#38BDF8").pack(pady=(20, 15))
+# --- DISEÑO DEL HUD (TELEMETRÍA MODULAR PROFESIONAL) ---
+hud_hdr = ctk.CTkFrame(hud_frame, fg_color="transparent")
+hud_hdr.pack(fill="x", padx=16, pady=(16, 10))
+ctk.CTkLabel(
+    hud_hdr, text="TELEMETRÍA EN VIVO",
+    font=(UI["font_ui"], 12, "bold"), text_color=UI["text_sec"]
+).pack(side="left")
+ctk.CTkLabel(
+    hud_hdr, text="● ACTIVO",
+    font=(UI["font_mono"], 10, "bold"), text_color=UI["ok"]
+).pack(side="right")
 
-# [1] Sección CPU
-ctk.CTkLabel(hud_frame, text="Procesador (CPU)", font=("Arial", 13, "bold"), text_color="#94A3B8").pack(anchor="w", padx=20)
-lbl_cpu_val = ctk.CTkLabel(hud_frame, text="Calculando...", font=("Arial", 12))
-lbl_cpu_val.pack(anchor="e", padx=20, pady=(0, 2))
-pb_cpu = ctk.CTkProgressBar(hud_frame, progress_color="#10B981", height=10)
-pb_cpu.pack(fill="x", padx=20)
-pb_cpu.set(0)
+# [Tarjeta 1] Recursos del Sistema (CPU · RAM · Disco)
+card_rec = ctk.CTkFrame(hud_frame, fg_color=UI["bg_sub"], corner_radius=10, border_width=1, border_color=UI["border"])
+card_rec.pack(fill="x", padx=14, pady=(0, 10))
 
-# [2] Sección RAM
-ctk.CTkLabel(hud_frame, text="Memoria RAM", font=("Arial", 13, "bold"), text_color="#94A3B8").pack(anchor="w", padx=20, pady=(20, 0))
-lbl_ram_val = ctk.CTkLabel(hud_frame, text="Calculando...", font=("Arial", 12))
-lbl_ram_val.pack(anchor="e", padx=20, pady=(0, 2))
-pb_ram = ctk.CTkProgressBar(hud_frame, progress_color="#3B82F6", height=10)
-pb_ram.pack(fill="x", padx=20)
-pb_ram.set(0)
+def _crear_fila_metrica(parent, titulo, color_barra, pad_top=10):
+    fila = ctk.CTkFrame(parent, fg_color="transparent")
+    fila.pack(fill="x", padx=12, pady=(pad_top, 3))
+    ctk.CTkLabel(fila, text=titulo, font=(UI["font_ui"], 11, "bold"), text_color=UI["text_sec"]).pack(side="left")
+    lbl_v = ctk.CTkLabel(fila, text="--", font=(UI["font_mono"], 11, "bold"), text_color=UI["text"])
+    lbl_v.pack(side="right")
+    pb = ctk.CTkProgressBar(parent, progress_color=color_barra, fg_color="#1B283C", height=7, corner_radius=4)
+    pb.pack(fill="x", padx=12, pady=(0, 6))
+    pb.set(0)
+    return lbl_v, pb
 
-# [3] Sección Disco
-ctk.CTkLabel(hud_frame, text="Disco Principal (C:)", font=("Arial", 13, "bold"), text_color="#94A3B8").pack(anchor="w", padx=20, pady=(20, 0))
-lbl_disco_val = ctk.CTkLabel(hud_frame, text="Calculando...", font=("Arial", 12))
-lbl_disco_val.pack(anchor="e", padx=20, pady=(0, 2))
-pb_disco = ctk.CTkProgressBar(hud_frame, progress_color="#8B5CF6", height=10)
-pb_disco.pack(fill="x", padx=20)
-pb_disco.set(0)
+lbl_cpu_val, pb_cpu = _crear_fila_metrica(card_rec, "CPU", UI["ok"], pad_top=10)
+lbl_ram_val, pb_ram = _crear_fila_metrica(card_rec, "RAM", "#3B82F6", pad_top=6)
+lbl_disco_val, pb_disco = _crear_fila_metrica(card_rec, "Disco C:", "#6366F1", pad_top=6)
+ctk.CTkFrame(card_rec, height=4, fg_color="transparent").pack()
 
-# [4] Separador e Info Fija del Equipo
-ctk.CTkFrame(hud_frame, height=2, fg_color="#334155").pack(fill="x", padx=20, pady=30)
-ctk.CTkLabel(hud_frame, text="Info del Equipo", font=("Arial", 13, "bold"), text_color="#94A3B8").pack(anchor="w", padx=20, pady=(0, 10))
+# [Tarjeta 2] Red y Latencia en Tiempo Real
+card_net_hud = ctk.CTkFrame(hud_frame, fg_color=UI["bg_sub"], corner_radius=10, border_width=1, border_color=UI["border"])
+card_net_hud.pack(fill="x", padx=14, pady=(0, 10))
+ctk.CTkLabel(card_net_hud, text="RED Y LATENCIA", font=(UI["font_ui"], 10, "bold"), text_color=UI["text_mute"]).pack(anchor="w", padx=12, pady=(9, 4))
 
-lbl_os = ctk.CTkLabel(hud_frame, text=f"🖥️ Windows {platform.release()} ({platform.machine()})", font=("Arial", 12))
-lbl_os.pack(anchor="w", padx=20, pady=2)
-lbl_hostname = ctk.CTkLabel(hud_frame, text=f"💻 {socket.gethostname()}", font=("Arial", 12))
-lbl_hostname.pack(anchor="w", padx=20, pady=2)
+lbl_net = ctk.CTkLabel(card_net_hud, text="Ping: Calculando...", font=(UI["font_mono"], 12, "bold"), text_color="#FCD34D")
+lbl_net.pack(anchor="w", padx=12, pady=(0, 3))
+
+row_bw = ctk.CTkFrame(card_net_hud, fg_color="transparent")
+row_bw.pack(fill="x", padx=12, pady=(0, 10))
+lbl_net_dl = ctk.CTkLabel(row_bw, text="↓ 0.0 MB/s", font=(UI["font_mono"], 11, "bold"), text_color=UI["sky"])
+lbl_net_dl.pack(side="left")
+lbl_net_ul = ctk.CTkLabel(row_bw, text="↑ 0.0 MB/s", font=(UI["font_mono"], 11, "bold"), text_color="#818CF8")
+lbl_net_ul.pack(side="right")
+
+# [Tarjeta 3] Información del Host
+card_host = ctk.CTkFrame(hud_frame, fg_color=UI["bg_sub"], corner_radius=10, border_width=1, border_color=UI["border"])
+card_host.pack(fill="x", padx=14, pady=(0, 10))
+ctk.CTkLabel(card_host, text="ENTORNO DEL EQUIPO", font=(UI["font_ui"], 10, "bold"), text_color=UI["text_mute"]).pack(anchor="w", padx=12, pady=(9, 4))
+
+lbl_os = ctk.CTkLabel(card_host, text=f"OS   · Windows {platform.release()} ({platform.machine()})", font=(UI["font_mono"], 11), text_color="#CBD5E1")
+lbl_os.pack(anchor="w", padx=12, pady=1)
+lbl_hostname = ctk.CTkLabel(card_host, text=f"Host · {socket.gethostname()}", font=(UI["font_mono"], 11), text_color="#CBD5E1")
+lbl_hostname.pack(anchor="w", padx=12, pady=1)
 try: ip_local = socket.gethostbyname(socket.gethostname())
 except: ip_local = "127.0.0.1"
-lbl_ip = ctk.CTkLabel(hud_frame, text=f"🌐 IP: {ip_local}", font=("Arial", 12))
-lbl_ip.pack(anchor="w", padx=20, pady=2)
+lbl_ip = ctk.CTkLabel(card_host, text=f"IP   · {ip_local}", font=(UI["font_mono"], 11), text_color=UI["sky"])
+lbl_ip.pack(anchor="w", padx=12, pady=(1, 10))
 
-# --- NUEVA MEJORA: SENSOR DE LATENCIA Y VELOCIDAD DE RED ---
-ctk.CTkFrame(hud_frame, height=1, fg_color="#334155").pack(fill="x", padx=20, pady=10)
+# --- TARJETA COMPACTA: CENTINELA NOCTURNO (WATCHDOG EN HUD) ---
+card_centinela = ctk.CTkFrame(hud_frame, fg_color=UI["bg_sub"], corner_radius=10, border_width=1, border_color=UI["border"])
+card_centinela.pack(side="bottom", fill="x", padx=14, pady=(6, 14))
 
-lbl_net = ctk.CTkLabel(hud_frame, text="⚡ Ping: Calculando...", font=("Arial", 12, "bold"), text_color="#FCD34D")
-lbl_net.pack(anchor="w", padx=20, pady=(5, 2))
+var_centinela_hud = ctk.BooleanVar(value=False)
 
-# Nuevos labels para Ancho de Banda
-lbl_net_dl = ctk.CTkLabel(hud_frame, text="⬇️ DL: 0.0 MB/s", font=("Consolas", 12, "bold"), text_color="#38BDF8")
-lbl_net_dl.pack(anchor="w", padx=20, pady=(2, 0))
+def toggle_centinela_hud():
+    if var_centinela_hud.get():
+        iniciar_centinela_nocturno()
+    else:
+        detener_centinela_nocturno()
 
-lbl_net_ul = ctk.CTkLabel(hud_frame, text="⬆️ UL: 0.0 MB/s", font=("Consolas", 12, "bold"), text_color="#A855F7")
-lbl_net_ul.pack(anchor="w", padx=20, pady=(0, 5))
+sw_centinela = ctk.CTkSwitch(
+    card_centinela, text="Centinela Nocturno", variable=var_centinela_hud,
+    command=toggle_centinela_hud, font=(UI["font_ui"], 12, "bold"),
+    text_color=UI["text"], progress_color=UI["ok"], button_color="#E2E8F0"
+)
+sw_centinela.pack(anchor="w", padx=12, pady=(10, 4))
+
+lbl_centinela_est = ctk.CTkLabel(
+    card_centinela, text="● Inactivo (0 alertas)", font=(UI["font_mono"], 11, "bold"), text_color=UI["text_sec"]
+)
+lbl_centinela_est.pack(anchor="w", padx=12, pady=(0, 8))
+
+ctk.CTkButton(
+    card_centinela, text="Abrir Panel Forense", height=30, corner_radius=7,
+    font=(UI["font_ui"], 11, "bold"), fg_color=UI["bg_card"], hover_color=UI["bg_card_hover"],
+    border_width=1, border_color=UI["border_strong"], text_color="#CBD5E1",
+    command=abrir_panel_centinela
+).pack(fill="x", padx=12, pady=(0, 10))
+
+def _actualizar_tarjeta_centinela_hud():
+    try:
+        if not lbl_centinela_est.winfo_exists():
+            return
+        n_al = CENTINELA_ESTADO["alertas"]
+        n_ba = CENTINELA_ESTADO["barridos"]
+        if n_al > 0:
+            lbl_centinela_est.configure(text=f"● {n_al} ALERTA(S) · Revisar Log", text_color="#EF4444")
+            card_centinela.configure(border_color="#DC2626")
+        elif CENTINELA_ESTADO["activo"]:
+            lbl_centinela_est.configure(text=f"● Vigilando (Barridos: {n_ba})", text_color=UI["ok"])
+            card_centinela.configure(border_color=UI["ok"])
+        else:
+            lbl_centinela_est.configure(text=f"● Inactivo (Barridos: {n_ba})", text_color=UI["text_sec"])
+            card_centinela.configure(border_color=UI["border"])
+    except Exception:
+        pass
+
+CENTINELA_ESTADO["ui_hud_cb"] = _actualizar_tarjeta_centinela_hud
 
 # --- MOTOR LÓGICO DEL HUD (MAXIMIZADO, CORREGIDO Y ANTI-CRASH) ---
 from ctypes import wintypes
@@ -9115,8 +14973,8 @@ def arrancar_motor_hud():
                     pb_disco.configure(progress_color=color_disco)
                     
                     # Actualizar velocidad de red
-                    lbl_net_dl.configure(text=f"⬇️ DL: {dl_speed:.1f} MB/s")
-                    lbl_net_ul.configure(text=f"⬆️ UL: {ul_speed:.1f} MB/s")
+                    lbl_net_dl.configure(text=f"↓ {dl_speed:.1f} MB/s")
+                    lbl_net_ul.configure(text=f"↑ {ul_speed:.1f} MB/s")
                 except Exception: pass 
 
             app.after(0, refrescar_ui)
@@ -9134,69 +14992,106 @@ def arrancar_motor_hud():
                     ms = int(match_ms.group(1))
                     color = "#10B981" if ms < 50 else ("#F59E0B" if ms < 150 else "#EF4444")
                     def update_ui_ping(m=ms, c=color):
-                        try: lbl_net.configure(text=f"⚡ Ping: {m} ms", text_color=c)
+                        try: lbl_net.configure(text=f"Ping: {m} ms", text_color=c)
                         except Exception: pass
                     app.after(0, update_ui_ping)
                 else:
                     def update_ui_desc():
-                        try: lbl_net.configure(text="⚡ Ping: Desconectado", text_color="#EF4444")
+                        try: lbl_net.configure(text="Ping: Sin conexión", text_color="#EF4444")
                         except Exception: pass
                     app.after(0, update_ui_desc)
             except Exception:
                 def update_ui_err():
-                    try: lbl_net.configure(text="⚡ Ping: Error", text_color="#EF4444")
+                    try: lbl_net.configure(text="Ping: Error", text_color="#EF4444")
                     except Exception: pass
                 app.after(0, update_ui_err)
 
             time.sleep(2)
 
-    # --- ESTAS 3 LÍNEAS FALTABAN PARA ENCENDER EL HUD ---
     threading.Thread(target=tarea_actualizacion, daemon=True).start()
     threading.Thread(target=tarea_ping, daemon=True).start()
 
 app.after(300, arrancar_motor_hud)
 
-# --- MOTOR MAESTRO DE VISTAS (Fábrica de Tarjetas Responsiva) ---
+# --- MOTOR MAESTRO DE VISTAS (FÁBRICA DE TARJETAS PRECISION SLATE & COBALT V3.4) ---
 def construir_vista_dinamica(titulo_categoria, placeholder, lista_herramientas):
+    import re as _re_ui
     limpiar_panel()
-    
-    # Encabezado
-    header_frame = ctk.CTkFrame(tools_frame, fg_color="transparent")
-    header_frame.pack(fill="x", pady=(0, 20))
-    ctk.CTkLabel(header_frame, text=titulo_categoria, font=("Arial", 24, "bold")).pack(side="left")
-    
-    search_var = ctk.StringVar()
-    barra = ctk.CTkEntry(header_frame, textvariable=search_var, placeholder_text=placeholder, width=350, font=("Arial", 14), corner_radius=15, border_color="#38BDF8")
-    barra.pack(side="right", padx=10)
 
-    # ====================================================================
-    # --- CEREBRO DE PAGINACIÓN DINÁMICA Y RESPONSIVA (LIQUID UI) ---
-    # Detecta de forma nativa si el PC está en 100%, 125%, 150%, etc.
-    escala_monitor = app._get_window_scaling() 
-    
-    # Calculamos el espacio vertical disponible deduciendo los bordes
-    espacio_libre_vertical = alto_app - (260 * escala_monitor) 
-    
-    # Altura adaptable: Si el monitor tiene zoom, la tarjeta crece proporcionalmente
-    altura_base = 185 if ("Enciclopedia" in titulo_categoria or "Portables" in titulo_categoria) else 155
+    # 1. Barra de cabecera estructurada
+    header_frame = ctk.CTkFrame(
+        tools_frame, fg_color=UI["bg_panel"], corner_radius=12,
+        border_width=1, border_color=UI["border"]
+    )
+    header_frame.pack(fill="x", pady=(0, 14))
+
+    hdr_left = ctk.CTkFrame(header_frame, fg_color="transparent")
+    hdr_left.pack(side="left", padx=16, pady=12)
+    ctk.CTkLabel(
+        hdr_left, text=titulo_categoria,
+        font=(UI["font_ui"], 19, "bold"), text_color="#F8FAFC"
+    ).pack(side="left")
+    lbl_total_badge = ctk.CTkLabel(
+        hdr_left, text=f"{len(lista_herramientas)} módulos",
+        font=(UI["font_mono"], 11, "bold"), text_color=UI["badge_fg"],
+        fg_color=UI["badge_bg"], corner_radius=6, padx=8, pady=2
+    )
+    lbl_total_badge.pack(side="left", padx=(10, 0), pady=(2, 0))
+
+    hdr_right = ctk.CTkFrame(header_frame, fg_color="transparent")
+    hdr_right.pack(side="right", padx=14, pady=10)
+
+    search_var = ctk.StringVar()
+    barra = ctk.CTkEntry(
+        hdr_right, textvariable=search_var, placeholder_text=placeholder,
+        width=300, height=34, font=(UI["font_ui"], 12), corner_radius=8,
+        fg_color=UI["bg_app"], border_width=1, border_color=UI["border_strong"],
+        text_color=UI["text"], placeholder_text_color=UI["text_mute"]
+    )
+    barra.pack(side="left", padx=(0, 6))
+
+    ctk.CTkButton(
+        hdr_right, text="✕", width=32, height=34, corner_radius=8,
+        font=(UI["font_ui"], 12, "bold"), fg_color=UI["bg_card"],
+        hover_color=UI["bg_card_hover"], text_color=UI["text_sec"],
+        command=lambda: search_var.set("")
+    ).pack(side="left")
+
+    # Paginación responsiva (Liquid UI)
+    escala_monitor = app._get_window_scaling()
+    espacio_libre_vertical = alto_app - (270 * escala_monitor)
+    altura_base = 178 if ("Enciclopedia" in titulo_categoria or "Portables" in titulo_categoria) else 148
     altura_estimada_tarjeta = int(altura_base * escala_monitor)
-        
     ITEMS_POR_PAGINA = max(1, int(espacio_libre_vertical / altura_estimada_tarjeta))
-    # ====================================================================
 
     estado = {"pagina": 0, "filtradas": lista_herramientas}
 
-    # 1. Empaquetamos los controles PRIMERO y los anclamos al fondo (side="bottom")
-    nav_frame = ctk.CTkFrame(tools_frame, fg_color="transparent")
-    nav_frame.pack(side="bottom", fill="x", pady=10)
-    btn_prev = ctk.CTkButton(nav_frame, text="⬅️ Anterior", width=120, fg_color="#334155", hover_color="#475569")
-    btn_prev.pack(side="left", padx=30)
-    lbl_contador = ctk.CTkLabel(nav_frame, text="", font=("Arial", 14, "bold"), text_color="#38BDF8")
+    # 2. Barra de paginación inferior estructurada
+    nav_frame = ctk.CTkFrame(
+        tools_frame, fg_color=UI["bg_panel"], corner_radius=10,
+        border_width=1, border_color=UI["border"]
+    )
+    nav_frame.pack(side="bottom", fill="x", pady=(10, 0))
+    btn_prev = ctk.CTkButton(
+        nav_frame, text="← Anterior", width=116, height=32, corner_radius=7,
+        font=(UI["font_ui"], 12, "bold"), fg_color=UI["bg_card"],
+        hover_color=UI["bg_card_hover"], border_width=1, border_color=UI["border_strong"],
+        text_color=UI["text"]
+    )
+    btn_prev.pack(side="left", padx=12, pady=8)
+    lbl_contador = ctk.CTkLabel(
+        nav_frame, text="", font=(UI["font_mono"], 12, "bold"), text_color=UI["text_sec"]
+    )
     lbl_contador.pack(side="left", expand=True)
-    btn_next = ctk.CTkButton(nav_frame, text="Siguiente ➡️", width=120, fg_color="#334155", hover_color="#475569")
-    btn_next.pack(side="right", padx=30)
+    btn_next = ctk.CTkButton(
+        nav_frame, text="Siguiente →", width=116, height=32, corner_radius=7,
+        font=(UI["font_ui"], 12, "bold"), fg_color=UI["bg_card"],
+        hover_color=UI["bg_card_hover"], border_width=1, border_color=UI["border_strong"],
+        text_color=UI["text"]
+    )
+    btn_next.pack(side="right", padx=12, pady=8)
 
-    # 2. Empaquetamos la lista DESPUÉS para que se ajuste al espacio restante
+    # 3. Contenedor de tarjetas
     lista_frame = ctk.CTkFrame(tools_frame, fg_color="transparent")
     lista_frame.pack(side="top", fill="both", expand=True)
 
@@ -9204,53 +15099,112 @@ def construir_vista_dinamica(titulo_categoria, placeholder, lista_herramientas):
         for w in lista_frame.winfo_children(): w.destroy()
         total = len(estado["filtradas"])
         if total == 0:
-            ctk.CTkLabel(lista_frame, text="No se encontraron resultados.", text_color="#AAAAAA", font=("Arial", 16)).pack(pady=50)
-            lbl_contador.configure(text="0 Resultados")
+            vacio = ctk.CTkFrame(lista_frame, fg_color=UI["bg_panel"], corner_radius=12, border_width=1, border_color=UI["border"])
+            vacio.pack(fill="x", pady=36, padx=8)
+            ctk.CTkLabel(
+                vacio, text="Sin coincidencias para tu búsqueda.",
+                text_color=UI["text_sec"], font=(UI["font_ui"], 14, "bold")
+            ).pack(pady=(22, 4))
+            ctk.CTkLabel(
+                vacio, text="Prueba con otra palabra clave o limpia el buscador (✕).",
+                text_color=UI["text_mute"], font=(UI["font_ui"], 12)
+            ).pack(pady=(0, 22))
+            lbl_contador.configure(text="0 resultados")
             return
-        
+
         tot_pag = (total - 1) // ITEMS_POR_PAGINA + 1
         inicio = estado["pagina"] * ITEMS_POR_PAGINA
         lote = estado["filtradas"][inicio:inicio+ITEMS_POR_PAGINA]
-        
-        # --- FIX MAESTRO: CÁLCULO PORCENTUAL FLUIDO ---
-        # 1. Al ancho total, le restamos el panel lateral (240) y el HUD (280)
-        ancho_panel_central = (ancho_app / escala_monitor) - 520
-        
-        # 2. El texto ocupará EXACTAMENTE el 65% de ese panel central libre.
-        # Al ser un porcentaje, se auto-acopla y jamás chocará con el botón,
-        # sin importar la resolución o el zoom del equipo.
-        espacio_texto = int(ancho_panel_central * 0.65) 
-        
+
+        ancho_panel_central = (ancho_app / escala_monitor) - 585
+        espacio_texto = max(320, int(ancho_panel_central * 0.68))
+
         for item in lote:
-            color_borde = item.get("color_borde", "#38BDF8")
-            if "Wipe" in item["nombre"] or "Destructor" in item["nombre"] or "Sysprep" in item["nombre"]:
-                color_borde = "#EF4444" 
-            
-            # 1. LA TARJETA (Se encogerá automáticamente)
-            tarjeta = ctk.CTkFrame(lista_frame, fg_color="#1E293B", corner_radius=8, border_width=1, border_color=color_borde)
-            tarjeta.pack(fill="x", pady=6, padx=10)
-            
-            # 2. EL BOTÓN (Empaquetado PRIMERO a la derecha)
-            txt_btn = item.get("txt_btn", "⚡ Ejecutar Herramienta")
-            color_btn = "#10B981" if txt_btn == "⚡ Ejecutar Herramienta" else "#3B82F6"
-            if color_borde == "#EF4444": color_btn = "#EF4444"
-            
-            btn = ctk.CTkButton(tarjeta, text=txt_btn, font=("Arial", 13, "bold"), width=160, height=40, fg_color=color_btn, hover_color="#059669", command=item["cmd"])
-            btn.pack(side="right", padx=20) 
-            
-            # 3. EL TEXTO (Empaquetado DESPUÉS a la izquierda)
+            nombre_raw = item["nombre"]
+            es_critica = any(k in nombre_raw for k in ("Wipe", "Destructor", "Sysprep"))
+            color_acento = UI["danger"] if es_critica else item.get("color_borde", UI["accent"])
+            if color_acento == "#38BDF8":
+                color_acento = UI["accent"]
+
+            # Extraer número inicial "1. Título" -> badge "01" + "Título"
+            m_num = _re_ui.match(r"^\s*(\d+)\.\s*(.+)$", nombre_raw)
+            badge_num = f"{int(m_num.group(1)):02d}" if m_num else None
+            titulo_limpio = m_num.group(2) if m_num else nombre_raw
+
+            tarjeta = ctk.CTkFrame(
+                lista_frame, fg_color=UI["bg_card"], corner_radius=10,
+                border_width=1, border_color=UI["border"]
+            )
+            tarjeta.pack(fill="x", pady=5, padx=2)
+
+            # Barra lateral izquierda de acento técnico (4px)
+            rail = ctk.CTkFrame(tarjeta, width=4, corner_radius=2, fg_color=color_acento)
+            rail.pack(side="left", fill="y", padx=(8, 0), pady=10)
+
+            # Botón derecho limpio y consistente
+            txt_btn_raw = item.get("txt_btn", "Ejecutar  →")
+            if txt_btn_raw == "⚡ Ejecutar Herramienta":
+                txt_btn = "Abrir  →"
+            else:
+                txt_btn = txt_btn_raw
+
+            if es_critica:
+                btn_fg, btn_hov = UI["danger"], UI["danger_hover"]
+            else:
+                btn_fg, btn_hov = UI["accent"], UI["accent_hover"]
+
+            btn = ctk.CTkButton(
+                tarjeta, text=txt_btn, font=(UI["font_ui"], 12, "bold"),
+                width=146, height=36, corner_radius=8,
+                fg_color=btn_fg, hover_color=btn_hov, text_color="#FFFFFF",
+                command=item["cmd"]
+            )
+            btn.pack(side="right", padx=(10, 16), pady=12)
+
+            # Bloque de contenido izquierdo
             text_frame = ctk.CTkFrame(tarjeta, fg_color="transparent")
-            text_frame.pack(side="left", fill="both", expand=True, padx=20, pady=12)
-            
-            ctk.CTkLabel(text_frame, text=item["nombre"], font=("Arial", 16, "bold"), text_color="#FFFFFF", justify="left", wraplength=espacio_texto).pack(anchor="w")
-            
-            if "exp" in item:
-                ctk.CTkLabel(text_frame, text=item['exp'], font=("Arial", 12, "italic"), text_color="#94A3B8", justify="left", wraplength=espacio_texto).pack(anchor="w", pady=(2, 4))
-            
-            if "nov" in item:
-                ctk.CTkLabel(text_frame, text=item["nov"], font=("Arial", 13), justify="left", wraplength=espacio_texto).pack(anchor="w")
-            
-        lbl_contador.configure(text=f"Página {estado['pagina'] + 1} de {tot_pag}  |  Total: {total}")
+            text_frame.pack(side="left", fill="both", expand=True, padx=(12, 8), pady=10)
+
+            row_title = ctk.CTkFrame(text_frame, fg_color="transparent")
+            row_title.pack(anchor="w", fill="x")
+            if badge_num:
+                ctk.CTkLabel(
+                    row_title, text=badge_num, font=(UI["font_mono"], 11, "bold"),
+                    fg_color="#2A1215" if es_critica else UI["badge_bg"],
+                    text_color="#FCA5A5" if es_critica else UI["badge_fg"],
+                    corner_radius=5, padx=6, pady=1
+                ).pack(side="left", padx=(0, 8), pady=(1, 0))
+
+            ctk.CTkLabel(
+                row_title, text=titulo_limpio, font=(UI["font_ui"], 15, "bold"),
+                text_color="#F8FAFC", justify="left", wraplength=espacio_texto - 46
+            ).pack(side="left", anchor="w")
+
+            if "nov" in item and item["nov"]:
+                ctk.CTkLabel(
+                    text_frame, text=item["nov"], font=(UI["font_ui"], 12),
+                    text_color="#CBD5E1", justify="left", wraplength=espacio_texto
+                ).pack(anchor="w", pady=(4, 2))
+
+            if "exp" in item and item["exp"]:
+                ctk.CTkLabel(
+                    text_frame, text=item["exp"], font=(UI["font_mono"], 10),
+                    text_color="#6E85A3", justify="left", wraplength=espacio_texto
+                ).pack(anchor="w", pady=(1, 0))
+
+            # Hover sutil de tarjeta (interacción limpia de escritorio profesional)
+            def _on_enter(e, t=tarjeta):
+                try: t.configure(fg_color=UI["bg_card_hover"], border_color=UI["border_strong"])
+                except Exception: pass
+            def _on_leave(e, t=tarjeta):
+                try: t.configure(fg_color=UI["bg_card"], border_color=UI["border"])
+                except Exception: pass
+            for w_h in (tarjeta, text_frame, row_title):
+                w_h.bind("<Enter>", _on_enter)
+                w_h.bind("<Leave>", _on_leave)
+
+        lbl_contador.configure(text=f"Página {estado['pagina'] + 1} / {tot_pag}   ·   {total} módulos")
+        lbl_total_badge.configure(text=f"{total} módulos")
 
     def buscar(*args):
         txt = search_var.get().lower().strip().replace("-","").replace(" ","").replace(".","")
@@ -9280,6 +15234,81 @@ def construir_vista_dinamica(titulo_categoria, placeholder, lista_herramientas):
 # === VISTAS DE LAS CATEGORÍAS (AHORA USAN LA FÁBRICA) ===
 def cargar_categoria_redes():
     global app
+
+    def btn_reparacion_red():
+        import json, subprocess
+        startupinfo = subprocess.STARTUPINFO()
+        startupinfo.dwFlags |= subprocess.STARTF_USESHOWWINDOW
+
+        # Escanea adaptadores automáticamente para no escribir nombres a mano
+        script_adp = (
+            "Get-NetAdapter | Where-Object { $_.Status -ne 'Not Present' } | "
+            "Select-Object Name, Status, InterfaceDescription | ConvertTo-Json -Compress"
+        )
+        opciones_adaptador = ["TODOS_FISICOS (Recomendado)"]
+        mapa_nombres = {"TODOS_FISICOS (Recomendado)": "TODOS_FISICOS"}
+        try:
+            raw = subprocess.run(
+                ["powershell", "-NoProfile", "-Command", script_adp],
+                capture_output=True, text=True, encoding="utf-8", errors="ignore", startupinfo=startupinfo, timeout=5
+            ).stdout.strip()
+            if raw:
+                datos = json.loads(raw)
+                if isinstance(datos, dict):
+                    datos = [datos]
+                for a in datos:
+                    nom = (a.get("Name") or "").strip()
+                    est = (a.get("Status") or "").strip()
+                    if nom:
+                        etiq = f"{nom}  [{est}]"
+                        opciones_adaptador.append(etiq)
+                        mapa_nombres[etiq] = nom
+        except Exception:
+            pass
+
+        win_rep = ctk.CTkToplevel(app)
+        win_rep.title("TREMEND - Centro de Rescate y Reparación de Red")
+        win_rep.geometry("640x485")
+        win_rep.minsize(580, 450)
+
+        ctk.CTkLabel(win_rep, text="Centro de Rescate y Reparación de Red", font=("Arial", 19, "bold"), text_color="#00FFCC").pack(pady=(16, 4))
+        ctk.CTkLabel(win_rep, text="Soluciona 'Conectado sin internet' en orden correcto (DHCP -> Release -> Renew -> FlushDNS).", font=("Arial", 12), text_color="#94A3B8").pack(pady=(0, 12))
+
+        frame_cfg = ctk.CTkFrame(win_rep, fg_color="#1E293B", corner_radius=10)
+        frame_cfg.pack(fill="x", padx=22, pady=6)
+
+        ctk.CTkLabel(frame_cfg, text="1. Adaptador de red objetivo (detectados automáticamente):", font=("Arial", 13, "bold"), text_color="#38BDF8").pack(anchor="w", padx=15, pady=(12, 4))
+        var_adp = ctk.StringVar(value=opciones_adaptador[0])
+        ctk.CTkOptionMenu(frame_cfg, values=opciones_adaptador, variable=var_adp, font=("Consolas", 12, "bold"), height=34, fg_color="#0F172A", button_color="#334155").pack(fill="x", padx=15, pady=(0, 12))
+
+        ctk.CTkLabel(frame_cfg, text="2. Nivel de intervención:", font=("Arial", 13, "bold"), text_color="#38BDF8").pack(anchor="w", padx=15, pady=(2, 4))
+        var_modo = ctk.StringVar(value="rapido")
+        ctk.CTkRadioButton(frame_cfg, text="Rescate Rápido Sin Reinicio (DHCP + Release + Renew + FlushDNS)", variable=var_modo, value="rapido", font=("Arial", 12, "bold"), fg_color="#10B981").pack(anchor="w", padx=20, pady=4)
+        ctk.CTkRadioButton(frame_cfg, text="Reparación Profunda de Núcleo (+ ARP + Proxies + Winsock + TCP/IP)", variable=var_modo, value="profundo", font=("Arial", 12, "bold"), fg_color="#F59E0B").pack(anchor="w", padx=20, pady=(4, 8))
+
+        var_hosts = ctk.BooleanVar(value=False)
+        ctk.CTkCheckBox(frame_cfg, text="Restaurar archivo 'hosts' a fábrica (solo Modo Profundo)", variable=var_hosts, font=("Arial", 12), text_color="#CBD5E1", fg_color="#EF4444").pack(anchor="w", padx=20, pady=(2, 12))
+
+        def lanzar_reparacion():
+            adp_real = mapa_nombres.get(var_adp.get(), "TODOS_FISICOS")
+            modo_sel = var_modo.get()
+            res_hosts = var_hosts.get()
+            win_rep.destroy()
+            abrir_consola_y_ejecutar(
+                "RESCATE DE RED",
+                lambda log: logica_reparacion_red(log, modo=modo_sel, adaptador_objetivo=adp_real, restaurar_hosts=res_hosts)
+            )
+
+        frame_extra_rep = ctk.CTkFrame(win_rep, fg_color="transparent")
+        frame_extra_rep.pack(fill="x", padx=22, pady=(4, 0))
+        ctk.CTkButton(frame_extra_rep, text="🧹 Purgar Caché ARP (arp -d *)", font=("Arial", 11, "bold"), height=32, fg_color="#1E293B", hover_color="#334155", command=lambda: (win_rep.destroy(), abrir_consola_y_ejecutar("PURGAR ARP", logica_limpiar_arp))).pack(side="left", expand=True, fill="x", padx=(0, 4))
+        ctk.CTkButton(frame_extra_rep, text="🔗 Reparar Visibilidad de Equipos en LAN", font=("Arial", 11, "bold"), height=32, fg_color="#1E293B", hover_color="#334155", command=lambda: (win_rep.destroy(), abrir_consola_y_ejecutar("VISIBILIDAD RED", logica_visibilidad_lan))).pack(side="right", expand=True, fill="x", padx=(4, 0))
+
+        frame_btns = ctk.CTkFrame(win_rep, fg_color="transparent")
+        frame_btns.pack(side="bottom", fill="x", padx=22, pady=14)
+
+        ctk.CTkButton(frame_btns, text="Exportar .BAT para Cliente", font=("Arial", 12, "bold"), height=40, width=200, fg_color="#334155", hover_color="#475569", command=exportar_bat_rescate_red).pack(side="left", padx=(0, 6))
+        ctk.CTkButton(frame_btns, text="▶ Ejecutar Reparación Ahora", font=("Arial", 13, "bold"), height=40, fg_color="#10B981", hover_color="#059669", text_color="#000000", command=lanzar_reparacion).pack(side="right", expand=True, fill="x", padx=(6, 0))
 
     def btn_geolocalizar():
         dialogo = ctk.CTkInputDialog(text="Ingresa la IP a rastrear\n(Déjalo vacío para rastrear tu propia IP pública):", title="Radar OSINT de IP")
@@ -9313,91 +15342,10 @@ def cargar_categoria_redes():
             if tipo in ['1', '2', '3']:
                 abrir_consola_y_ejecutar("ESCÁNER NMAP", lambda log: logica_nmap(log, objetivo, tipo))
 
-    def btn_auditor_web():
-        dialogo = ctk.CTkInputDialog(text="Ingresa la IP o Dominio del servidor web a auditar\n(Ej. 192.168.1.1 o scanme.nmap.org):", title="Auditor Web Forense")
-        objetivo = dialogo.get_input()
-        if objetivo and objetivo.strip():
-            def _auditar_servidor(log):
-                import urllib.request, ssl, concurrent.futures
-                url_base = objetivo.strip()
-                if not url_base.startswith("http"):
-                    url_base = "http://" + url_base
-                url_base = url_base.rstrip("/")
-
-                log("\n" + "="*75)
-                log(f" 🕷️ AUDITOR WEB FORENSE (BANNER GRABBING & DIRBUSTER): {url_base}")
-                log("="*75)
-
-                ctx = ssl.create_default_context()
-                ctx.check_hostname = False
-                ctx.verify_mode = ssl.CERT_NONE
-
-                log("\n[1/2] Extrayendo Cabeceras HTTP y Escudos de Seguridad (Banner Grabbing)...")
-                try:
-                    req = urllib.request.Request(url_base, headers={'User-Agent': 'Mozilla/5.0 (TREMEND-Auditor)'})
-                    with urllib.request.urlopen(req, timeout=6, context=ctx) as resp:
-                        headers = dict(resp.info())
-                        for k, v in headers.items():
-                            log(f"    -> {k}: {v}")
-                        for sec_h in ["X-Frame-Options", "Content-Security-Policy", "Strict-Transport-Security", "X-Content-Type-Options"]:
-                            if sec_h not in headers and sec_h.lower() not in [h.lower() for h in headers]:
-                                log(f"    [⚠️ Falta Cabecera de Seguridad]: {sec_h}")
-                except Exception as e:
-                    log(f"    [-] Error al conectar con la raíz: {e}")
-
-                log("\n[2/2] Ejecutando Fuzzing Concurrente de Directorios y Archivos Ocultos...")
-                rutas_fuzz = [
-                    "admin", "login", "wp-admin", "phpmyadmin", "robots.txt", ".env",
-                    ".git/config", "backup.zip", "config.php", "api", "dashboard", "server-status"
-                ]
-                def probar_ruta(ruta):
-                    u = f"{url_base}/{ruta}"
-                    try:
-                        r = urllib.request.Request(u, headers={'User-Agent': 'Mozilla/5.0'})
-                        with urllib.request.urlopen(r, timeout=4, context=ctx) as res:
-                            return (ruta, res.status)
-                    except urllib.error.HTTPError as he:
-                        if he.code in (401, 403):
-                            return (ruta, he.code)
-                    except: pass
-                    return None
-
-                hallazgos = 0
-                with concurrent.futures.ThreadPoolExecutor(max_workers=6) as ex:
-                    for res in ex.map(probar_ruta, rutas_fuzz):
-                        if res:
-                            ruta_ok, code = res
-                            estado_txt = "🔓 ABIERTO (200 OK)" if code == 200 else f"🔒 PROTEGIDO ({code})"
-                            log(f"    [+] /{ruta_ok.ljust(18)} -> {estado_txt}")
-                            hallazgos += 1
-                if hallazgos == 0:
-                    log("    [-] No se detectaron directorios sensibles expuestos en el diccionario base.")
-
-            abrir_consola_y_ejecutar("AUDITOR WEB FORENSE", _auditar_servidor)
-
     def btn_puerto_proceso():
         dialogo = ctk.CTkInputDialog(text="Puerto local a investigar (ej. 8080):", title="Rastreo")
         puerto = dialogo.get_input()
         if puerto: abrir_consola_y_ejecutar("PUERTO", lambda log: logica_puerto_proceso(log, puerto))
-        
-    def btn_generador_qr():
-        menu = "1. Red Wi-Fi (Para que se conecten sin clave)\n2. Enlace Web o Texto Libre"
-        dialogo_tipo = ctk.CTkInputDialog(text=f"¿Qué tipo de QR deseas crear?\n\n{menu}", title="Generador Universal QR")
-        tipo = dialogo_tipo.get_input()
-        
-        if tipo == '1':
-            dialogo_ssid = ctk.CTkInputDialog(text="Nombre de la red Wi-Fi (SSID):", title="QR Wi-Fi")
-            ssid = dialogo_ssid.get_input()
-            if ssid:
-                dialogo_pwd = ctk.CTkInputDialog(text="Contraseña (vacío si es red libre):", title="Clave")
-                pwd = dialogo_pwd.get_input()
-                abrir_consola_y_ejecutar("GENERADOR QR", lambda log: logica_generador_qr(log, '1', ssid, pwd))
-                
-        elif tipo == '2':
-            dialogo_txt = ctk.CTkInputDialog(text="Pega el enlace web (URL) o escribe tu texto:", title="QR Enlace / Texto")
-            texto = dialogo_txt.get_input()
-            if texto:
-                abrir_consola_y_ejecutar("GENERADOR QR", lambda log: logica_generador_qr(log, '2', texto))
             
     def btn_dns_res():
         dialogo = ctk.CTkInputDialog(text="Dominio a resolver (ej. facebook.com):", title="DNS")
@@ -9448,12 +15396,24 @@ def cargar_categoria_redes():
                 abrir_consola_y_ejecutar("ESCÁNER REMOTO", lambda log: logica_escaner_puertos_python(log, ip))
         
     def btn_nas():
-        dialogo_ruta = ctk.CTkInputDialog(text="Ruta de la carpeta (ej. C:\\Trabajo):", title="Servidor NAS")
-        ruta = dialogo_ruta.get_input()
-        if ruta:
-            dialogo_nom = ctk.CTkInputDialog(text="Nombre para el recurso en red:", title="Servidor NAS")
-            nombre = dialogo_nom.get_input()
-            if nombre: abrir_consola_y_ejecutar("NAS", lambda log: logica_crear_nas(log, ruta, nombre))
+        menu_nas = (
+            "1. Servidor NAS Local (SMB en red LAN — Celulares / TVs / PCs)\n"
+            "2. Onion Drop Efímero (.onion por Tor — Compartir fuera de casa sin abrir puertos)\n"
+            "3. Auditar Sesiones SMB Activas (Ver quién accede a tus carpetas en LAN)"
+        )
+        dialogo_modo = ctk.CTkInputDialog(text=f"Elige una acción de compartición en red:\n\n{menu_nas}", title="Centro NAS / SMB / Onion Drop")
+        modo_nas = dialogo_modo.get_input()
+        if modo_nas == '1':
+            dialogo_ruta = ctk.CTkInputDialog(text="Ruta de la carpeta (ej. C:\\Trabajo):", title="Servidor NAS Local")
+            ruta = dialogo_ruta.get_input()
+            if ruta:
+                dialogo_nom = ctk.CTkInputDialog(text="Nombre para el recurso en red:", title="Servidor NAS Local")
+                nombre = dialogo_nom.get_input()
+                if nombre: abrir_consola_y_ejecutar("NAS", lambda log: logica_crear_nas(log, ruta, nombre))
+        elif modo_nas == '2':
+            logica_onion_drop(None)
+        elif modo_nas == '3':
+            abrir_consola_y_ejecutar("SESIONES SMB", logica_sesiones_smb)
             
     def btn_latencia():
         dialogo = ctk.CTkInputDialog(text="Ingresa dominio para medir (ej. google.com):", title="Latencia")
@@ -9466,64 +15426,98 @@ def cargar_categoria_redes():
         if op in ['1', '2', '3']: abrir_consola_y_ejecutar("WI-FI FORENSE", lambda log: logica_wifi_forense(log, op))
         
     def btn_dns_opt():
-        menu = (
-            "--- MÁXIMA VELOCIDAD ---\n"
-            "1. Cloudflare (Rápido y Privado)\n"
-            "2. Google (Estabilidad)\n\n"
-            "--- BLOQUEO DE ANUNCIOS ---\n"
-            "3. AdGuard (Adiós a la publicidad)\n"
-            "4. Mullvad (Cero Rastreadores)\n\n"
-            "--- CIBERSEGURIDAD (ANTI-VIRUS WEB) ---\n"
-            "5. Quad9 (Especializado en Malware)\n"
-            "6. Cloudflare Security\n"
-            "7. ControlD (Bloqueo Malware)\n\n"
-            "--- FILTRO FAMILIAR (ANTI-ADULTO) ---\n"
-            "8. Cloudflare Family (+ Malware)\n"
-            "9. CleanBrowsing (Filtro Estricto)\n"
-            "10. AdGuard Family (+ Anuncios)\n"
-            "11. OpenDNS Family Shield\n\n"
-            "--- RESTAURACIÓN ---\n"
-            "12. Restaurar DNS Automático (DHCP)"
-        )
-        dialogo = ctk.CTkInputDialog(text=f"Elige el perfil DNS a inyectar:\n\n{menu}", title="Optimizador DNS Extremo")
-        op = dialogo.get_input()
-        if op and op.isdigit():
-            abrir_consola_y_ejecutar("OPTIMIZADOR DNS", lambda log: logica_optimizar_dns(log, str(int(op))))
+        logica_privacy_shield_studio(None, modo="windows")
+
+    # --- LANZADORES FUSIONADOS DE REDES (FASE 3) ---
+    def btn_centro_conectividad():
+        win_c = ctk.CTkToplevel(app)
+        win_c.title("TREMEND - Centro de Diagnóstico y Conectividad de Red (4 en 1)")
+        win_c.geometry("560x365")
+        win_c.attributes("-topmost", True)
+        win_c.transient(app)
+        ctk.CTkLabel(win_c, text="🌐 Centro de Diagnóstico y Conectividad", font=("Arial", 18, "bold"), text_color="#38BDF8").pack(pady=(14, 4))
+        ctk.CTkLabel(win_c, text="IP local/pública, ipconfig /all, Ping/TCP, microcortes y resolución DNS en un panel.", font=("Arial", 12), text_color="#94A3B8").pack(pady=(0, 10))
+        for txt_b, fg_b, cmd_b in [
+            ("📡 1. Info Básica de Red e IP (Local, Pública WAN e ipconfig /all)", "#10B981", lambda: (win_c.destroy(), abrir_consola_y_ejecutar("INFO DE RED", logica_info_red))),
+            ("📶 2. Prueba de Conectividad (Ping ICMP / Handshake Puerto TCP)", "#3B82F6", lambda: (win_c.destroy(), btn_ping())),
+            ("📉 3. Auditoría de Latencia y Microcortes Continuos", "#F59E0B", lambda: (win_c.destroy(), btn_latencia())),
+            ("🔎 4. Resolución DNS Inversa (Registros A / CNAME)", "#1E293B", lambda: (win_c.destroy(), btn_dns_res())),
+        ]:
+            tc = "#000000" if fg_b in ("#10B981", "#F59E0B") else "#FFFFFF"
+            ctk.CTkButton(win_c, text=txt_b, height=42, font=("Arial", 12, "bold"), fg_color=fg_b, text_color=tc, command=cmd_b).pack(fill="x", padx=26, pady=6)
+
+    def btn_suite_wifi():
+        win_w = ctk.CTkToplevel(app)
+        win_w.title("TREMEND - Suite Forense y Diagnóstico Wi-Fi (4 en 1)")
+        win_w.geometry("560x365")
+        win_w.attributes("-topmost", True)
+        win_w.transient(app)
+        ctk.CTkLabel(win_w, text="📶 Suite Forense y Diagnóstico Wi-Fi (4 en 1)", font=("Arial", 18, "bold"), text_color="#00FFCC").pack(pady=(14, 4))
+        ctk.CTkLabel(win_w, text="Extrae/respalda claves, audita salud de antena, mide espectro o purga perfiles.", font=("Arial", 12), text_color="#94A3B8").pack(pady=(0, 10))
+        for txt_b, fg_b, cmd_b in [
+            ("🔑 1. Auditoría y Migración de Claves Wi-Fi (KeyHunter + HIBP + Backup)", "#10B981", lambda: (win_w.destroy(), btn_wifi())),
+            ("📊 2. Diagnóstico Wi-Fi Oficial (WlanReport HTML de Caídas)", "#3B82F6", lambda: (win_w.destroy(), abrir_consola_y_ejecutar("REPORTE WI-FI", logica_reporte_wifi))),
+            ("📡 3. Radar Wi-Fi de Espectro (Redes Ocultas, Señal y Canales)", "#7C3AED", lambda: (win_w.destroy(), abrir_consola_y_ejecutar("RADAR WI-FI", logica_radar_wifi))),
+            ("🗑️ 4. Purgar Todo el Historial de Redes Wi-Fi Memorizadas", "#DC2626", lambda: (win_w.destroy(), abrir_consola_y_ejecutar("PURGAR WI-FI", logica_purgar_wifi_historial))),
+        ]:
+            tc = "#000000" if fg_b == "#10B981" else "#FFFFFF"
+            ctk.CTkButton(win_w, text=txt_b, height=42, font=("Arial", 12, "bold"), fg_color=fg_b, text_color=tc, command=cmd_b).pack(fill="x", padx=26, pady=6)
+
+    def btn_monitor_puertos():
+        win_mp = ctk.CTkToplevel(app)
+        win_mp.title("TREMEND - Monitor de Conexiones y Escáner de Puertos (4 en 1)")
+        win_mp.geometry("580x365")
+        win_mp.attributes("-topmost", True)
+        win_mp.transient(app)
+        ctk.CTkLabel(win_mp, text="🔎 Monitor TCP, Puertos Ocupados y Escáneres", font=("Arial", 18, "bold"), text_color="#38BDF8").pack(pady=(14, 4))
+        ctk.CTkLabel(win_mp, text="Inspecciona conexiones activas, libera puertos bloqueados o audita hosts con Python/Nmap.", font=("Arial", 12), text_color="#94A3B8").pack(pady=(0, 10))
+        for txt_b, fg_b, cmd_b in [
+            ("🌐 1. Monitor de Conexiones TCP Activas y Rutas de Procesos", "#10B981", lambda: (win_mp.destroy(), abrir_consola_y_ejecutar("MONITOR TCP", logica_conexiones_tcp))),
+            ("🎯 2. Identificar Qué Proceso Bloquea un Puerto Local (Ej. 8080)", "#3B82F6", lambda: (win_mp.destroy(), btn_puerto_proceso())),
+            ("⚡ 3. Radar de Puertos Avanzado (Escáner Multihilo Python Ultrarrápido)", "#F59E0B", lambda: (win_mp.destroy(), btn_escaner())),
+            ("🛡️ 4. Escáner Forense Táctico Nmap (Versiones, S.O. y Evasión -Pn)", "#DC2626", lambda: (win_mp.destroy(), btn_nmap_win())),
+        ]:
+            tc = "#000000" if fg_b in ("#10B981", "#F59E0B") else "#FFFFFF"
+            ctk.CTkButton(win_mp, text=txt_b, height=42, font=("Arial", 12, "bold"), fg_color=fg_b, text_color=tc, command=cmd_b).pack(fill="x", padx=26, pady=6)
+
+    def btn_firewall_hosts():
+        win_fh = ctk.CTkToplevel(app)
+        win_fh.title("TREMEND - Gestor de Firewall y Bloqueo Perimetral (Hosts)")
+        win_fh.geometry("560x320")
+        win_fh.attributes("-topmost", True)
+        win_fh.transient(app)
+        ctk.CTkLabel(win_fh, text="🧱 Gestor de Firewall y Archivo Hosts (3 en 1)", font=("Arial", 18, "bold"), text_color="#F59E0B").pack(pady=(16, 4))
+        ctk.CTkLabel(win_fh, text="Bloquea sitios desde Hosts, abre puertos TCP/UDP o restablece el Firewall a fábrica.", font=("Arial", 12), text_color="#94A3B8").pack(pady=(0, 12))
+        ctk.CTkButton(win_fh, text="🚫 1. Gestor Avanzado de Archivo Hosts (Bloquear / Restaurar Webs)", height=42, font=("Arial", 12, "bold"), fg_color="#3B82F6", command=lambda: (win_fh.destroy(), btn_bloquear_web())).pack(fill="x", padx=26, pady=6)
+        ctk.CTkButton(win_fh, text="🔓 2. Abrir Puerto TCP / UDP en Windows Defender Firewall", height=42, font=("Arial", 12, "bold"), fg_color="#10B981", text_color="#000000", command=lambda: (win_fh.destroy(), btn_abrir_puerto())).pack(fill="x", padx=26, pady=6)
+        ctk.CTkButton(win_fh, text="🔄 3. Resetear Firewall de Windows a Valores de Fábrica", height=42, font=("Arial", 12, "bold"), fg_color="#DC2626", command=lambda: (win_fh.destroy(), abrir_consola_y_ejecutar("RESET FIREWALL", logica_reset_firewall))).pack(fill="x", padx=26, pady=6)
+
+    def btn_suite_osint():
+        win_os = ctk.CTkToplevel(app)
+        win_os.title("TREMEND - Suite OSINT y Geolocalización Táctica (IP + GeoWiFi)")
+        win_os.geometry("560x270")
+        win_os.attributes("-topmost", True)
+        win_os.transient(app)
+        ctk.CTkLabel(win_os, text="🗺️ Suite OSINT y Geolocalización Táctica", font=("Arial", 18, "bold"), text_color="#00FFCC").pack(pady=(16, 4))
+        ctk.CTkLabel(win_os, text="Mapas satelitales Dark Mode (Leaflet) para geolocalizar IPs o enjambres Wi-Fi.", font=("Arial", 12), text_color="#94A3B8").pack(pady=(0, 14))
+        ctk.CTkButton(win_os, text="🌍 1. Radar OSINT de IP (Geolocalización WAN, ASN e ISP)", height=44, font=("Arial", 13, "bold"), fg_color="#10B981", text_color="#000000", command=lambda: (win_os.destroy(), btn_geolocalizar())).pack(fill="x", padx=26, pady=7)
+        ctk.CTkButton(win_os, text="📡 2. Radar Táctico de Enjambre GeoWiFi (Triangulación BSSID)", height=44, font=("Arial", 13, "bold"), fg_color="#7C3AED", command=lambda: (win_os.destroy(), btn_geowifi())).pack(fill="x", padx=26, pady=7)
 
     h_redes = [
-        {"id": "1", "nombre": "1. Info Básica de Red e IP", "cmd": lambda: abrir_consola_y_ejecutar("INFO DE RED", logica_info_red), "nov": "Muestra IP local y pública al instante. Útil para configuraciones y diagnósticos rápidos.", "exp": "[Sockets nativos / API REST] Resuelve hostname e invoca a api.ipify.org para evadir NAT y exponer IP WAN."},
-        {"id": "2", "nombre": "2. Reparador de Red Autónomo", "cmd": lambda: abrir_consola_y_ejecutar("REPARADOR DE RED", logica_reparacion_red), "nov": "Soluciona el error 'Conectado sin internet'. Limpia DNS, renueva IP, fuerza protocolo DHCP y destruye Proxies maliciosos.", "exp": "[Autónomo] Ejecuta reseteo de Winsock, purga proxy HTTP e inyecta parámetros netsh dinámicamente forzando DHCP en interfaces activas."},
-        {"id": "3", "nombre": "3. Prueba de Conectividad (Ping/TCP)", "cmd": btn_ping, "nov": "Verifica si una web está en línea y responde correctamente, con la opción de escanear puertos específicos.", "exp": "[Microsoft OS] Llama a Test-NetConnection para trazar latencia ICMP o auditar el estado y handshake de puertos TCP."},
-        {"id": "4", "nombre": "4. Monitor Conexiones TCP", "cmd": lambda: abrir_consola_y_ejecutar("MONITOR TCP", logica_conexiones_tcp), "nov": "Escanea y muestra en tiempo real qué programas de tu computadora están conectados a internet consumiendo red.", "exp": "[Microsoft OS] Filtra la tabla de enrutamiento (Get-NetTCPConnection) y cruza el PID para revelar la ruta del ejecutable."},
-        {"id": "5", "nombre": "5. Identificar Proceso por Puerto", "cmd": btn_puerto_proceso, "nov": "Si un programa falla porque 'el puerto está en uso', descubre exactamente qué aplicación lo bloquea en la sombra.", "exp": "[Microsoft OS] Interroga puertos locales activos y extrae el OwningProcess mapeando la ruta física del binario."},
-        {"id": "6", "nombre": "6. Auditoría y Migración Wi-Fi", "cmd": btn_wifi, "nov": "Extrae las contraseñas Wi-Fi del equipo, evalúa si son fáciles de hackear y busca en la Dark Web si ya han sido filtradas. También permite hacer respaldos.", "exp": "[Fusión KeyHunter] Parsea XML nativo de 'netsh wlan'. Incorpora algoritmo de Regex para entropía de contraseñas y consulta hashes SHA-1 contra la API k-Anonymity de HaveIBeenPwned."},
-        {"id": "7", "nombre": "7. Generador Universal de QR", "cmd": btn_generador_qr, "nov": "Crea códigos QR instantáneos para compartir tu Wi-Fi o páginas web. Se guarda en el Escritorio listo para imprimir.", "exp": "[API REST] Ensambla URIs dinámicas (WIFI:T:WPA o Texto/URL) y descarga la matriz PNG evitando dependencias externas."},
-        {"id": "8", "nombre": "8. Radar OSINT de IP (Geolocalización)", "cmd": btn_geolocalizar, "nov": "Rastrea la ubicación exacta, ciudad, código postal y proveedor de cualquier dirección IP en el mundo. Genera un mapa satelital.", "exp": "[Inteligencia OSINT] Triangulación vía ip-api.com. Extrae BGP/ASN y lat/lon. Renderiza un mapa táctico interactivo en HTML5 usando Leaflet.js incrustado (Dark Mode)."},
-        {"id": "9", "nombre": "9. Diagnóstico Wi-Fi (WlanReport)", "cmd": lambda: abrir_consola_y_ejecutar("REPORTE WI-FI", logica_reporte_wifi), "nov": "Genera un reporte web muy profesional sobre la salud de tu tarjeta Wi-Fi, mostrando un historial de caídas y desconexiones.", "exp": "[Microsoft OS] Invoca el motor nativo ETW (Event Tracing for Windows) compilando un HTML con transiciones de red."},
-        {"id": "10", "nombre": "10. Resolución DNS Inversa", "cmd": btn_dns_res, "nov": "Convierte el nombre de cualquier página web (ej. google.com) en su dirección IP numérica real de servidores.", "exp": "[Microsoft OS] Utiliza Resolve-DnsName interrumpiendo la caché local para interrogar servidores raíz sobre registros A/CNAME."},
-        {"id": "11", "nombre": "11. Gestor Avanzado de Hosts", "cmd": btn_bloquear_web, "nov": "Bloquea páginas, restaura accesos específicos o resetea el archivo Hosts a configuración de fábrica al instante.", "exp": "[OS Base] Gestor dinámico del archivo nativo drivers/etc/hosts. Permite inyección, limpieza quirúrgica y restauración global con purga de caché DNS inmediata."},
-        {"id": "12", "nombre": "12. Abrir Puertos Firewall", "cmd": btn_abrir_puerto, "nov": "Crea reglas rápidas para permitir que juegos o programas se comuniquen libremente sin que el antivirus los bloquee.", "exp": "[Microsoft OS] Inserta reglas directas Inbound en Defender Firewall mediante netsh, habilitando flujos TCP/UDP."},
-        {"id": "13", "nombre": "13. Purgar Historial Wi-Fi", "cmd": lambda: abrir_consola_y_ejecutar("PURGAR WI-FI", logica_purgar_wifi_historial), "nov": "Elimina por completo todas las redes memorizadas en tu PC para resolver problemas de conexión por claves viejas.", "exp": "[Microsoft OS] Emplea un wildcard en la interfaz CLI de WLAN (profile name=* i=*) truncando la base de perfiles."},
-        {"id": "14", "nombre": "14. Reset Firewall a Fábrica", "cmd": lambda: abrir_consola_y_ejecutar("RESET FIREWALL", logica_reset_firewall), "nov": "Restaura las defensas y bloqueos de Windows a su estado original. Útil si bloqueaste tu propio internet por error.", "exp": "[Microsoft OS] Reset absoluto de Advanced Firewall, reconstruyendo tablas y eliminando GPOs de terceros."},
-        {"id": "15", "nombre": "15. Purgar Caché ARP", "cmd": lambda: abrir_consola_y_ejecutar("PURGAR ARP", logica_limpiar_arp), "nov": "Obliga a tu computadora a volver a identificar los equipos físicos de tu red. Útil si cambiaste de router recientemente.", "exp": "[Protocolo ARP] Ejecuta arp -d * para vaciar la tabla estática de traducción de IPs a direcciones físicas MAC."},
-        {"id": "16", "nombre": "16. Optimizador Avanzado de DNS", "cmd": btn_dns_opt, "nov": "Escudo perimetral a medida: Acelera tu red, bloquea anuncios en todo el sistema, frena el malware o activa un filtro familiar anti-adultos.", "exp": "[Inyección PS] Despliega 11 perfiles de filtrado perimetral. Inyecta arreglos de IPs públicas vía Set-DnsClientServerAddress en las interfaces activas (AdGuard, Quad9, Mullvad, ControlD, etc)."},
-        {"id": "17", "nombre": "17. Gestionar Sesiones SMB", "cmd": lambda: abrir_consola_y_ejecutar("SESIONES SMB", logica_sesiones_smb), "nov": "Detecta al instante si alguien más en tu misma red LAN está accediendo a tus carpetas compartidas sin tu permiso.", "exp": "[Microsoft OS] Audita el servicio Server Message Block (SMB) usando Get-SmbSession, revelando clientes conectados."},
-        {"id": "18", "nombre": "18. Radar Wi-Fi de Espectro", "cmd": lambda: abrir_consola_y_ejecutar("RADAR WI-FI", logica_radar_wifi), "nov": "Escanea a tu alrededor para ver todas las redes Wi-Fi (incluso ocultas), señal exacta y canales menos saturados.", "exp": "[Microsoft OS] Despliega un loop temporal sobre mode=bssid para realizar barridos de radiofrecuencia e intensidad."},
-        {"id": "19", "nombre": "19. Auditoría Latencia (Microcortes)", "cmd": btn_latencia, "nov": "Envía paquetes de forma continua para detectar pequeñas caídas ocultas de internet que causan lag en juegos o llamadas.", "exp": "[Python/ICMP] Combina un loop de Pings discretos con módulo datetime logueando latencia (ms) para cazar timeouts."},
-        {"id": "20", "nombre": "20. Radar de Puertos Avanzado", "cmd": btn_escaner, "nov": "Motor multihilo. Auto-detecta tu equipo o escanea redes externas en milisegundos buscando posibles vectores de ataque o puertas traseras.", "exp": "[Asíncrono Multihilo] Despliega 16 hilos en paralelo (ThreadPoolExecutor) para ataque simultáneo sobre puertos TCP letales. Incluye resolución automática de DNS local."},
-        {"id": "21", "nombre": "21. Crear Servidor NAS Compartido", "cmd": btn_nas, "nov": "Transforma cualquier carpeta de tu PC en un servidor rápido para que celulares o TVs puedan acceder a su contenido.", "exp": "[Microsoft OS] Automatiza New-SmbShare concediendo permisos universales y adaptando dinámicamente el Firewall local."},
-        {"id": "22", "nombre": "22. Auditar Caché DNS Web", "cmd": lambda: abrir_consola_y_ejecutar("AUDITAR DNS", logica_auditar_cache_dns), "nov": "Revela una lista oculta de las páginas web a las que esta PC se ha conectado silenciosamente de fondo.", "exp": "[Microsoft OS] Volcado directo del búfer interno del resolver DNS de Windows, exponiendo registros de conexión temporal."},
-        {"id": "23", "nombre": "23. Visualizador de Tráfico de Red", "cmd": lambda: abrir_consola_y_ejecutar("SNIFFNET", logica_sniffnet), "nov": "Mapea tu internet en tiempo real. Muestra gráficas de descarga, analiza protocolos e identifica el país de los servidores.", "exp": "[Forense Sniffnet Rust] Ejecutable ultraligero que intercepta sockets mediante Pcap. Posee secuencia de despliegue silencioso de dependencias WinPcap y GUI analítica."},
-        {"id": "24", "nombre": "24. Escáner Forense Táctico (Nmap)", "cmd": btn_nmap_win, "nov": "Mapea los puertos abiertos, detecta los sistemas operativos y busca debilidades en cualquier equipo conectado a la red.", "exp": "[Motor Nmap Portátil] Despliegue ghost de la suite Nmap. Incorpora evasión de Ping (-Pn) y detección profunda de S.O. Vuelca logs interactivos."},
-        {"id": "25", "nombre": "25. Reparar Visibilidad LAN", "cmd": lambda: abrir_consola_y_ejecutar("VISIBILIDAD RED", logica_visibilidad_lan), "nov": "Soluciona el problema de no poder ver a otras computadoras en la red para compartir archivos o impresoras.", "exp": "[Microsoft OS] Automatiza el arranque de demonios PnP y FDResPub. Habilita reglas Inbound/Outbound del Firewall para Network Discovery."},
-        {"id": "26", "nombre": "26. Auditor Web Forense (DirBuster/Banner)", "cmd": btn_auditor_web, "nov": "Analiza servidores web o routers locales. Extrae la tecnología que utilizan y busca paneles de administrador ocultos o copias de seguridad expuestas.", "exp": "[Fusión DirBuster/Banner] Realiza Banner Grabbing HTTP/HTTPS extrayendo cabeceras (Server, X-Powered-By) e inyecta un fuzzer táctico de directorios concurrentes con manejo de excepciones HTTP."},
-        {"id": "27", "nombre": "27. Radar Táctico de Enjambre (GeoWiFi)", "cmd": btn_geowifi, "nov": "Triangula en un mapa interactivo el enjambre de redes a tu alrededor o localiza routers remotos, evadiendo bloqueos de bases de datos OSINT.", "exp": "[OSINT Enjambre] Captura BSSIDs locales mediante netsh y triangula el epicentro usando concurrent.futures. Incluye fallback automático de puente a Wigle.net si el servidor cae."},
-        {"id": "28", "nombre": "28. Radar Financiero y Laboratorio API", "cmd": lambda: abrir_consola_y_ejecutar("RADAR FINANCIERO", logica_cotizador_divisas), "nov": "Consulta en tiempo real la tasa del Dólar y el Euro frente al Peso Colombiano. Incluye una calculadora inteligente y un laboratorio que te enseña cómo el código extrae estos datos de internet.", "exp": "[API REST + JSON] Ejecuta un Request asíncrono hacia open.er-api.com decodificando diccionarios JSON. Mapea la tasa de conversión flotante y re-renderiza una GUI reactiva calculando conversiones al vuelo sin dependencias externas."},
-        {"id": "29", "nombre": "29. Laboratorio Forense Anti-Phishing", "cmd": lambda: abrir_consola_y_ejecutar("ANTI-PHISHING", logica_analizador_phishing), "nov": "Detecta si un correo electrónico es falso o real. Pega el código original del correo y la herramienta analizará las firmas de seguridad y geolocalizará la IP del remitente.", "exp": "[Fusión OSINT + Regex] Módulo 2 en 1. Parsea cabeceras crudas (RFC 5322) usando Regex para validar firmas criptográficas SPF/DKIM/DMARC. Extrae la IP de origen y pivota hacia ip-api.com para trazar el ASN/ISP."},
-        {"id": "30", "nombre": "30. Decodificador Forense y Hashing Senior (Scrypt + Salt / CyberChef)", "cmd": lambda: abrir_consola_y_ejecutar("LABORATORIO DATOS", logica_decodificador_forense), "nov": "Protege contraseñas con nivel Senior (Scrypt + Salt único por usuario) demostrando por qué no se debe usar MD5 ni cifrado reversible, verifica claves sin descifrarlas y traduce códigos Base64, Hex y Binario.", "exp": "[KDF hashlib.scrypt + CSPRNG Salt + Constant-Time HMAC] Deriva claves con memoria endurecida (n=16384, r=8, p=1) y Salt de 128 bits, valida pruebas de conocimiento vía hmac.compare_digest anti-Timing Attack e identifica firmas Bcrypt/Argon2/SHA."},
-        {"id": "31", "nombre": "31. Centro de Blindaje Perimetral, Código y Comando Cyber Teams (Red/Blue/Purple)", "cmd": lambda: logica_laboratorio_vulnerabilidades_web(None), "nov": "5 herramientas en 1 (Arquitectura de 6 Cyber Teams): Audita y blinda puertos en el Firewall, descubre subdominios expuestos, audita la seguridad de páginas web, repara vulnerabilidades en tu código (Yellow Team) y ejecuta simulaciones Purple Team (Ataque vs Defensa) con Actas de Auditoría (White Team).", "exp": "[Suite 6 Cyber Teams: Red / Blue / Purple / White / Yellow / Green] Integra correlación Attack <-> Defend en vivo, telemetría SOC (Get-MpComputerStatus / Firewall Profiles), generación de Actas ROE firmadas con SHA-256, consulta crt.sh y análisis estático DevSecOps."},
+        {"id": "1", "nombre": "1. Centro de Diagnóstico y Conectividad de Red (IP · Ping/TCP · Latencia · DNS)", "cmd": btn_centro_conectividad, "nov": "4 en 1: Muestra IP local/pública e ipconfig /all, prueba conectividad Ping/TCP, detecta microcortes continuos y realiza resolución DNS inversa.", "exp": "[Fusión Sockets/ipify + Test-NetConnection + ICMP Monitor + Resolve-DnsName] Unifica todo el diagnóstico inicial de conectividad en un solo panel."},
+        {"id": "2", "nombre": "2. Centro de Rescate y Reparación de Red (DHCP · Winsock · ARP · LAN · .BAT)", "cmd": btn_reparacion_red, "nov": "Soluciona 'Conectado sin internet' en orden correcto (Modo Rápido sin reinicio o Modo Profundo), purga caché ARP, repara visibilidad de equipos en LAN y exporta un .BAT portable para clientes.", "exp": "[Netsh DHCP-First + Get-NetAdapter + ARP + PnP/FDResPub + .BAT Export] Corrige el orden de renovación IP protegiendo interfaces virtuales y verifica conectividad antes/después."},
+        {"id": "3", "nombre": "3. Suite Forense y Diagnóstico Wi-Fi (Claves · WlanReport · Espectro · Purga)", "cmd": btn_suite_wifi, "nov": "4 en 1: Extrae contraseñas Wi-Fi auditándolas en HaveIBeenPwned (con backup XML), genera el reporte HTML oficial WlanReport, escanea espectro/canales y purga perfiles memorizados.", "exp": "[Fusión KeyHunter XML + ETW WlanReport + BSSID Scanner + Profile Purge] Control integral del subsistema inalámbrico Windows."},
+        {"id": "4", "nombre": "4. Monitor de Conexiones y Escáner de Puertos (TCP · PID · FastScan · Nmap)", "cmd": btn_monitor_puertos, "nov": "4 en 1: Audita programas conectados por TCP en vivo, descubre qué app bloquea un puerto local, escanea puertos a alta velocidad (multihilo) o lanza Nmap táctico.", "exp": "[Get-NetTCPConnection + ThreadPoolExecutor + Nmap Portable] Centraliza telemetría de sockets locales y auditoría de puertos de red."},
+        {"id": "5", "nombre": "5. Gestor de Firewall y Bloqueo Perimetral (Hosts · Puertos · Reset)", "cmd": btn_firewall_hosts, "nov": "3 en 1: Bloquea o restaura páginas web desde el archivo Hosts, crea reglas rápidas para abrir puertos TCP/UDP en Firewall o restaura el Firewall a fábrica.", "exp": "[drivers/etc/hosts + netsh advfirewall] Control unificado de bloqueo de dominios y reglas de entrada del Firewall."},
+        {"id": "6", "nombre": "6. Escudo de Privacidad y Red Cifrada (DNS/DoH · WARP · Tor · Wi-Fi/VPN · Caché DNS)", "cmd": btn_dns_opt, "nov": "Panel visual estilo Entropy Shield: 11 perfiles DNS con cifrado DoH nativo, Cloudflare WARP, Tor/I2P aislado, bloqueo IPv6, Leak Test (4 fugas), Auditoría Wi-Fi/VPN (0-100 pts), Caché DNS local, Onion Drop y botón Panic.", "exp": "[DoH Nativo + WARP + Tor/I2P + Auditoría Wi-Fi/ARP + displaydns • Inspirado en Entropy Shield (berk-kucuk · MIT)] Suite completa de cifrado y auditoría anti-fugas."},
+        {"id": "7", "nombre": "7. Centro de Compartición de Red (NAS LAN · Sesiones SMB · Onion Drop .onion)", "cmd": btn_nas, "nov": "3 en 1: Transforma cualquier carpeta en servidor NAS local (LAN), audita quién está conectado a tus carpetas compartidas (SMB) o compártela por internet como enlace efímero .onion por Tor sin abrir puertos.", "exp": "[New-SmbShare + Get-SmbSession + Tor Hidden Service v3] Combina compartición LAN segura con publicación efímera .onion protegida por PIN."},
+        {"id": "8", "nombre": "8. Suite OSINT y Geolocalización Táctica (IP + GeoWiFi)", "cmd": btn_suite_osint, "nov": "2 en 1: Geolocaliza cualquier dirección IP (ISP, ASN, ciudad) o triangula redes Wi-Fi cercanas/remotas sobre mapas satelitales interactivos en modo oscuro.", "exp": "[ip-api.com + BSSID Triangulation + Leaflet.js Dark Mode] Unifica inteligencia geográfica de IP WAN y enjambre inalámbrico."},
+        {"id": "9", "nombre": "9. Visualizador de Tráfico de Red en Vivo (Sniffnet)", "cmd": lambda: abrir_consola_y_ejecutar("SNIFFNET", logica_sniffnet), "nov": "Mapea tu internet en tiempo real. Muestra gráficas de descarga, analiza protocolos e identifica el país de los servidores.", "exp": "[Forense Sniffnet Rust] Ejecutable ultraligero que intercepta sockets mediante Pcap con interfaz analítica visual."},
+        {"id": "10", "nombre": "10. Radar Financiero, Lab API y Cotizador ROI por Valor (Apps & Soporte)", "cmd": lambda: abrir_consola_y_ejecutar("RADAR FINANCIERO Y ROI", logica_cotizador_divisas), "nov": "2 en 1: Consulta tasas en vivo (Dólar/Euro/COP) con Laboratorio API y calcula cuánto cobrar por tus apps o servicios técnicos según el ahorro real del cliente (Setup + Soporte + propuesta HTML/PDF).", "exp": "[API REST open.er-api + Value-Based Pricing / ROI Engine • Inspirado en @claudecode_es] Cruza divisas en tiempo real, calcula Payback y exporta propuesta ejecutiva HTML."},
+        {"id": "11", "nombre": "11. Laboratorio Forense Anti-Phishing (SPF / DKIM / DMARC)", "cmd": lambda: abrir_consola_y_ejecutar("ANTI-PHISHING", logica_analizador_phishing), "nov": "Detecta si un correo electrónico es falso o real. Pega el código original del correo para verificar firmas criptográficas y geolocalizar la IP del remitente.", "exp": "[OSINT + Regex RFC 5322] Valida firmas SPF/DKIM/DMARC y rastrea el servidor de origen vía ip-api.com."},
+        {"id": "12", "nombre": "12. Centro de Blindaje, DirBuster, Cyber Teams y Cyber Kill Chain (7 Fases)", "cmd": lambda: logica_laboratorio_vulnerabilidades_web(None), "nov": "6 pestañas en 1: Escudo de puertos/subdominios, Auditor Web + Fuzzer DirBuster + DNS/Cookies, Auditor de Código (Yellow Team), Manual Anti-Ataques, Comando Cyber Teams (Purple/Blue/White) y Cyber Kill Chain (7 fases + Reto SOC).", "exp": "[Suite 6 Cyber Teams + DirBuster + Cyber Kill Chain • Inspirado en @n4zar1.cyber] Centraliza defensa perimetral, fuzzing web, DevSecOps y auditoría real de las 7 fases."},
     ]
-    construir_vista_dinamica("🌐 Redes e Internet", "🔍 Buscar (Ej: dns, 16, wifi)...", h_redes)
+    construir_vista_dinamica("🌐 Redes e Internet", "🔍 Buscar (Ej: wifi, dns, nmap, kill chain, roi)...", h_redes)
 
 def logica_boton_panico(log):
     import psutil, ctypes, time, threading
@@ -9596,52 +15590,1782 @@ def logica_boton_panico(log):
 
     threading.Thread(target=actualizar_sensores, daemon=True).start()
 
-    # --- PROTOCOLO DE PÁNICO (PURGA QUIRÚRGICA EXTENDIDA) ---
+    # --- PROTOCOLO DE PÁNICO (USA EL MOTOR KERNEL PROFUNDO) ---
     def ejecutar_panico():
-        if messagebox.askyesno("⚠️ ALERTA CRÍTICA", "Se cerrarán forzosamente TODOS los navegadores web y procesos basura en segundo plano.\n\nADVERTENCIA: Si tienes documentos de Word/Excel sin guardar, guárdalos antes de continuar.\n\n¿Estás seguro de ejecutar el Protocolo de Pánico?"):
-            log("\n[!] PROTOCOLO DE PÁNICO INICIADO.")
-            log("[*] Ejecutando purga de aplicaciones consumidoras y telemetría basura...")
-            
-            # Catálogo de exterminio dinámico (Navegadores, Juegos y Basura detectada en RAM)
-            apps_pesadas = [
-                'chrome.exe', 'msedge.exe', 'brave.exe', 'firefox.exe', 'opera.exe',
-                'discord.exe', 'steam.exe', 'epicgames.exe', 'teams.exe', 'skype.exe',
-                'spotify.exe', 'iexplore.exe', 'whatsapp.exe', 'code.exe',
-                'webview2', 'lenovovantage', 'widget', 'glidex', 'fdm.exe',
-                'notifyme.exe', 'copilot', 'mspcmanager', 'batterywidget'
-            ]
-            muertos = 0
-            
-            # 1. Matar aplicaciones y bloatware mediante coincidencia flexible de texto
-            for proc in psutil.process_iter(['name']):
-                try:
-                    nombre_proceso = proc.info['name'].lower()
-                    # Si el nombre del proceso contiene alguna palabra clave del catálogo
-                    if any(objetivo in nombre_proceso for objetivo in apps_pesadas):
-                        proc.kill()
-                        muertos += 1
-                except: pass
-            
-            log(f"    -> Se aniquilaron {muertos} procesos (incluyendo módulos WebView2 y Telemetría).")
-            log("[*] Obligando al Kernel de Windows a soltar la RAM inactiva (EmptyWorkingSet)...")
-
-            # 2. El Truco Maestro: Empty Working Set (Libera RAM de procesos del sistema sin cerrarlos)
-            liberados = 0
-            for proc in psutil.process_iter(['pid', 'name']):
-                try:
-                    # 0x0100 (PROCESS_QUERY_INFORMATION) | 0x0400 (PROCESS_QUERY_LIMITED_INFORMATION) | 0x0001 (PROCESS_VM_READ)
-                    handle = ctypes.windll.kernel32.OpenProcess(0x1F0FFF, False, proc.info['pid'])
-                    if handle:
-                        if ctypes.windll.psapi.EmptyWorkingSet(handle):
-                            liberados += 1
-                        ctypes.windll.kernel32.CloseHandle(handle)
-                except: pass
-
-            log(f"    -> Se obligó a {liberados} programas vitales a devolver memoria RAM inactiva al sistema.")
-            log("\n[+] ¡SISTEMA ESTABILIZADO! El procesador y la RAM ahora pueden respirar.")
-            messagebox.showinfo("Éxito", "Protocolo finalizado. El equipo debería sentirse mucho más rápido ahora.")
+        if messagebox.askyesno("⚠️ ALERTA CRÍTICA", "Se cerrarán forzosamente los navegadores y procesos pesados en segundo plano y se ejecutará la purga completa del Kernel (Working Sets + Modified + Standby List + Caché de Archivos).\n\nGuarda cualquier documento abierto antes de continuar.\n¿Ejecutar Protocolo de Pánico ahora?"):
+            log("\n[!] PROTOCOLO DE PÁNICO INICIADO (Motor Kernel Profundo)...")
+            res = _liberar_ram_kernel_win(cerrar_apps=True)
+            log(f"    -> Procesos pesados cerrados : {res['muertos']}")
+            log(f"    -> Working Sets recortados   : {res['procesos_recortados']}")
+            log(f"    -> RAM activa liberada       : {res['ram_liberada_mb']:.0f} MB ({res['pct_antes']:.1f}% -> {res['pct_despues']:.1f}%)")
+            log(f"    -> RAM disponible ganada     : +{res['avail_ganada_mb']:.0f} MB | Caché/Standby purgada: {res['cache_purgada_mb']:.0f} MB")
+            log(f"    -> Páginas deduplicadas      : {res['paginas_combinadas_mb']:.1f} MB | CPU reequilibrados: {res['cpu_rebal']}")
+            log("\n[+] ¡SISTEMA ESTABILIZADO!")
+            messagebox.showinfo(
+                "Protocolo de Pánico Completado",
+                f"RAM en uso: {res['used_antes_gb']:.2f} GiB -> {res['used_despues_gb']:.2f} GiB ({res['pct_antes']:.1f}% -> {res['pct_despues']:.1f}%)\n"
+                f"• RAM liberada: {res['ram_liberada_mb']:.0f} MB | Disponible ganada: +{res['avail_ganada_mb']:.0f} MB\n"
+                f"• Caché/Standby purgada: {res['cache_purgada_mb']:.0f} MB | Procesos cerrados: {res['muertos']}"
+            )
 
     ctk.CTkButton(win_panico, text="🚨 PROTOCOLO DE PÁNICO (Purga Quirúrgica)", font=("Arial", 16, "bold"), height=55, fg_color="#EF4444", hover_color="#DC2626", command=ejecutar_panico).pack(side="bottom", fill="x", padx=40, pady=30)
+
+
+def _liberar_ram_kernel_win(cerrar_apps=False):
+    """
+    Motor de liberación profunda de RAM y equilibrio de CPU a nivel de Kernel (Windows 64/32-bit).
+    Habilita privilegios SeDebug/SeProfileSingleProcess/SeIncreaseQuota y ejecuta la secuencia
+    documentada estilo Sysinternals RAMMap: EmptyWorkingSets (Kernel + per-process),
+    FlushModifiedList, PurgeStandbyList, PurgeLowPriorityStandbyList, SetSystemFileCacheSize
+    y MemoryCombinePhysicalMemoryInformation, midiendo resultados reales antes y después.
+    """
+    import os, gc, time, ctypes
+    from ctypes import wintypes
+    import psutil
+
+    resultado = {
+        "es_admin": False,
+        "privs_ok": [],
+        "muertos": 0,
+        "procesos_recortados": 0,
+        "kernel_ws_ok": False,
+        "kernel_standby_ok": False,
+        "file_cache_ok": False,
+        "paginas_combinadas_mb": 0.0,
+        "cpu_rebal": 0,
+        "used_antes_gb": 0.0,
+        "used_despues_gb": 0.0,
+        "pct_antes": 0.0,
+        "pct_despues": 0.0,
+        "ram_liberada_mb": 0.0,
+        "avail_ganada_mb": 0.0,
+        "cache_purgada_mb": 0.0,
+    }
+
+    if os.name != "nt":
+        vm0 = psutil.virtual_memory()
+        gc.collect()
+        vm1 = psutil.virtual_memory()
+        resultado.update({
+            "used_antes_gb": vm0.used / (1024**3),
+            "used_despues_gb": vm1.used / (1024**3),
+            "pct_antes": vm0.percent,
+            "pct_despues": vm1.percent,
+            "ram_liberada_mb": max(0.0, (vm0.used - vm1.used) / (1024**2)),
+            "avail_ganada_mb": max(0.0, (vm1.available - vm0.available) / (1024**2)),
+        })
+        return resultado
+
+    kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+    advapi32 = ctypes.WinDLL("advapi32", use_last_error=True)
+    psapi = ctypes.WinDLL("psapi", use_last_error=True)
+    ntdll = ctypes.WinDLL("ntdll", use_last_error=True)
+    user32 = ctypes.WinDLL("user32", use_last_error=True)
+
+    # Tipado estricto 64-bit para evitar truncamiento de handles/SIZE_T
+    c_size_t = ctypes.c_size_t
+    kernel32.GetCurrentProcess.restype = wintypes.HANDLE
+    kernel32.OpenProcess.argtypes = [wintypes.DWORD, wintypes.BOOL, wintypes.DWORD]
+    kernel32.OpenProcess.restype = wintypes.HANDLE
+    kernel32.CloseHandle.argtypes = [wintypes.HANDLE]
+    kernel32.CloseHandle.restype = wintypes.BOOL
+    kernel32.SetProcessWorkingSetSizeEx.argtypes = [wintypes.HANDLE, c_size_t, c_size_t, wintypes.DWORD]
+    kernel32.SetProcessWorkingSetSizeEx.restype = wintypes.BOOL
+    kernel32.SetSystemFileCacheSize.argtypes = [c_size_t, c_size_t, wintypes.DWORD]
+    kernel32.SetSystemFileCacheSize.restype = wintypes.BOOL
+
+    psapi.EmptyWorkingSet.argtypes = [wintypes.HANDLE]
+    psapi.EmptyWorkingSet.restype = wintypes.BOOL
+
+    ntdll.NtSetSystemInformation.argtypes = [ctypes.c_int, ctypes.c_void_p, ctypes.c_ulong]
+    ntdll.NtSetSystemInformation.restype = ctypes.c_long
+
+    class LUID(ctypes.Structure):
+        _fields_ = [("LowPart", wintypes.DWORD), ("HighPart", wintypes.LONG)]
+
+    class LUID_AND_ATTRIBUTES(ctypes.Structure):
+        _fields_ = [("Luid", LUID), ("Attributes", wintypes.DWORD)]
+
+    class TOKEN_PRIVILEGES(ctypes.Structure):
+        _fields_ = [("PrivilegeCount", wintypes.DWORD), ("Privileges", LUID_AND_ATTRIBUTES * 1)]
+
+    class PERFORMANCE_INFORMATION(ctypes.Structure):
+        _fields_ = [
+            ("cb", wintypes.DWORD),
+            ("CommitTotal", c_size_t),
+            ("CommitLimit", c_size_t),
+            ("CommitPeak", c_size_t),
+            ("PhysicalTotal", c_size_t),
+            ("PhysicalAvailable", c_size_t),
+            ("SystemCache", c_size_t),
+            ("KernelTotal", c_size_t),
+            ("KernelPaged", c_size_t),
+            ("KernelNonpaged", c_size_t),
+            ("PageSize", c_size_t),
+            ("HandleCount", wintypes.DWORD),
+            ("ProcessCount", wintypes.DWORD),
+            ("ThreadCount", wintypes.DWORD),
+        ]
+
+    class MEMORY_COMBINE_INFORMATION_EX(ctypes.Structure):
+        _fields_ = [
+            ("Handle", ctypes.c_void_p),
+            ("PagesCombined", c_size_t),
+            ("Flags", ctypes.c_ulong),
+        ]
+
+    advapi32.OpenProcessToken.argtypes = [wintypes.HANDLE, wintypes.DWORD, ctypes.POINTER(wintypes.HANDLE)]
+    advapi32.OpenProcessToken.restype = wintypes.BOOL
+    advapi32.LookupPrivilegeValueW.argtypes = [wintypes.LPCWSTR, wintypes.LPCWSTR, ctypes.POINTER(LUID)]
+    advapi32.LookupPrivilegeValueW.restype = wintypes.BOOL
+    advapi32.AdjustTokenPrivileges.argtypes = [
+        wintypes.HANDLE, wintypes.BOOL, ctypes.POINTER(TOKEN_PRIVILEGES),
+        wintypes.DWORD, ctypes.c_void_p, ctypes.c_void_p
+    ]
+    advapi32.AdjustTokenPrivileges.restype = wintypes.BOOL
+
+    psapi.GetPerformanceInfo.argtypes = [ctypes.POINTER(PERFORMANCE_INFORMATION), wintypes.DWORD]
+    psapi.GetPerformanceInfo.restype = wintypes.BOOL
+
+    user32.GetForegroundWindow.restype = wintypes.HWND
+    user32.GetWindowThreadProcessId.argtypes = [wintypes.HWND, ctypes.POINTER(wintypes.DWORD)]
+    user32.GetWindowThreadProcessId.restype = wintypes.DWORD
+
+    def _medir():
+        vm = psutil.virtual_memory()
+        cache_mb = 0.0
+        pi = PERFORMANCE_INFORMATION()
+        pi.cb = ctypes.sizeof(pi)
+        if psapi.GetPerformanceInfo(ctypes.byref(pi), pi.cb):
+            cache_mb = (pi.SystemCache * pi.PageSize) / (1024.0 * 1024.0)
+        return {
+            "used_mb": vm.used / (1024.0 * 1024.0),
+            "used_gb": vm.used / (1024.0 ** 3),
+            "avail_mb": vm.available / (1024.0 * 1024.0),
+            "pct": vm.percent,
+            "cache_mb": cache_mb,
+        }
+
+    try:
+        resultado["es_admin"] = bool(ctypes.windll.shell32.IsUserAnAdmin())
+    except Exception:
+        resultado["es_admin"] = False
+
+    antes = _medir()
+
+    # 1. Habilitar privilegios críticos de gestión de memoria en el token del proceso
+    h_token = wintypes.HANDLE()
+    TOKEN_ADJUST_PRIVILEGES = 0x0020
+    TOKEN_QUERY = 0x0008
+    SE_PRIVILEGE_ENABLED = 0x00000002
+    if advapi32.OpenProcessToken(kernel32.GetCurrentProcess(), TOKEN_ADJUST_PRIVILEGES | TOKEN_QUERY, ctypes.byref(h_token)):
+        try:
+            for priv in ("SeDebugPrivilege", "SeProfileSingleProcessPrivilege", "SeIncreaseQuotaPrivilege"):
+                luid = LUID()
+                if advapi32.LookupPrivilegeValueW(None, priv, ctypes.byref(luid)):
+                    tp = TOKEN_PRIVILEGES()
+                    tp.PrivilegeCount = 1
+                    tp.Privileges[0].Luid = luid
+                    tp.Privileges[0].Attributes = SE_PRIVILEGE_ENABLED
+                    ctypes.set_last_error(0)
+                    if advapi32.AdjustTokenPrivileges(h_token, False, ctypes.byref(tp), ctypes.sizeof(tp), None, None):
+                        if ctypes.get_last_error() == 0:
+                            resultado["privs_ok"].append(priv)
+        finally:
+            kernel32.CloseHandle(h_token)
+
+    mi_pid = os.getpid()
+    criticos = {
+        "system", "registry", "smss.exe", "csrss.exe", "wininit.exe", "winlogon.exe",
+        "services.exe", "lsass.exe", "dwm.exe", "explorer.exe", "svchost.exe",
+        "fontdrvhost.exe", "memory compression", "audiodg.exe", "sihost.exe",
+        "taskhostw.exe", "ctfmon.exe", "conhost.exe", "python.exe", "pythonw.exe"
+    }
+
+    # 2. (Opcional - Modo Pánico Extremo) Cerrar apps pesadas y renderers en segundo plano
+    if cerrar_apps:
+        apps_pesadas = [
+            "chrome.exe", "msedge.exe", "brave.exe", "firefox.exe", "opera.exe",
+            "discord.exe", "steam.exe", "epicgames.exe", "teams.exe", "ms-teams.exe",
+            "skype.exe", "spotify.exe", "iexplore.exe", "whatsapp.exe",
+            "webview2", "lenovovantage", "widget", "glidex", "fdm.exe",
+            "notifyme.exe", "copilot", "mspcmanager", "batterywidget", "onedrive.exe"
+        ]
+        for proc in psutil.process_iter(["pid", "name"]):
+            try:
+                pid_p = proc.info["pid"]
+                nom_p = (proc.info["name"] or "").lower()
+                if pid_p in (0, 4, mi_pid) or nom_p in criticos:
+                    continue
+                if any(obj in nom_p for obj in apps_pesadas):
+                    proc.kill()
+                    resultado["muertos"] += 1
+            except Exception:
+                pass
+        if resultado["muertos"] > 0:
+            time.sleep(0.35)
+
+    def _nt_mem_list(cmd_id):
+        cmd_val = ctypes.c_int(cmd_id)
+        return ntdll.NtSetSystemInformation(80, ctypes.byref(cmd_val), ctypes.sizeof(cmd_val)) == 0
+
+    # 3. Recorte masivo de Working Sets (Nivel Kernel + Nivel Proceso con permisos mínimos reales)
+    if _nt_mem_list(2):  # MemoryEmptyWorkingSets
+        resultado["kernel_ws_ok"] = True
+
+    PROCESS_SET_QUOTA = 0x0100
+    PROCESS_QUERY_INFORMATION = 0x0400
+    PROCESS_QUERY_LIMITED_INFORMATION = 0x1000
+    SIZE_T_MAX = c_size_t(-1).value
+    recortados = 0
+    for proc in psutil.process_iter(["pid"]):
+        pid_p = proc.info["pid"]
+        if pid_p in (0, 4, mi_pid):
+            continue
+        h = kernel32.OpenProcess(PROCESS_SET_QUOTA | PROCESS_QUERY_INFORMATION, False, pid_p)
+        if not h:
+            h = kernel32.OpenProcess(PROCESS_SET_QUOTA | PROCESS_QUERY_LIMITED_INFORMATION, False, pid_p)
+        if h:
+            try:
+                ok1 = bool(kernel32.SetProcessWorkingSetSizeEx(h, SIZE_T_MAX, SIZE_T_MAX, 0))
+                ok2 = bool(psapi.EmptyWorkingSet(h))
+                if ok1 or ok2:
+                    recortados += 1
+            finally:
+                kernel32.CloseHandle(h)
+    resultado["procesos_recortados"] = recortados
+
+    # 4. Volcar Modified Page List -> Purgar Standby List completa y prioridad 0 (estilo RAMMap)
+    _nt_mem_list(3)  # MemoryFlushModifiedList
+    st1 = _nt_mem_list(4)  # MemoryPurgeStandbyList
+    st2 = _nt_mem_list(5)  # MemoryPurgeLowPriorityStandbyList
+    resultado["kernel_standby_ok"] = bool(st1 or st2)
+
+    # 5. Vaciar System File Cache (Caché de archivos del sistema)
+    try:
+        if kernel32.SetSystemFileCacheSize(SIZE_T_MAX, SIZE_T_MAX, 0):
+            resultado["file_cache_ok"] = True
+    except Exception:
+        pass
+
+    # 6. Deduplicación física de páginas idénticas en RAM (Memory Combining)
+    try:
+        mci = MEMORY_COMBINE_INFORMATION_EX()
+        if ntdll.NtSetSystemInformation(130, ctypes.byref(mci), ctypes.sizeof(mci)) == 0:
+            resultado["paginas_combinadas_mb"] = (mci.PagesCombined * 4096.0) / (1024.0 * 1024.0)
+    except Exception:
+        pass
+
+    # 7. Segunda pasada breve tras vaciar Modified/Standby para barrer páginas huérfanas
+    time.sleep(0.25)
+    _nt_mem_list(2)
+    _nt_mem_list(4)
+    gc.collect()
+
+    # 8. Equilibrio de CPU: bajar prioridad a consumidores en segundo plano (>12% CPU, no ventana activa)
+    fg_pid = 0
+    try:
+        hwnd = user32.GetForegroundWindow()
+        if hwnd:
+            pid_fg = wintypes.DWORD(0)
+            user32.GetWindowThreadProcessId(hwnd, ctypes.byref(pid_fg))
+            fg_pid = pid_fg.value
+    except Exception:
+        fg_pid = 0
+
+    try:
+        psutil.cpu_percent(interval=None)
+        muestras = []
+        for p in psutil.process_iter(["pid", "name"]):
+            try:
+                p.cpu_percent(interval=None)
+                muestras.append(p)
+            except Exception:
+                pass
+        time.sleep(0.25)
+        for p in muestras:
+            try:
+                pid_p = p.info["pid"]
+                nom_p = (p.info["name"] or "").lower()
+                if pid_p in (0, 4, mi_pid, fg_pid) or nom_p in criticos:
+                    continue
+                if p.cpu_percent(interval=None) >= 12.0:
+                    if p.nice() == psutil.NORMAL_PRIORITY_CLASS:
+                        p.nice(psutil.BELOW_NORMAL_PRIORITY_CLASS)
+                        resultado["cpu_rebal"] += 1
+            except Exception:
+                pass
+    except Exception:
+        pass
+
+    despues = _medir()
+    resultado.update({
+        "used_antes_gb": antes["used_gb"],
+        "used_despues_gb": despues["used_gb"],
+        "pct_antes": antes["pct"],
+        "pct_despues": despues["pct"],
+        "ram_liberada_mb": max(0.0, antes["used_mb"] - despues["used_mb"]),
+        "avail_ganada_mb": max(0.0, despues["avail_mb"] - antes["avail_mb"]),
+        "cache_purgada_mb": max(0.0, antes["cache_mb"] - despues["cache_mb"]),
+    })
+    return resultado
+
+
+def _neutralizar_persistente_win(tipo, objetivo_id):
+    """
+    Neutraliza de forma PERSISTENTE (anti-reinicio) un Proceso o Servicio Windows.
+    - Para Servicio: detiene, deshabilita (sc config + registro Start=4 + quita recovery/triggers),
+      detecta servicios por usuario (_xxxxx) y bloquea también su plantilla base, y deshabilita
+      tareas programadas que lo reactiven. Verifica lectura real en Registro.
+    - Para Proceso: captura rutas .exe antes de matar, cierra árbol completo, limpia Run/RunOnce,
+      marca StartupApproved como deshabilitado, quita accesos directos de carpetas Startup,
+      deshabilita Tareas Programadas asociadas, deshabilita Servicios Windows vinculados a ese .exe
+      y desactiva StartupTasks UWP (Microsoft Store / WindowsApps).
+    """
+    import os, re, subprocess, winreg
+    import psutil
+
+    si = subprocess.STARTUPINFO()
+    si.dwFlags |= subprocess.STARTF_USESHOWWINDOW
+
+    rep = {
+        "procesos_muertos": 0,
+        "servicios_deshabilitados": [],
+        "servicios_protegidos": [],
+        "run_eliminados": [],
+        "startup_approved_bloqueados": [],
+        "carpetas_inicio_eliminadas": [],
+        "tareas_deshabilitadas": [],
+        "uwp_startup_bloqueados": [],
+    }
+
+    def _run_hidden(cmd, shell=False, timeout=10):
+        try:
+            return subprocess.run(cmd, shell=shell, capture_output=True, text=True, encoding="utf-8", errors="ignore", startupinfo=si, timeout=timeout)
+        except Exception:
+            return None
+
+    def _deshabilitar_tareas_por_patrones(patrones):
+        pats_limpios = [p.lower().strip() for p in patrones if p and len(p.strip()) >= 4]
+        if not pats_limpios:
+            return
+        pats_ps = ",".join("'" + p.replace("'", "''") + "'" for p in set(pats_limpios))
+        ps_cmd = (
+            f"$pats = @({pats_ps}); "
+            "$tasks = Get-ScheduledTask -ErrorAction SilentlyContinue | Where-Object { $_.State -ne 'Disabled' }; "
+            "foreach ($t in $tasks) { "
+            "  $blob = ($t.TaskPath + ' ' + $t.TaskName + ' ' + (($t.Actions | ForEach-Object { $_.Execute + ' ' + $_.Arguments }) -join ' ')).ToLower(); "
+            "  foreach ($p in $pats) { "
+            "    if ($blob.Contains($p)) { "
+            "      try { Disable-ScheduledTask -TaskName $t.TaskName -TaskPath $t.TaskPath -ErrorAction Stop | Out-Null; Write-Output ($t.TaskPath + $t.TaskName) } catch {} "
+            "      break "
+            "    } "
+            "  } "
+            "}"
+        )
+        r = _run_hidden(["powershell", "-NoProfile", "-Command", ps_cmd], timeout=14)
+        if r and r.stdout:
+            for lin in r.stdout.splitlines():
+                t_nom = lin.strip()
+                if t_nom and t_nom not in rep["tareas_deshabilitadas"]:
+                    rep["tareas_deshabilitadas"].append(t_nom)
+
+    def _deshabilitar_servicio_profundo(srv_name):
+        if not srv_name:
+            return
+        # Detectar sufijo dinámico de servicios por usuario (ej. OneSyncSvc_71807 -> OneSyncSvc)
+        base_name = re.sub(r"_[0-9a-fA-F]{4,8}$", "", srv_name)
+        objetivos = [srv_name]
+        if base_name and base_name.lower() != srv_name.lower():
+            objetivos.append(base_name)
+            try:
+                for s in psutil.win_service_iter():
+                    sn = s.name()
+                    if sn.lower().startswith(base_name.lower() + "_") and sn not in objetivos:
+                        objetivos.append(sn)
+            except Exception:
+                pass
+
+        for target in objetivos:
+            _run_hidden(f'sc stop "{target}"', shell=True, timeout=6)
+            _run_hidden(f'sc config "{target}" start= disabled', shell=True, timeout=6)
+            _run_hidden(f'sc failure "{target}" reset= 0 actions= ""', shell=True, timeout=5)
+            _run_hidden(f'sc triggerinfo "{target}" delete', shell=True, timeout=5)
+
+            # Refuerzo directo en Registro + verificación real de persistencia
+            reg_path = rf"SYSTEM\CurrentControlSet\Services\{target}"
+            verificado = False
+            try:
+                with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, reg_path, 0, winreg.KEY_SET_VALUE | winreg.KEY_QUERY_VALUE) as k:
+                    winreg.SetValueEx(k, "Start", 0, winreg.REG_DWORD, 4)
+                    try:
+                        winreg.SetValueEx(k, "DelayedAutostart", 0, winreg.REG_DWORD, 0)
+                    except Exception:
+                        pass
+                    val_leido, _ = winreg.QueryValueEx(k, "Start")
+                    verificado = (val_leido == 4)
+            except Exception:
+                try:
+                    with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, reg_path, 0, winreg.KEY_READ) as k:
+                        val_leido, _ = winreg.QueryValueEx(k, "Start")
+                        verificado = (val_leido == 4)
+                except Exception:
+                    verificado = False
+
+            if verificado:
+                if target not in rep["servicios_deshabilitados"]:
+                    rep["servicios_deshabilitados"].append(target)
+            else:
+                if target not in rep["servicios_protegidos"]:
+                    rep["servicios_protegidos"].append(target)
+
+        _deshabilitar_tareas_por_patrones([srv_name, base_name])
+
+    if tipo == "Servicio":
+        _deshabilitar_servicio_profundo(objetivo_id)
+        return rep
+
+    # --- MODO PROCESO ---
+    exe_name = os.path.basename(str(objetivo_id)).strip()
+    exe_low = exe_name.lower()
+    stem = os.path.splitext(exe_low)[0]
+
+    # 1. Capturar rutas reales del ejecutable ANTES de cerrarlo
+    exe_paths = set()
+    for p in psutil.process_iter(["pid", "name", "exe"]):
+        try:
+            if (p.info["name"] or "").lower() == exe_low:
+                if p.info.get("exe"):
+                    exe_paths.add(p.info["exe"].lower())
+        except Exception:
+            pass
+
+    # 2. Finalizar árbol de procesos
+    _run_hidden(f'taskkill /F /IM "{exe_name}" /T', shell=True, timeout=6)
+    for p in psutil.process_iter(["pid", "name"]):
+        try:
+            if (p.info["name"] or "").lower() == exe_low:
+                p.kill()
+                rep["procesos_muertos"] += 1
+        except Exception:
+            pass
+    if rep["procesos_muertos"] == 0:
+        rep["procesos_muertos"] = 1  # taskkill ya lo cerró
+
+    patrones_busqueda = {exe_low}
+    patrones_busqueda.update(exe_paths)
+    if len(stem) >= 5:
+        patrones_busqueda.add(stem)
+
+    def _coincide_texto(txt):
+        tl = str(txt or "").lower()
+        return any(p in tl for p in patrones_busqueda)
+
+    # 3. Limpiar entradas Run y RunOnce (HKCU, HKLM, WOW6432Node)
+    ramas_run = [
+        ("HKCU\\Run", winreg.HKEY_CURRENT_USER, r"Software\Microsoft\Windows\CurrentVersion\Run"),
+        ("HKCU\\RunOnce", winreg.HKEY_CURRENT_USER, r"Software\Microsoft\Windows\CurrentVersion\RunOnce"),
+        ("HKLM\\Run", winreg.HKEY_LOCAL_MACHINE, r"Software\Microsoft\Windows\CurrentVersion\Run"),
+        ("HKLM\\RunOnce", winreg.HKEY_LOCAL_MACHINE, r"Software\Microsoft\Windows\CurrentVersion\RunOnce"),
+        ("HKLM\\WOW6432\\Run", winreg.HKEY_LOCAL_MACHINE, r"SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Run"),
+        ("HKLM\\WOW6432\\RunOnce", winreg.HKEY_LOCAL_MACHINE, r"SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\RunOnce"),
+    ]
+    nombres_run_encontrados = set()
+    for etiq, hive, rpath in ramas_run:
+        try:
+            with winreg.OpenKey(hive, rpath, 0, winreg.KEY_READ | winreg.KEY_SET_VALUE) as k:
+                a_borrar = []
+                for i in range(winreg.QueryInfoKey(k)[1]):
+                    nom, val, _ = winreg.EnumValue(k, i)
+                    if _coincide_texto(nom) or _coincide_texto(val):
+                        a_borrar.append(nom)
+                for nom in a_borrar:
+                    try:
+                        winreg.DeleteValue(k, nom)
+                        rep["run_eliminados"].append(f"{etiq}\\{nom}")
+                        nombres_run_encontrados.add(nom.lower())
+                    except Exception:
+                        pass
+        except Exception:
+            pass
+
+    # 4. Marcar como DESHABILITADO en StartupApproved (mismo mecanismo que Administrador de Tareas)
+    ramas_approved = [
+        (winreg.HKEY_CURRENT_USER, r"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run"),
+        (winreg.HKEY_CURRENT_USER, r"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run32"),
+        (winreg.HKEY_CURRENT_USER, r"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\StartupFolder"),
+        (winreg.HKEY_LOCAL_MACHINE, r"SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run"),
+        (winreg.HKEY_LOCAL_MACHINE, r"SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run32"),
+        (winreg.HKEY_LOCAL_MACHINE, r"SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\StartupFolder"),
+    ]
+    bytes_deshab = bytes([3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0])
+    for hive, rpath in ramas_approved:
+        try:
+            with winreg.OpenKey(hive, rpath, 0, winreg.KEY_READ | winreg.KEY_SET_VALUE) as k:
+                for i in range(winreg.QueryInfoKey(k)[1]):
+                    nom, _, _ = winreg.EnumValue(k, i)
+                    if _coincide_texto(nom) or nom.lower() in nombres_run_encontrados:
+                        try:
+                            winreg.SetValueEx(k, nom, 0, winreg.REG_BINARY, bytes_deshab)
+                            if nom not in rep["startup_approved_bloqueados"]:
+                                rep["startup_approved_bloqueados"].append(nom)
+                        except Exception:
+                            pass
+        except Exception:
+            pass
+
+    # 5. Eliminar accesos directos en carpetas Startup (Usuario y Común)
+    startup_dirs = [
+        os.path.join(os.environ.get("APPDATA", ""), r"Microsoft\Windows\Start Menu\Programs\Startup"),
+        os.path.join(os.environ.get("PROGRAMDATA", r"C:\ProgramData"), r"Microsoft\Windows\Start Menu\Programs\Startup"),
+    ]
+    for sdir in startup_dirs:
+        if not sdir or not os.path.isdir(sdir):
+            continue
+        for fname in os.listdir(sdir):
+            fpath = os.path.join(sdir, fname)
+            match_directo = _coincide_texto(fname)
+            if not match_directo and fname.lower().endswith(".lnk"):
+                fp_esc = fpath.replace("'", "''")
+                r_lnk = _run_hidden(
+                    ["powershell", "-NoProfile", "-Command", f"(New-Object -ComObject WScript.Shell).CreateShortcut('{fp_esc}').TargetPath"],
+                    timeout=5
+                )
+                if r_lnk and _coincide_texto(r_lnk.stdout):
+                    match_directo = True
+            if match_directo:
+                try:
+                    os.remove(fpath)
+                    rep["carpetas_inicio_eliminadas"].append(fname)
+                except Exception:
+                    pass
+
+    # 6. Deshabilitar Tareas Programadas que relancen este proceso
+    _deshabilitar_tareas_por_patrones(list(patrones_busqueda))
+
+    # 7. Detectar y deshabilitar Servicios Windows vinculados a este ejecutable (PathName)
+    ps_srv = (
+        f"$exe = '{exe_low.replace(chr(39), chr(39)*2)}'; "
+        "Get-CimInstance Win32_Service -ErrorAction SilentlyContinue | "
+        "Where-Object { $_.PathName -and $_.PathName.ToLower().Contains($exe) } | "
+        "Select-Object -ExpandProperty Name"
+    )
+    r_srv = _run_hidden(["powershell", "-NoProfile", "-Command", ps_srv], timeout=10)
+    if r_srv and r_srv.stdout:
+        for lin in r_srv.stdout.splitlines():
+            sn = lin.strip()
+            if sn:
+                _deshabilitar_servicio_profundo(sn)
+
+    # 8. Deshabilitar StartupTasks UWP / Microsoft Store (WindowsApps: Teams, Copilot, Widgets, PhoneLink, etc.)
+    try:
+        base_uwp = r"Software\Classes\Local Settings\Software\Microsoft\Windows\CurrentVersion\AppModel\SystemAppData"
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, base_uwp, 0, winreg.KEY_READ) as k_root:
+            for i in range(winreg.QueryInfoKey(k_root)[0]):
+                pkg = winreg.EnumKey(k_root, i)
+                if not (_coincide_texto(pkg) or any(pkg.lower().split("_")[0] in ep for ep in exe_paths)):
+                    continue
+                pkg_path = f"{base_uwp}\\{pkg}"
+                try:
+                    with winreg.OpenKey(winreg.HKEY_CURRENT_USER, pkg_path, 0, winreg.KEY_READ) as k_pkg:
+                        for j in range(winreg.QueryInfoKey(k_pkg)[0]):
+                            sub = winreg.EnumKey(k_pkg, j)
+                            sub_path = f"{pkg_path}\\{sub}"
+                            try:
+                                with winreg.OpenKey(winreg.HKEY_CURRENT_USER, sub_path, 0, winreg.KEY_READ | winreg.KEY_SET_VALUE) as k_sub:
+                                    # Si tiene valor "State", 1 = DisabledByUser
+                                    winreg.QueryValueEx(k_sub, "State")
+                                    winreg.SetValueEx(k_sub, "State", 0, winreg.REG_DWORD, 1)
+                                    rep["uwp_startup_bloqueados"].append(f"{pkg.split('_')[0]}\\{sub}")
+                            except Exception:
+                                pass
+                except Exception:
+                    pass
+    except Exception:
+        pass
+
+    return rep
+
+
+def logica_stacer_studio(log=None, modo="windows"):
+    """
+    Monitor y Optimizador Visual Multiplataforma (Windows + Linux/WSL).
+    Dashboard de medidores semicirculares, Inicio, Limpiador, Servicios y Procesos.
+    Diseño y concepto inspirados en Stacer por Oğuzhan İnan (github.com/oguzhaninan/Stacer • GPL-3.0).
+    """
+    import os, sys, time, shutil, socket, platform, subprocess, threading, webbrowser
+    import tkinter as tk
+    from tkinter import ttk, messagebox
+    import customtkinter as ctk
+    import psutil
+
+    if log:
+        log(f"\n[*] Desplegando TREMEND Stacer Studio (Modo: {modo.upper()})...")
+
+    es_win_nativo = (os.name == "nt")
+    modo_linux = (modo == "linux")
+    tiene_wsl = bool(shutil.which("wsl")) if es_win_nativo else False
+
+    win_st = ctk.CTkToplevel(app)
+    titulo_modo = "Linux / WSL" if modo_linux else "Windows"
+    win_st.title(f"TREMEND Stacer Studio - Optimizador y Monitor ({titulo_modo})")
+    win_st.geometry("1160x700")
+    win_st.minsize(960, 580)
+
+    estado_vivo = {"activo": True, "vista": "dashboard"}
+    startupinfo = None
+    if es_win_nativo:
+        startupinfo = subprocess.STARTUPINFO()
+        startupinfo.dwFlags |= subprocess.STARTF_USESHOWWINDOW
+
+    # Estilo aislado para tablas (evita alterar otros módulos)
+    style = ttk.Style()
+    style.theme_use("default")
+    style.configure("Stacer.Treeview", background="#0F172A", foreground="#E2E8F0", fieldbackground="#0F172A", borderwidth=0, font=("Consolas", 11), rowheight=30)
+    style.map("Stacer.Treeview", background=[("selected", "#1D4ED8")])
+    style.configure("Stacer.Treeview.Heading", background="#1E293B", foreground="#38BDF8", font=("Arial", 11, "bold"), borderwidth=0)
+
+    # --- PIE DE CRÉDITOS ANCLADO AL FONDO PRIMERO (NUNCA SE RECORTA) ---
+    footer = ctk.CTkFrame(win_st, fg_color="#0B1120", height=28, corner_radius=0)
+    footer.pack(side="bottom", fill="x")
+    footer.pack_propagate(False)
+    ctk.CTkLabel(
+        footer,
+        text="Inspirado en Stacer por Oğuzhan İnan (github.com/oguzhaninan/Stacer • GPL-3.0) — Sucesor multiplataforma en Python por TREMEND",
+        font=("Consolas", 10), text_color="#64748B"
+    ).pack(side="right", padx=14, pady=4)
+
+    # --- CONTENEDOR PRINCIPAL ---
+    body = ctk.CTkFrame(win_st, fg_color="transparent")
+    body.pack(side="top", fill="both", expand=True)
+
+    # --- BARRA LATERAL ESTILO STACER ---
+    nav = ctk.CTkFrame(body, width=205, fg_color="#0F172A", corner_radius=0, border_width=1, border_color="#1E293B")
+    nav.pack(side="left", fill="y")
+    nav.pack_propagate(False)
+
+    ctk.CTkLabel(nav, text="STACER STUDIO", font=("Arial", 18, "bold"), text_color="#38BDF8").pack(pady=(18, 2))
+    ctk.CTkLabel(nav, text=f"Entorno: {titulo_modo}", font=("Consolas", 11, "bold"), text_color="#10B981").pack(pady=(0, 14))
+
+    # Botón inferior en barra lateral para abrir repo original (crédito directo)
+    ctk.CTkButton(
+        nav, text="Repo Original Stacer", font=("Arial", 11, "bold"), height=32,
+        fg_color="#1E293B", hover_color="#334155", text_color="#94A3B8",
+        command=lambda: webbrowser.open("https://github.com/oguzhaninan/Stacer")
+    ).pack(side="bottom", fill="x", padx=12, pady=12)
+
+    panel_contenido = ctk.CTkFrame(body, fg_color="transparent")
+    panel_contenido.pack(side="right", fill="both", expand=True, padx=16, pady=14)
+
+    botones_nav = {}
+
+    def limpiar_vista():
+        for w in panel_contenido.winfo_children():
+            w.destroy()
+
+    def marcar_nav(clave):
+        estado_vivo["vista"] = clave
+        for k, b in botones_nav.items():
+            if k == clave:
+                b.configure(fg_color="#2563EB", text_color="#FFFFFF")
+            else:
+                b.configure(fg_color="transparent", text_color="#CBD5E1")
+
+    def ejecutar_en_linux(cmd_bash):
+        try:
+            if not es_win_nativo:
+                r = subprocess.run(cmd_bash, shell=True, capture_output=True, text=True, timeout=8)
+                return r.stdout
+            elif tiene_wsl:
+                r = subprocess.run(["wsl", "-e", "bash", "-c", cmd_bash], capture_output=True, text=True, timeout=8, startupinfo=startupinfo)
+                return r.stdout
+        except Exception:
+            pass
+        return ""
+
+    # ====================================================================
+    # VISTA 1: DASHBOARD (3 MEDIDORES SEMICIRCULARES ESTILO STACER)
+    # ====================================================================
+    def mostrar_dashboard():
+        marcar_nav("dashboard")
+        limpiar_vista()
+
+        ctk.CTkLabel(panel_contenido, text="Dashboard de Rendimiento en Vivo", font=("Arial", 20, "bold"), text_color="#FFFFFF").pack(anchor="w", pady=(0, 12))
+
+        frame_gauges = ctk.CTkFrame(panel_contenido, fg_color="transparent")
+        frame_gauges.pack(fill="x", pady=(0, 14))
+
+        def crear_gauge(parent, titulo, color_arco):
+            card = ctk.CTkFrame(parent, fg_color="#0F172A", corner_radius=12, border_width=1, border_color="#1E293B")
+            card.pack(side="left", fill="both", expand=True, padx=6)
+            ctk.CTkLabel(card, text=titulo, font=("Arial", 14, "bold"), text_color="#94A3B8").pack(pady=(14, 2))
+            cv = tk.Canvas(card, width=220, height=150, bg="#0F172A", highlightthickness=0)
+            cv.pack(pady=4)
+            # Arco fondo (240 grados estilo Stacer)
+            cv.create_arc(25, 18, 195, 188, start=210, extent=-240, style="arc", width=18, outline="#1E293B")
+            arc_id = cv.create_arc(25, 18, 195, 188, start=210, extent=-1, style="arc", width=18, outline=color_arco)
+            txt_id = cv.create_text(110, 108, text="0%", fill="#FFFFFF", font=("Arial", 18, "bold"))
+            lbl_sub = ctk.CTkLabel(card, text="Calculando...", font=("Consolas", 12), text_color="#CBD5E1")
+            lbl_sub.pack(pady=(0, 14))
+            return cv, arc_id, txt_id, lbl_sub
+
+        g_cpu  = crear_gauge(frame_gauges, "CPU", "#84CC16")
+        g_ram  = crear_gauge(frame_gauges, "MEMORIA", "#F59E0B")
+        g_disk = crear_gauge(frame_gauges, "DISCO", "#EC4899")
+
+        # Tarjetas inferiores: Info del Sistema + Red en vivo
+        frame_inf = ctk.CTkFrame(panel_contenido, fg_color="transparent")
+        frame_inf.pack(fill="both", expand=True)
+
+        card_sys = ctk.CTkFrame(frame_inf, fg_color="#0F172A", corner_radius=12, border_width=1, border_color="#1E293B")
+        card_sys.pack(side="left", fill="both", expand=True, padx=(6, 6))
+        ctk.CTkLabel(card_sys, text="Información del Sistema", font=("Arial", 15, "bold"), text_color="#38BDF8").pack(anchor="w", padx=18, pady=(14, 8))
+
+        info_lineas = [
+            f"Equipo      : {socket.gethostname()}",
+            f"Plataforma  : {platform.system()} {platform.release()} ({platform.machine()})",
+            f"Núcleos CPU : {psutil.cpu_count(logical=False) or '?'} físicos / {psutil.cpu_count(logical=True) or '?'} hilos",
+            f"RAM Total   : {psutil.virtual_memory().total / (1024**3):.2f} GiB",
+            f"Modo Stacer : {titulo_modo}" + (" (WSL Detectado)" if (modo_linux and tiene_wsl) else "")
+        ]
+        for lin in info_lineas:
+            ctk.CTkLabel(card_sys, text=lin, font=("Consolas", 12), text_color="#CBD5E1", anchor="w").pack(anchor="w", padx=18, pady=3)
+
+        card_net = ctk.CTkFrame(frame_inf, fg_color="#0F172A", corner_radius=12, border_width=1, border_color="#1E293B")
+        card_net.pack(side="right", fill="both", expand=True, padx=(6, 6))
+        ctk.CTkLabel(card_net, text="Tráfico de Red y Carga", font=("Arial", 15, "bold"), text_color="#38BDF8").pack(anchor="w", padx=18, pady=(14, 8))
+
+        lbl_dl = ctk.CTkLabel(card_net, text="Descarga (DL) : 0.00 MB/s", font=("Consolas", 14, "bold"), text_color="#10B981")
+        lbl_dl.pack(anchor="w", padx=18, pady=6)
+        lbl_ul = ctk.CTkLabel(card_net, text="Subida   (UL) : 0.00 MB/s", font=("Consolas", 14, "bold"), text_color="#A855F7")
+        lbl_ul.pack(anchor="w", padx=18, pady=6)
+        lbl_procs = ctk.CTkLabel(card_net, text="Procesos Activos : --", font=("Consolas", 13), text_color="#FCD34D")
+        lbl_procs.pack(anchor="w", padx=18, pady=4)
+        lbl_purga_res = ctk.CTkLabel(
+            card_net,
+            text="RAM Kernel listo (Working Sets · Modified · Standby · Caché)",
+            font=("Consolas", 11), text_color="#94A3B8", anchor="w", justify="left", wraplength=420
+        )
+        lbl_purga_res.pack(anchor="w", padx=18, pady=(2, 8))
+
+        btns_ram_dash = ctk.CTkFrame(card_net, fg_color="transparent")
+        btns_ram_dash.pack(fill="x", padx=18, pady=(0, 12))
+        ctk.CTkButton(
+            btns_ram_dash, text="⚡ Liberar RAM Profunda (Sin Cerrar Apps)",
+            height=36, font=("Arial", 12, "bold"), fg_color="#10B981", hover_color="#059669",
+            text_color="#000000", command=lambda: ejecutar_panico_stacer(cerrar_apps=False, lbl_estado=lbl_purga_res)
+        ).pack(fill="x", pady=(0, 6))
+        ctk.CTkButton(
+            btns_ram_dash, text="🚨 Pánico Extremo (Cerrar Apps + Purga Kernel)",
+            height=34, font=("Arial", 12, "bold"), fg_color="#DC2626", hover_color="#B91C1C",
+            text_color="#FFFFFF", command=lambda: ejecutar_panico_stacer(cerrar_apps=True, lbl_estado=lbl_purga_res)
+        ).pack(fill="x")
+
+        net_prev = {"rx": psutil.net_io_counters().bytes_recv, "tx": psutil.net_io_counters().bytes_sent}
+
+        def tick_dashboard():
+            if not estado_vivo["activo"] or not win_st.winfo_exists() or estado_vivo["vista"] != "dashboard":
+                return
+            try:
+                cpu_p = psutil.cpu_percent(interval=None)
+                vm = psutil.virtual_memory()
+                ram_p = vm.percent
+                ram_u = vm.used / (1024**3)
+                ram_t = vm.total / (1024**3)
+
+                raiz_disco = "C:\\" if es_win_nativo else "/"
+                dk = psutil.disk_usage(raiz_disco)
+                dk_p = dk.percent
+                dk_u = dk.used / (1024**3)
+                dk_t = dk.total / (1024**3)
+
+                nio = psutil.net_io_counters()
+                dl_mbs = max(0.0, (nio.bytes_recv - net_prev["rx"]) / (1024 * 1024))
+                ul_mbs = max(0.0, (nio.bytes_sent - net_prev["tx"]) / (1024 * 1024))
+                net_prev["rx"], net_prev["tx"] = nio.bytes_recv, nio.bytes_sent
+
+                def _upd_gauge(g_tuple, pct, sub_txt):
+                    cv, arc_id, txt_id, lbl_s = g_tuple
+                    if cv.winfo_exists():
+                        ext = -max(1.0, min(240.0, pct * 2.4))
+                        cv.itemconfig(arc_id, extent=ext)
+                        cv.itemconfig(txt_id, text=f"{int(round(pct))}%")
+                        lbl_s.configure(text=sub_txt)
+
+                _upd_gauge(g_cpu, cpu_p, f"{cpu_p:.1f}% en uso")
+                _upd_gauge(g_ram, ram_p, f"{ram_u:.1f} GiB / {ram_t:.1f} GiB")
+                _upd_gauge(g_disk, dk_p, f"{dk_u:.1f} GiB / {dk_t:.1f} GiB")
+
+                if lbl_dl.winfo_exists():
+                    lbl_dl.configure(text=f"Descarga (DL) : {dl_mbs:.2f} MB/s")
+                    lbl_ul.configure(text=f"Subida   (UL) : {ul_mbs:.2f} MB/s")
+                    lbl_procs.configure(text=f"Procesos Activos : {len(psutil.pids())}")
+            except Exception:
+                pass
+            win_st.after(1000, tick_dashboard)
+
+        psutil.cpu_percent(interval=None)
+        win_st.after(200, tick_dashboard)
+
+    # ====================================================================
+    # VISTA 2: APLICACIONES DE INICIO (STARTUP APPS)
+    # ====================================================================
+    def mostrar_inicio():
+        marcar_nav("inicio")
+        limpiar_vista()
+
+        hdr = ctk.CTkFrame(panel_contenido, fg_color="transparent")
+        hdr.pack(fill="x", pady=(0, 8))
+        ctk.CTkLabel(hdr, text=f"Aplicaciones de Inicio ({titulo_modo})", font=("Arial", 19, "bold")).pack(side="left")
+
+        bar_inf = ctk.CTkFrame(panel_contenido, fg_color="transparent")
+        bar_inf.pack(side="bottom", fill="x", pady=(8, 0))
+
+        frame_tbl = ctk.CTkFrame(panel_contenido, fg_color="#0F172A", corner_radius=10)
+        frame_tbl.pack(side="top", fill="both", expand=True)
+
+        sy = ttk.Scrollbar(frame_tbl, orient="vertical")
+        sy.pack(side="right", fill="y")
+        tree = ttk.Treeview(frame_tbl, columns=("origen", "nombre", "comando"), show="headings", style="Stacer.Treeview", yscrollcommand=sy.set)
+        sy.config(command=tree.yview)
+        tree.heading("origen", text="Origen")
+        tree.heading("nombre", text="Aplicación")
+        tree.heading("comando", text="Comando / Archivo")
+        tree.column("origen", width=120, anchor="center")
+        tree.column("nombre", width=210, anchor="w")
+        tree.column("comando", width=520, anchor="w")
+        tree.pack(fill="both", expand=True, padx=6, pady=6)
+
+        registros_ref = {}
+
+        def cargar_startup():
+            tree.delete(*tree.get_children())
+            registros_ref.clear()
+            if not modo_linux and es_win_nativo:
+                import winreg
+                ramas = [
+                    ("Usuario (HKCU)", winreg.HKEY_CURRENT_USER, r"Software\Microsoft\Windows\CurrentVersion\Run"),
+                    ("Sistema (HKLM)", winreg.HKEY_LOCAL_MACHINE, r"Software\Microsoft\Windows\CurrentVersion\Run"),
+                ]
+                for etiq, hive, ruta_r in ramas:
+                    try:
+                        k = winreg.OpenKey(hive, ruta_r, 0, winreg.KEY_READ)
+                        for i in range(winreg.QueryInfoKey(k)[1]):
+                            nom, val, _ = winreg.EnumValue(k, i)
+                            iid = tree.insert("", "end", values=(etiq, nom, str(val)))
+                            registros_ref[iid] = ("reg", hive, ruta_r, nom)
+                        winreg.CloseKey(k)
+                    except Exception:
+                        pass
+            else:
+                out = ejecutar_en_linux("ls -1 ~/.config/autostart/*.desktop /etc/xdg/autostart/*.desktop 2>/dev/null")
+                if not out.strip():
+                    tree.insert("", "end", values=("Linux/WSL", "Sin entradas .desktop", "No se detectaron apps en ~/.config/autostart o WSL no está instalado."))
+                else:
+                    for linea in out.splitlines():
+                        l = linea.strip()
+                        if l:
+                            iid = tree.insert("", "end", values=("Autostart", os.path.basename(l), l))
+                            registros_ref[iid] = ("linux_file", l)
+
+        def quitar_startup():
+            sel = tree.selection()
+            if not sel or sel[0] not in registros_ref:
+                messagebox.showwarning("Selección", "Selecciona una aplicación de inicio válida.", parent=win_st)
+                return
+            info = registros_ref[sel[0]]
+            if info[0] == "reg":
+                _, hive, ruta_r, nom = info
+                if not messagebox.askyesno("Desactivar Inicio", f"¿Quitar '{nom}' del arranque automático de Windows?\n(No desinstala el programa, solo evita que inicie solo).", parent=win_st):
+                    return
+                try:
+                    import winreg
+                    k = winreg.OpenKey(hive, ruta_r, 0, winreg.KEY_SET_VALUE)
+                    winreg.DeleteValue(k, nom)
+                    winreg.CloseKey(k)
+                    cargar_startup()
+                except Exception as e:
+                    messagebox.showerror("Error", f"No se pudo modificar el registro: {e}", parent=win_st)
+            elif info[0] == "linux_file":
+                ruta_f = info[1]
+                if messagebox.askyesno("Desactivar Inicio Linux", f"¿Eliminar el lanzador de inicio:\n{ruta_f}?", parent=win_st):
+                    ejecutar_en_linux(f'rm -f "{ruta_f}"')
+                    cargar_startup()
+
+        ctk.CTkButton(bar_inf, text="↻ Actualizar Lista", width=150, height=38, fg_color="#334155", hover_color="#475569", command=cargar_startup).pack(side="left", padx=4)
+        ctk.CTkButton(bar_inf, text="Desactivar Seleccionada", height=38, fg_color="#EF4444", hover_color="#DC2626", font=("Arial", 13, "bold"), command=quitar_startup).pack(side="right", padx=4)
+        cargar_startup()
+
+    # ====================================================================
+    # VISTA 3: LIMPIADOR DEL SISTEMA (SYSTEM CLEANER)
+    # ====================================================================
+    def mostrar_limpiador():
+        marcar_nav("limpiador")
+        limpiar_vista()
+
+        ctk.CTkLabel(panel_contenido, text=f"Limpiador Rápido del Sistema ({titulo_modo})", font=("Arial", 19, "bold")).pack(anchor="w", pady=(0, 8))
+
+        bar_inf = ctk.CTkFrame(panel_contenido, fg_color="transparent")
+        bar_inf.pack(side="bottom", fill="x", pady=(8, 0))
+
+        txt_clean = ctk.CTkTextbox(panel_contenido, height=160, font=("Consolas", 12), fg_color="#050811", text_color="#10B981")
+        txt_clean.pack(side="bottom", fill="x", pady=(8, 0))
+        txt_clean.insert("end", "[*] Selecciona las categorías arriba y presiona 'Escanear' o 'Limpiar Selección'.\n")
+        txt_clean.configure(state="disabled")
+
+        frame_opts = ctk.CTkScrollableFrame(panel_contenido, fg_color="#0F172A", corner_radius=10)
+        frame_opts.pack(side="top", fill="both", expand=True)
+
+        def log_c(m):
+            if txt_clean.winfo_exists():
+                def _u():
+                    txt_clean.configure(state="normal")
+                    txt_clean.insert("end", m + "\n")
+                    txt_clean.see("end")
+                    txt_clean.configure(state="disabled")
+                app.after(0, _u)
+
+        checks = []
+        if not modo_linux and es_win_nativo:
+            local_app = os.environ.get("LOCALAPPDATA", "")
+            objetivos = [
+                ("Temporales de Usuario (%TEMP%)", os.environ.get("TEMP", ""), True),
+                ("Temporales de Windows (C:\\Windows\\Temp)", r"C:\Windows\Temp", True),
+                ("Caché de Arranque (Prefetch)", r"C:\Windows\Prefetch", True),
+                ("Reportes de Fallos (WER)", r"C:\ProgramData\Microsoft\Windows\WER\ReportArchive", True),
+                ("Caché de Chrome (Conserva sesiones)", os.path.join(local_app, r"Google\Chrome\User Data\Default\Cache"), False),
+                ("Caché de Edge (Conserva sesiones)", os.path.join(local_app, r"Microsoft\Edge\User Data\Default\Cache"), False),
+            ]
+        else:
+            objetivos = [
+                ("Caché de paquetes APT (apt clean / autoremove)", "CMD:sudo apt autoremove -y && sudo apt clean", True),
+                ("Logs antiguos de Systemd (> 3 días)", "CMD:sudo journalctl --vacuum-time=3d", True),
+                ("Caché de miniaturas (~/.cache/thumbnails)", "CMD:rm -rf ~/.cache/thumbnails/*", True),
+                ("Temporales de sesión (/tmp)", "CMD:rm -rf /tmp/stacer_* 2>/dev/null", False),
+            ]
+
+        for nom, ruta, defecto in objetivos:
+            fila = ctk.CTkFrame(frame_opts, fg_color="#1E293B", corner_radius=8)
+            fila.pack(fill="x", padx=10, pady=5)
+            var = ctk.BooleanVar(value=defecto)
+            ctk.CTkCheckBox(fila, text=nom, variable=var, font=("Arial", 13, "bold"), fg_color="#10B981").pack(side="left", padx=12, pady=10)
+            lbl_peso = ctk.CTkLabel(fila, text="--", font=("Consolas", 12, "bold"), text_color="#FCD34D")
+            lbl_peso.pack(side="right", padx=14)
+            checks.append((nom, ruta, var, lbl_peso))
+
+        def medir_dir(r):
+            tot = 0
+            if not r or not os.path.exists(r):
+                return 0
+            for root_d, _, files_d in os.walk(r):
+                for f in files_d:
+                    try: tot += os.path.getsize(os.path.join(root_d, f))
+                    except Exception: pass
+            return tot
+
+        def escanear_limpiador():
+            def _run():
+                log_c("[*] Calculando espacio recuperable...")
+                total_b = 0
+                for nom, ruta, _, lbl_p in checks:
+                    if str(ruta).startswith("CMD:"):
+                        app.after(0, lambda l=lbl_p: l.configure(text="Linux CLI") if l.winfo_exists() else None)
+                    else:
+                        b = medir_dir(ruta)
+                        total_b += b
+                        mb = b / (1024 * 1024)
+                        app.after(0, lambda l=lbl_p, t=f"{mb:.1f} MB": l.configure(text=t) if l.winfo_exists() else None)
+                if not modo_linux:
+                    log_c(f"[+] Escaneo completado: {total_b / (1024*1024):.2f} MB detectados.")
+                else:
+                    log_c("[+] Listo para ejecutar limpieza en Linux/WSL.")
+            threading.Thread(target=_run, daemon=True).start()
+
+        def ejecutar_limpieza():
+            def _run():
+                log_c("\n[*] Iniciando purga segura (protegiendo módulos TREMEND)...")
+                liberado = 0
+                mei_actual = getattr(sys, "_MEIPASS", "").lower()
+                for nom, ruta, var, lbl_p in checks:
+                    if not var.get():
+                        continue
+                    if str(ruta).startswith("CMD:"):
+                        cmd = ruta[4:]
+                        log_c(f"  -> Ejecutando: {cmd}")
+                        out = ejecutar_en_linux(cmd)
+                        log_c(f"     [OK] {nom}" if out or not es_win_nativo or tiene_wsl else "     [-] WSL/Linux no disponible.")
+                    elif ruta and os.path.exists(ruta):
+                        for item in os.listdir(ruta):
+                            if item.lower().startswith(("tremend_", "_mei")):
+                                continue
+                            p = os.path.join(ruta, item)
+                            if mei_actual and p.lower().startswith(mei_actual):
+                                continue
+                            try:
+                                if os.path.isfile(p) or os.path.islink(p):
+                                    liberado += os.path.getsize(p)
+                                    os.unlink(p)
+                                elif os.path.isdir(p):
+                                    liberado += medir_dir(p)
+                                    shutil.rmtree(p, ignore_errors=True)
+                            except Exception:
+                                pass
+                        log_c(f"  -> [OK] Purgado: {nom}")
+                        app.after(0, lambda l=lbl_p: l.configure(text="Limpio ✔", text_color="#10B981") if l.winfo_exists() else None)
+                if not modo_linux:
+                    log_c(f"[+] Limpieza finalizada: {liberado / (1024*1024):.2f} MB liberados.")
+                else:
+                    log_c("[+] Limpieza Linux completada.")
+            threading.Thread(target=_run, daemon=True).start()
+
+        ctk.CTkButton(bar_inf, text="Escanear Peso", width=160, height=38, fg_color="#3B82F6", hover_color="#2563EB", font=("Arial", 13, "bold"), command=escanear_limpiador).pack(side="left", padx=4)
+        ctk.CTkButton(bar_inf, text="▶ Limpiar Selección Ahora", height=38, fg_color="#10B981", hover_color="#059669", text_color="#000000", font=("Arial", 13, "bold"), command=ejecutar_limpieza).pack(side="right", padx=4)
+        escanear_limpiador()
+
+    # ====================================================================
+    # VISTA 4: GESTOR DE SERVICIOS (WINDOWS / SYSTEMCTL)
+    # ====================================================================
+    def mostrar_servicios():
+        marcar_nav("servicios")
+        limpiar_vista()
+
+        hdr = ctk.CTkFrame(panel_contenido, fg_color="transparent")
+        hdr.pack(fill="x", pady=(0, 8))
+        ctk.CTkLabel(hdr, text=f"Gestor de Servicios ({titulo_modo})", font=("Arial", 19, "bold")).pack(side="left")
+        var_q = ctk.StringVar()
+        ctk.CTkEntry(hdr, textvariable=var_q, placeholder_text="Filtrar servicio...", width=240).pack(side="right")
+
+        bar_inf = ctk.CTkFrame(panel_contenido, fg_color="transparent")
+        bar_inf.pack(side="bottom", fill="x", pady=(8, 0))
+
+        frame_tbl = ctk.CTkFrame(panel_contenido, fg_color="#0F172A", corner_radius=10)
+        frame_tbl.pack(side="top", fill="both", expand=True)
+
+        sy = ttk.Scrollbar(frame_tbl, orient="vertical")
+        sy.pack(side="right", fill="y")
+        tree = ttk.Treeview(frame_tbl, columns=("nombre", "estado", "inicio", "desc"), show="headings", style="Stacer.Treeview", yscrollcommand=sy.set)
+        sy.config(command=tree.yview)
+        tree.heading("nombre", text="Servicio")
+        tree.heading("estado", text="Estado")
+        tree.heading("inicio", text="Arranque")
+        tree.heading("desc", text="Descripción")
+        tree.column("nombre", width=180, anchor="w")
+        tree.column("estado", width=110, anchor="center")
+        tree.column("inicio", width=110, anchor="center")
+        tree.column("desc", width=440, anchor="w")
+        tree.pack(fill="both", expand=True, padx=6, pady=6)
+
+        cache_srv = []
+
+        def render_srv(*_):
+            q = var_q.get().strip().lower()
+            tree.delete(*tree.get_children())
+            for nom, est, ini, desc in cache_srv:
+                if q and (q not in nom.lower() and q not in desc.lower()):
+                    continue
+                tree.insert("", "end", values=(nom, est, ini, desc))
+
+        def cargar_srv():
+            cache_srv.clear()
+            if not modo_linux and es_win_nativo:
+                try:
+                    for s in psutil.win_service_iter():
+                        try:
+                            d = s.as_dict()
+                            cache_srv.append((d.get("name", ""), d.get("status", ""), d.get("start_type", ""), d.get("display_name", "")))
+                        except Exception:
+                            pass
+                    cache_srv.sort(key=lambda x: (x[1] != "running", x[0].lower()))
+                except Exception:
+                    pass
+            else:
+                out = ejecutar_en_linux("systemctl list-units --type=service --all --no-pager --no-legend 2>/dev/null | head -n 120")
+                if not out.strip():
+                    cache_srv.append(("systemd", "inactivo", "N/A", "No se detectó systemd activo (o WSL no disponible)."))
+                else:
+                    for linea in out.splitlines():
+                        partes = linea.split(None, 4)
+                        if len(partes) >= 4:
+                            cache_srv.append((partes[0], partes[3], partes[2], partes[4] if len(partes) > 4 else ""))
+            render_srv()
+
+        def controlar_srv(accion):
+            sel = tree.selection()
+            if not sel:
+                return
+            nom = tree.item(sel[0], "values")[0]
+            if not modo_linux and es_win_nativo:
+                if accion == "start":
+                    subprocess.run(f'sc start "{nom}"', shell=True, capture_output=True, startupinfo=startupinfo)
+                elif accion == "stop":
+                    subprocess.run(f'sc stop "{nom}"', shell=True, capture_output=True, startupinfo=startupinfo)
+                elif accion == "restart":
+                    subprocess.run(["powershell", "-NoProfile", "-Command", f'Restart-Service -Name "{nom}" -Force -ErrorAction SilentlyContinue'], capture_output=True, startupinfo=startupinfo)
+            else:
+                ejecutar_en_linux(f"sudo systemctl {accion} {nom}")
+            win_st.after(600, cargar_srv)
+
+        def deshabilitar_srv_permanente():
+            sel = tree.selection()
+            if not sel:
+                return
+            nom = tree.item(sel[0], "values")[0]
+            if not modo_linux and es_win_nativo:
+                if not messagebox.askyesno(
+                    "Deshabilitar Permanente (Anti-Reinicio)",
+                    f"¿Detener y deshabilitar PERMANENTEMENTE el servicio '{nom}'?\n\n"
+                    "Se bloqueará en SC + Registro (Start=4), se eliminarán triggers/recuperación, "
+                    "se bloqueará la plantilla base si es servicio por usuario (_xxxxx) y se deshabilitarán tareas que lo reactiven.",
+                    parent=win_st
+                ):
+                    return
+                def _run_ds():
+                    rep = _neutralizar_persistente_win("Servicio", nom)
+                    msg = _formatear_reporte_persistencia("Servicio", nom, rep)
+                    app.after(0, lambda: (messagebox.showinfo("Neutralización Permanente", msg, parent=win_st), cargar_srv()))
+                threading.Thread(target=_run_ds, daemon=True).start()
+            else:
+                ejecutar_en_linux(f"sudo systemctl disable --now {nom}")
+                win_st.after(600, cargar_srv)
+
+        var_q.trace_add("write", render_srv)
+        ctk.CTkButton(bar_inf, text="↻ Actualizar", width=115, height=36, fg_color="#334155", hover_color="#475569", command=cargar_srv).pack(side="left", padx=4)
+        ctk.CTkButton(bar_inf, text="🚫 Deshabilitar Permanente", width=195, height=36, fg_color="#991B1B", hover_color="#7F1D1D", font=("Arial", 12, "bold"), command=deshabilitar_srv_permanente).pack(side="left", padx=4)
+        ctk.CTkButton(bar_inf, text="▶ Iniciar", width=95, height=36, fg_color="#10B981", hover_color="#059669", text_color="#000000", font=("Arial", 12, "bold"), command=lambda: controlar_srv("start")).pack(side="right", padx=4)
+        ctk.CTkButton(bar_inf, text="■ Detener", width=95, height=36, fg_color="#EF4444", hover_color="#DC2626", font=("Arial", 12, "bold"), command=lambda: controlar_srv("stop")).pack(side="right", padx=4)
+        ctk.CTkButton(bar_inf, text="↻ Reiniciar", width=100, height=36, fg_color="#3B82F6", hover_color="#2563EB", font=("Arial", 12, "bold"), command=lambda: controlar_srv("restart")).pack(side="right", padx=4)
+        cargar_srv()
+
+    # ====================================================================
+    # VISTA 5: GESTOR DE PROCESOS (TASK MANAGER)
+    # ====================================================================
+    def mostrar_procesos():
+        marcar_nav("procesos")
+        limpiar_vista()
+
+        hdr = ctk.CTkFrame(panel_contenido, fg_color="transparent")
+        hdr.pack(fill="x", pady=(0, 8))
+        ctk.CTkLabel(hdr, text="Monitor de Procesos Activos", font=("Arial", 19, "bold")).pack(side="left")
+        var_qp = ctk.StringVar()
+        ctk.CTkEntry(hdr, textvariable=var_qp, placeholder_text="Buscar proceso o PID...", width=240).pack(side="right")
+
+        bar_inf = ctk.CTkFrame(panel_contenido, fg_color="transparent")
+        bar_inf.pack(side="bottom", fill="x", pady=(8, 0))
+
+        frame_tbl = ctk.CTkFrame(panel_contenido, fg_color="#0F172A", corner_radius=10)
+        frame_tbl.pack(side="top", fill="both", expand=True)
+
+        sy = ttk.Scrollbar(frame_tbl, orient="vertical")
+        sy.pack(side="right", fill="y")
+        tree = ttk.Treeview(frame_tbl, columns=("pid", "nombre", "ram", "estado"), show="headings", style="Stacer.Treeview", yscrollcommand=sy.set)
+        sy.config(command=tree.yview)
+        tree.heading("pid", text="PID")
+        tree.heading("nombre", text="Proceso")
+        tree.heading("ram", text="Memoria RAM")
+        tree.heading("estado", text="Estado")
+        tree.column("pid", width=90, anchor="center")
+        tree.column("nombre", width=360, anchor="w")
+        tree.column("ram", width=150, anchor="center")
+        tree.column("estado", width=140, anchor="center")
+        tree.pack(fill="both", expand=True, padx=6, pady=6)
+
+        cache_p = []
+
+        def render_p(*_):
+            q = var_qp.get().strip().lower()
+            tree.delete(*tree.get_children())
+            for pid, nom, mb, est in cache_p:
+                if q and (q not in nom.lower() and q not in str(pid)):
+                    continue
+                tree.insert("", "end", values=(pid, nom, f"{mb:.1f} MB", est))
+
+        def cargar_p():
+            cache_p.clear()
+            for p in psutil.process_iter(["pid", "name", "memory_info", "status"]):
+                try:
+                    mi = p.info["memory_info"]
+                    mb = (mi.rss / (1024 * 1024)) if mi else 0.0
+                    cache_p.append((p.info["pid"], p.info["name"] or "?", mb, p.info["status"] or ""))
+                except Exception:
+                    pass
+            cache_p.sort(key=lambda x: x[2], reverse=True)
+            render_p()
+
+        def matar_p():
+            sel = tree.selection()
+            if not sel:
+                return
+            pid = int(tree.item(sel[0], "values")[0])
+            nom = tree.item(sel[0], "values")[1]
+            if messagebox.askyesno("Finalizar Proceso", f"¿Finalizar forzosamente '{nom}' (PID {pid})?", parent=win_st):
+                try:
+                    psutil.Process(pid).kill()
+                    win_st.after(400, cargar_p)
+                except Exception as e:
+                    messagebox.showerror("Error", f"No se pudo cerrar el proceso: {e}", parent=win_st)
+
+        def matar_y_bloquear_p():
+            sel = tree.selection()
+            if not sel:
+                return
+            nom = tree.item(sel[0], "values")[1]
+            if not es_win_nativo or modo_linux:
+                matar_p()
+                return
+            if not messagebox.askyesno(
+                "Finalizar + Bloquear Re-arranque",
+                f"¿Finalizar '{nom}' y bloquear TODAS sus fuentes de auto-arranque para que NO vuelva al reiniciar?\n\n"
+                "(Limpia Run/RunOnce, StartupApproved, carpetas Startup, Tareas Programadas, Servicios vinculados y StartupTasks UWP).",
+                parent=win_st
+            ):
+                return
+            def _run_kb_p():
+                rep = _neutralizar_persistente_win("Proceso", nom)
+                msg = _formatear_reporte_persistencia("Proceso", nom, rep)
+                app.after(0, lambda: (messagebox.showinfo("Proceso Neutralizado", msg, parent=win_st), cargar_p()))
+            threading.Thread(target=_run_kb_p, daemon=True).start()
+
+        var_qp.trace_add("write", render_p)
+        ctk.CTkButton(bar_inf, text="↻ Actualizar", width=115, height=36, fg_color="#334155", hover_color="#475569", command=cargar_p).pack(side="left", padx=4)
+        ctk.CTkButton(bar_inf, text="⚡ Liberar RAM Kernel", width=180, height=36, fg_color="#10B981", hover_color="#059669", text_color="#000000", font=("Arial", 12, "bold"), command=lambda: ejecutar_panico_stacer(cerrar_apps=False, on_done=cargar_p)).pack(side="left", padx=4)
+        ctk.CTkButton(bar_inf, text="■ Finalizar", width=115, height=36, fg_color="#EF4444", hover_color="#DC2626", font=("Arial", 12, "bold"), command=matar_p).pack(side="right", padx=4)
+        ctk.CTkButton(bar_inf, text="🚫 Finalizar + Bloquear Arranque", width=225, height=36, fg_color="#991B1B", hover_color="#7F1D1D", font=("Arial", 12, "bold"), command=matar_y_bloquear_p).pack(side="right", padx=4)
+        cargar_p()
+
+    # ====================================================================
+    # HELPERS DE PERSISTENCIA Y PURGA KERNEL RAM/CPU
+    # ====================================================================
+    def _formatear_reporte_persistencia(tipo, nombre, rep):
+        lineas = [f"Resultado sobre [{tipo}] {nombre}:"]
+        if tipo == "Proceso":
+            lineas.append(f"• Procesos finalizados: {rep.get('procesos_muertos', 0)}")
+        if rep.get("servicios_deshabilitados"):
+            lineas.append(f"• Servicios deshabilitados (Start=4 verificado): {', '.join(rep['servicios_deshabilitados'])}")
+        if rep.get("run_eliminados"):
+            lineas.append(f"• Claves Run/RunOnce eliminadas: {len(rep['run_eliminados'])} ({', '.join(rep['run_eliminados'][:4])})")
+        if rep.get("startup_approved_bloqueados"):
+            lineas.append(f"• StartupApproved bloqueados: {', '.join(rep['startup_approved_bloqueados'][:4])}")
+        if rep.get("carpetas_inicio_eliminadas"):
+            lineas.append(f"• Accesos directos Startup eliminados: {', '.join(rep['carpetas_inicio_eliminadas'])}")
+        if rep.get("tareas_deshabilitadas"):
+            lineas.append(f"• Tareas Programadas deshabilitadas: {len(rep['tareas_deshabilitadas'])} ({', '.join(rep['tareas_deshabilitadas'][:3])})")
+        if rep.get("uwp_startup_bloqueados"):
+            lineas.append(f"• StartupTasks UWP desactivadas: {', '.join(rep['uwp_startup_bloqueados'][:4])}")
+
+        capas_bloqueadas = (
+            len(rep.get("servicios_deshabilitados", []))
+            + len(rep.get("run_eliminados", []))
+            + len(rep.get("startup_approved_bloqueados", []))
+            + len(rep.get("carpetas_inicio_eliminadas", []))
+            + len(rep.get("tareas_deshabilitadas", []))
+            + len(rep.get("uwp_startup_bloqueados", []))
+        )
+        if capas_bloqueadas == 0 and not rep.get("servicios_protegidos"):
+            lineas.append("• No se detectaron entradas de auto-arranque adicionales para este proceso (si vuelve a abrirse, puede ser lanzado manualmente por otra app padre).")
+        if rep.get("servicios_protegidos"):
+            lineas.append(
+                f"\n⚠️ Protegido por Windows (PPL/TrustedInstaller): {', '.join(rep['servicios_protegidos'])}.\n"
+                "Windows bloquea la escritura en estos servicios protegidos incluso como Administrador."
+            )
+        return "\n".join(lineas)
+
+    def ejecutar_panico_stacer(cerrar_apps=False, lbl_estado=None, on_done=None):
+        """Motor Kernel RAM/CPU (Modo Seguro sin cerrar apps o Modo Pánico Extremo)."""
+        if cerrar_apps:
+            if not messagebox.askyesno(
+                "⚠️ PROTOCOLO DE PÁNICO EXTREMO (Apps + Kernel RAM/CPU)",
+                "Se cerrarán forzosamente navegadores y apps pesadas en segundo plano, "
+                "y luego el Kernel de Windows vaciará Working Sets, Modified List, Standby List, "
+                "Caché de Archivos y deduplicará páginas físicas.\n\n"
+                "Guarda cualquier documento abierto antes de continuar.\n¿Ejecutar Pánico Extremo ahora?",
+                parent=win_st
+            ):
+                return
+        else:
+            if not messagebox.askyesno(
+                "⚡ Liberación Profunda de RAM y CPU (Nivel Kernel)",
+                "Esta operación NO cerrará tus ventanas ni pestañas.\n\n"
+                "Ejecutará la secuencia completa estilo RAMMap:\n"
+                "• Elevación de privilegios (SeDebug / SeProfileSingleProcess / SeIncreaseQuota)\n"
+                "• Recorte de Working Sets a nivel Kernel y por proceso\n"
+                "• Vaciado de Modified Page List + Purga total de Standby List\n"
+                "• Vaciado de System File Cache + Deduplicación de páginas físicas\n"
+                "• Reequilibrio de prioridad CPU en procesos de fondo\n\n"
+                "¿Ejecutar liberación profunda ahora?",
+                parent=win_st
+            ):
+                return
+
+        if lbl_estado and lbl_estado.winfo_exists():
+            lbl_estado.configure(text="⏳ Purgando Working Sets, Standby List y Caché en el Kernel...", text_color="#38BDF8")
+
+        def _worker_ram():
+            res = _liberar_ram_kernel_win(cerrar_apps=cerrar_apps)
+
+            def _finish():
+                if not win_st.winfo_exists():
+                    return
+                if lbl_estado and lbl_estado.winfo_exists():
+                    lbl_estado.configure(
+                        text=(
+                            f"✔ Última purga: {res['used_antes_gb']:.2f} -> {res['used_despues_gb']:.2f} GiB "
+                            f"(-{res['ram_liberada_mb']:.0f} MB | +{res['avail_ganada_mb']:.0f} MB disp. | "
+                            f"Caché -{res['cache_purgada_mb']:.0f} MB)"
+                        ),
+                        text_color="#10B981"
+                    )
+                aviso_admin = ""
+                if es_win_nativo and not res["es_admin"]:
+                    aviso_admin = "\n\n⚠️ AVISO: Ejecutaste TREMEND sin permisos de Administrador. Algunas purgas del Kernel (Standby List / File Cache) requieren abrir TREMEND como Administrador para liberar el máximo de RAM."
+
+                resumen_txt = (
+                    f"RAM en uso : {res['used_antes_gb']:.2f} GiB ({res['pct_antes']:.1f}%)  →  "
+                    f"{res['used_despues_gb']:.2f} GiB ({res['pct_despues']:.1f}%)\n"
+                    f"• RAM activa liberada     : {res['ram_liberada_mb']:.0f} MB\n"
+                    f"• RAM disponible ganada   : +{res['avail_ganada_mb']:.0f} MB\n"
+                    f"• Caché / Standby purgada : {res['cache_purgada_mb']:.0f} MB"
+                    f"{' (Kernel Standby ✔)' if res['kernel_standby_ok'] else ''}\n"
+                    f"• Páginas deduplicadas    : {res['paginas_combinadas_mb']:.1f} MB\n"
+                    f"• Procesos recortados     : {res['procesos_recortados']}  |  CPU reequilibrados: {res['cpu_rebal']}"
+                    + (f"\n• Apps pesadas cerradas   : {res['muertos']}" if cerrar_apps else "")
+                    + aviso_admin
+                )
+                messagebox.showinfo(
+                    "Liberación Kernel Completada" if not cerrar_apps else "Protocolo de Pánico Completado",
+                    resumen_txt,
+                    parent=win_st
+                )
+                if on_done:
+                    try:
+                        on_done()
+                    except Exception:
+                        pass
+
+            app.after(0, _finish)
+
+        threading.Thread(target=_worker_ram, daemon=True).start()
+
+    def mostrar_tareas_programadas():
+        marcar_nav("tareas")
+        limpiar_vista()
+
+        ctk.CTkLabel(panel_contenido, text="Tareas Programadas y Mantenimientos en Segundo Plano", font=("Arial", 20, "bold"), text_color="#FFFFFF").pack(anchor="w", pady=(0, 8))
+
+        var_qt = ctk.StringVar(value="")
+        ctk.CTkEntry(panel_contenido, textvariable=var_qt, placeholder_text="Buscar tarea programada por nombre o estado...", height=34).pack(fill="x", pady=(0, 8))
+
+        bar_inf = ctk.CTkFrame(panel_contenido, fg_color="transparent")
+        bar_inf.pack(side="bottom", fill="x", pady=(8, 0))
+
+        frm_t = ctk.CTkFrame(panel_contenido, fg_color="#0F172A", corner_radius=10)
+        frm_t.pack(side="top", fill="both", expand=True)
+
+        cols = ("Tarea", "Próxima Ejecución", "Estado")
+        tree = ttk.Treeview(frm_t, columns=cols, show="headings", style="Stacer.Treeview")
+        for col, w in [("Tarea", 440), ("Próxima Ejecución", 200), ("Estado", 120)]:
+            tree.heading(col, text=col)
+            tree.column(col, width=w, anchor="w")
+        sb = ttk.Scrollbar(frm_t, orient="vertical", command=tree.yview)
+        tree.configure(yscrollcommand=sb.set)
+        sb.pack(side="right", fill="y")
+        tree.pack(side="left", fill="both", expand=True, padx=4, pady=4)
+
+        cache_t = []
+
+        def render_t(*_):
+            q = var_qt.get().strip().lower()
+            tree.delete(*tree.get_children())
+            for nom, prox, est in cache_t:
+                if q and (q not in nom.lower() and q not in est.lower()):
+                    continue
+                tree.insert("", "end", values=(nom, prox, est))
+
+        def cargar_t():
+            cache_t.clear()
+            if es_win_nativo and not modo_linux:
+                try:
+                    import csv as _csv_t, io as _io_t
+                    si = subprocess.STARTUPINFO()
+                    si.dwFlags |= subprocess.STARTF_USESHOWWINDOW
+                    out = subprocess.run(
+                        ["schtasks", "/query", "/fo", "CSV", "/nh"],
+                        capture_output=True, text=True, encoding="utf-8", errors="ignore", startupinfo=si, timeout=12
+                    ).stdout
+                    for row in _csv_t.reader(_io_t.StringIO(out)):
+                        if len(row) >= 3 and row[0].strip():
+                            cache_t.append((row[0].strip(), row[1].strip(), row[2].strip()))
+                except Exception:
+                    pass
+            else:
+                try:
+                    out = subprocess.run(["bash", "-c", "systemctl list-timers --all --no-pager --no-legend 2>/dev/null | head -n 40"], capture_output=True, text=True, timeout=8).stdout
+                    for lin in out.splitlines():
+                        partes = lin.split()
+                        if partes:
+                            cache_t.append((partes[-1], " ".join(partes[:3]), "Timer"))
+                except Exception:
+                    pass
+            render_t()
+
+        def deshabilitar_t():
+            sel = tree.selection()
+            if not sel or (modo_linux or not es_win_nativo):
+                return
+            tarea = tree.item(sel[0], "values")[0]
+            if messagebox.askyesno("Deshabilitar Tarea", f"¿Deshabilitar la tarea programada:\n{tarea}?", parent=win_st):
+                si = subprocess.STARTUPINFO()
+                si.dwFlags |= subprocess.STARTF_USESHOWWINDOW
+                subprocess.run(["schtasks", "/change", "/tn", tarea, "/disable"], capture_output=True, startupinfo=si)
+                cargar_t()
+
+        var_qt.trace_add("write", render_t)
+        ctk.CTkButton(bar_inf, text="↻ Actualizar Tareas", width=170, height=36, fg_color="#334155", hover_color="#475569", command=cargar_t).pack(side="left", padx=4)
+        ctk.CTkButton(bar_inf, text="⏸ Deshabilitar Tarea", width=180, height=36, fg_color="#F59E0B", hover_color="#D97706", text_color="#000000", font=("Arial", 12, "bold"), command=deshabilitar_t).pack(side="right", padx=4)
+        cargar_t()
+
+        # ====================================================================
+    # VISTA 6: AUDITOR INTELIGENTE CON BASE DE CONOCIMIENTO EN LA NUBE
+    # ====================================================================
+    def mostrar_auditor_kb():
+        marcar_nav("auditor")
+        limpiar_vista()
+
+        hdr = ctk.CTkFrame(panel_contenido, fg_color="transparent")
+        hdr.pack(fill="x", pady=(0, 6))
+        ctk.CTkLabel(hdr, text="Auditor Inteligente de Optimización (Base TREMEND)", font=("Arial", 19, "bold"), text_color="#00FFCC").pack(side="left")
+
+        lbl_kb_status = ctk.CTkLabel(hdr, text="Conectando con base de conocimiento...", font=("Consolas", 11, "bold"), text_color="#FCD34D")
+        lbl_kb_status.pack(side="right", padx=6)
+
+        bar_inf = ctk.CTkFrame(panel_contenido, fg_color="transparent")
+        bar_inf.pack(side="bottom", fill="x", pady=(8, 0))
+
+        # Cuadro de detalle explicativo del elemento seleccionado
+        lbl_detalle_kb = ctk.CTkLabel(
+            panel_contenido,
+            text="Selecciona un hallazgo en la tabla para ver la explicación completa y su condición antes de actuar.",
+            font=("Consolas", 12), text_color="#CBD5E1", justify="left", anchor="w", wraplength=860
+        )
+        lbl_detalle_kb.pack(side="bottom", fill="x", padx=4, pady=(6, 2))
+
+        frame_tbl = ctk.CTkFrame(panel_contenido, fg_color="#0F172A", corner_radius=10)
+        frame_tbl.pack(side="top", fill="both", expand=True)
+
+        sy = ttk.Scrollbar(frame_tbl, orient="vertical")
+        sy.pack(side="right", fill="y")
+        tree = ttk.Treeview(
+            frame_tbl,
+            columns=("nivel", "tipo", "detectado", "categoria", "sugerencia"),
+            show="headings", style="Stacer.Treeview", yscrollcommand=sy.set
+        )
+        sy.config(command=tree.yview)
+        tree.heading("nivel", text="Prioridad")
+        tree.heading("tipo", text="Tipo")
+        tree.heading("detectado", text="Elemento Detectado en este PC")
+        tree.heading("categoria", text="Categoría")
+        tree.heading("sugerencia", text="Acción Sugerida")
+        tree.column("nivel", width=125, anchor="center")
+        tree.column("tipo", width=95, anchor="center")
+        tree.column("detectado", width=250, anchor="w")
+        tree.column("categoria", width=175, anchor="w")
+        tree.column("sugerencia", width=230, anchor="w")
+        tree.pack(fill="both", expand=True, padx=6, pady=6)
+
+        hallazgos_map = {}
+
+        def cargar_base_conocimiento():
+            import urllib.request, json
+            ruta_cache = os.path.join(os.environ.get("USERPROFILE", os.path.expanduser("~")), "TREMEND_Conocimiento_Cache.json")
+            url_kb = f"https://raw.githubusercontent.com/LennesVP/Encyclopedia-of-Tools/main/conocimiento_sistema.json?t={time.time()}"
+            try:
+                req = urllib.request.Request(url_kb, headers={"User-Agent": "TREMEND-Toolkit", "Cache-Control": "no-cache"})
+                raw = urllib.request.urlopen(req, timeout=6).read().decode("utf-8")
+                kb = json.loads(raw)
+                try:
+                    with open(ruta_cache, "w", encoding="utf-8") as fc:
+                        json.dump(kb, fc, indent=2, ensure_ascii=False)
+                except Exception:
+                    pass
+                return kb, f"Base Online v{kb.get('version', '1.0')} ✔"
+            except Exception:
+                if os.path.exists(ruta_cache):
+                    try:
+                        with open(ruta_cache, "r", encoding="utf-8") as fc:
+                            kb = json.load(fc)
+                        return kb, f"Base Local (Caché v{kb.get('version', '1.0')})"
+                    except Exception:
+                        pass
+            return None, "Error: Sube conocimiento_sistema.json a GitHub"
+
+        def ejecutar_escaneo_kb():
+            tree.delete(*tree.get_children())
+            hallazgos_map.clear()
+            lbl_kb_status.configure(text="Escaneando servicios, procesos y apps...", text_color="#38BDF8")
+
+            def _scan():
+                kb, origen_txt = cargar_base_conocimiento()
+                if not kb:
+                    app.after(0, lambda: lbl_kb_status.configure(text=origen_txt, text_color="#EF4444"))
+                    return
+
+                encontrados = []
+
+                # 1. Escanear Servicios Windows en ejecución (o presentes y no deshabilitados)
+                if es_win_nativo and not modo_linux:
+                    reglas_srv = kb.get("servicios", [])
+                    try:
+                        for srv in psutil.win_service_iter():
+                            try:
+                                d = srv.as_dict()
+                                nom_real = d.get("name", "")
+                                nom_low = nom_real.lower()
+                                est = d.get("status", "")
+                                inicio_tipo = d.get("start_type", "")
+                                if inicio_tipo == "disabled" and est != "running":
+                                    continue
+                                for reg in reglas_srv:
+                                    pat = reg.get("patron", "").lower()
+                                    if not pat:
+                                        continue
+                                    # Coincide exacto o prefijo (para servicios con sufijo de usuario _71807)
+                                    if nom_low == pat or nom_low.startswith(pat + "_") or (pat in nom_low and len(pat) >= 6):
+                                        verd = reg.get("veredicto", "").upper()
+                                        if verd == "PROTEGIDO":
+                                            break
+                                        if est == "running" or verd == "DESHABILITAR":
+                                            encontrados.append({
+                                                "tipo": "Servicio",
+                                                "id_real": nom_real,
+                                                "display": f"{nom_real} ({'Activo' if est == 'running' else 'Detenido'})",
+                                                "veredicto": verd,
+                                                "categoria": reg.get("categoria", "Servicio"),
+                                                "sugerencia": "Detener y Deshabilitar" if verd == "DESHABILITAR" else "Opcional: Detener/Manual",
+                                                "razon": reg.get("razon", ""),
+                                                "condicion": reg.get("condicion", "")
+                                            })
+                                        break
+                            except Exception:
+                                pass
+                    except Exception:
+                        pass
+
+                # 2. Escanear Procesos activos en RAM
+                reglas_proc = kb.get("procesos", [])
+                procs_vistos = set()
+                for p in psutil.process_iter(["pid", "name", "memory_info"]):
+                    try:
+                        p_nom = p.info["name"] or ""
+                        p_low = p_nom.lower()
+                        if p_low in procs_vistos:
+                            continue
+                        for reg in reglas_proc:
+                            pat = reg.get("patron", "").lower()
+                            if pat and p_low == pat:
+                                verd = reg.get("veredicto", "").upper()
+                                if verd == "PROTEGIDO":
+                                    break
+                                procs_vistos.add(p_low)
+                                mi = p.info["memory_info"]
+                                mb = (mi.rss / (1024 * 1024)) if mi else 0.0
+                                encontrados.append({
+                                    "tipo": "Proceso",
+                                    "id_real": p_nom,
+                                    "display": f"{p_nom} ({mb:.1f} MB)",
+                                    "veredicto": verd,
+                                    "categoria": reg.get("categoria", "Proceso"),
+                                    "sugerencia": "Finalizar + Bloquear Arranque" if verd == "ELIMINAR" else "Opcional: Bloquear Arranque",
+                                    "razon": reg.get("razon", ""),
+                                    "condicion": reg.get("condicion", "")
+                                })
+                                break
+                    except Exception:
+                        pass
+
+                # 3. Escanear Programas instalados en Registro (Win32) y UWP
+                if es_win_nativo and not modo_linux:
+                    import winreg
+                    reglas_app = kb.get("programas", [])
+                    apps_detectadas = set()
+                    ramas_u = [
+                        (winreg.HKEY_LOCAL_MACHINE, r"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall"),
+                        (winreg.HKEY_LOCAL_MACHINE, r"SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall"),
+                        (winreg.HKEY_CURRENT_USER, r"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall"),
+                    ]
+                    for hive, r_path in ramas_u:
+                        try:
+                            k = winreg.OpenKey(hive, r_path)
+                            for i in range(winreg.QueryInfoKey(k)[0]):
+                                try:
+                                    sk = winreg.OpenKey(k, winreg.EnumKey(k, i))
+                                    disp = winreg.QueryValueEx(sk, "DisplayName")[0].strip()
+                                    if disp:
+                                        apps_detectadas.add(disp)
+                                except Exception:
+                                    pass
+                        except Exception:
+                            pass
+
+                    # También escaneo rápido de apps UWP (Clipchamp, Disney, Instagram, WebExperience)
+                    try:
+                        ps_uwp = "Get-AppxPackage | Select-Object -ExpandProperty Name"
+                        out_u = subprocess.run(["powershell", "-NoProfile", "-Command", ps_uwp], capture_output=True, text=True, startupinfo=startupinfo, timeout=8).stdout
+                        for ln in out_u.splitlines():
+                            if ln.strip():
+                                apps_detectadas.add(ln.strip())
+                    except Exception:
+                        pass
+
+                    apps_marcadas = set()
+                    for nom_app in apps_detectadas:
+                        nl = nom_app.lower()
+                        for reg in reglas_app:
+                            pat = reg.get("patron", "").lower()
+                            if pat and pat in nl and pat not in apps_marcadas:
+                                verd = reg.get("veredicto", "").upper()
+                                if verd == "PROTEGIDO":
+                                    break
+                                apps_marcadas.add(pat)
+                                encontrados.append({
+                                    "tipo": "Programa",
+                                    "id_real": nom_app,
+                                    "display": nom_app,
+                                    "veredicto": verd,
+                                    "categoria": reg.get("categoria", "Programa"),
+                                    "sugerencia": "Desinstalar recomendado" if verd == "ELIMINAR" else "Opcional: Desinstalar",
+                                    "razon": reg.get("razon", ""),
+                                    "condicion": reg.get("condicion", "")
+                                })
+                                break
+
+                # Ordenar: primero ELIMINAR/DESHABILITAR, luego OPCIONAL
+                encontrados.sort(key=lambda x: (0 if x["veredicto"] in ("ELIMINAR", "DESHABILITAR") else 1, x["tipo"], x["display"].lower()))
+
+                def _poblar():
+                    if not tree.winfo_exists():
+                        return
+                    for idx_h, item in enumerate(encontrados):
+                        prio = "🔴 RECOMENDADO" if item["veredicto"] in ("ELIMINAR", "DESHABILITAR") else "🟡 OPCIONAL"
+                        iid = f"kb_{idx_h}"
+                        tree.insert("", "end", iid=iid, values=(prio, item["tipo"], item["display"], item["categoria"], item["sugerencia"]))
+                        hallazgos_map[iid] = item
+                    lbl_kb_status.configure(
+                        text=f"{origen_txt}  |  {len(encontrados)} hallazgo(s) conocido(s)",
+                        text_color="#10B981" if len(encontrados) == 0 else "#F59E0B"
+                    )
+                    if not encontrados:
+                        lbl_detalle_kb.configure(text="🟢 Excelente: No se encontraron servicios, procesos ni programas innecesarios de nuestra base en este equipo.")
+
+                app.after(0, _poblar)
+
+            threading.Thread(target=_scan, daemon=True).start()
+
+        def al_seleccionar_hallazgo(_):
+            sel = tree.selection()
+            if not sel or sel[0] not in hallazgos_map:
+                return
+            h = hallazgos_map[sel[0]]
+            lbl_detalle_kb.configure(
+                text=f"[{h['tipo'].upper()}] {h['id_real']}  —  {h['razon']}  (Condición: {h['condicion']})"
+            )
+
+        tree.bind("<<TreeviewSelect>>", al_seleccionar_hallazgo)
+
+        def aplicar_accion_seleccionada():
+            sel = tree.selection()
+            if not sel or sel[0] not in hallazgos_map:
+                messagebox.showwarning("Selección", "Selecciona primero un hallazgo de la tabla.", parent=win_st)
+                return
+            h = hallazgos_map[sel[0]]
+            if not messagebox.askyesno(
+                "Confirmar Optimización",
+                f"¿Aplicar '{h['sugerencia']}' sobre:\n\n{h['id_real']} ({h['tipo']})\n\nMotivo: {h['razon']}\nCondición: {h['condicion']}",
+                parent=win_st
+            ):
+                return
+
+            if h["tipo"] in ("Servicio", "Proceso"):
+                lbl_kb_status.configure(
+                    text=f"⏳ Neutralizando permanentemente {h['tipo']}: {h['id_real']} (bloqueando re-arranque)...",
+                    text_color="#38BDF8"
+                )
+                def _run_neut():
+                    rep = _neutralizar_persistente_win(h["tipo"], h["id_real"])
+                    msg = _formatear_reporte_persistencia(h["tipo"], h["id_real"], rep)
+                    app.after(0, lambda: (
+                        messagebox.showinfo("Neutralización Anti-Reinicio Aplicada", msg, parent=win_st),
+                        ejecutar_escaneo_kb()
+                    ))
+                threading.Thread(target=_run_neut, daemon=True).start()
+            elif h["tipo"] == "Programa":
+                nom_p = h["id_real"]
+                def _desinstalar(log_u):
+                    log_u(f"[*] Desinstalando programa sugerido: {nom_p}")
+                    if "." in nom_p and " " not in nom_p:
+                        run_ps_script(log_u, f'Get-AppxPackage "*{nom_p}*" | Remove-AppxPackage -ErrorAction SilentlyContinue')
+                    else:
+                        run_cmd(log_u, f'winget uninstall --name "{nom_p}" --silent --accept-source-agreements')
+                abrir_consola_y_ejecutar(f"DESINSTALAR: {nom_p}", _desinstalar)
+
+        def exportar_perfil_pc():
+            """Exporta servicios activos, procesos e instalados de este PC para retroalimentar tu JSON."""
+            escritorio = os.path.join(os.environ.get("USERPROFILE", os.path.expanduser("~")), "Desktop")
+            if not os.path.exists(escritorio):
+                escritorio = os.path.join(os.environ.get("USERPROFILE", os.path.expanduser("~")), "Escritorio")
+            ruta_exp = os.path.join(escritorio, f"TREMEND_Perfil_Para_Base_{socket.gethostname()}.txt")
+            try:
+                lineas = [f"=== PERFIL DE PC PARA RETROALIMENTAR BASE TREMEND ({socket.gethostname()}) ==="]
+                lineas.append(f"RAM Total: {psutil.virtual_memory().total/(1024**3):.2f} GB | OS: {platform.platform()}\n")
+                lineas.append("--- PROCESOS ÚNICOS EN EJECUCIÓN ---")
+                procs_u = sorted({(p.info["name"] or "") for p in psutil.process_iter(["name"]) if p.info["name"]})
+                lineas.extend(procs_u)
+                if es_win_nativo:
+                    lineas.append("\n--- SERVICIOS ACTIVOS (RUNNING) ---")
+                    for s in psutil.win_service_iter():
+                        try:
+                            d = s.as_dict()
+                            if d.get("status") == "running":
+                                lineas.append(f"{d.get('name')} | {d.get('display_name')}")
+                        except Exception:
+                            pass
+                with open(ruta_exp, "w", encoding="utf-8") as f:
+                    f.write("\n".join(lineas))
+                messagebox.showinfo("Exportado", f"Inventario guardado en tu Escritorio:\n{ruta_exp}\n\nEnvía este archivo para seguir alimentando conocimiento_sistema.json.", parent=win_st)
+                try: os.startfile(ruta_exp)
+                except Exception: pass
+            except Exception as e:
+                messagebox.showerror("Error", f"No se pudo exportar: {e}", parent=win_st)
+
+        ctk.CTkButton(bar_inf, text="↻ Re-Escanear PC", width=140, height=36, fg_color="#334155", hover_color="#475569", command=ejecutar_escaneo_kb).pack(side="left", padx=4)
+        ctk.CTkButton(bar_inf, text="📤 Exportar PC para Base (.txt)", width=210, height=36, fg_color="#3B82F6", hover_color="#2563EB", font=("Arial", 12, "bold"), command=exportar_perfil_pc).pack(side="left", padx=4)
+        ctk.CTkButton(bar_inf, text="⚡ Aplicar Acción Seleccionada", width=220, height=36, fg_color="#10B981", hover_color="#059669", text_color="#000000", font=("Arial", 12, "bold"), command=aplicar_accion_seleccionada).pack(side="right", padx=4)
+
+        ejecutar_escaneo_kb()
+
+    # Botones de la barra lateral izquierda (Limpiador solo en Linux; en Windows se usa Mantenimiento #2)
+    menu_items = [
+        ("dashboard", "Dashboard + RAM", mostrar_dashboard),
+        ("auditor",   "Auditor Inteligente", mostrar_auditor_kb),
+        ("inicio",    "Apps de Inicio", mostrar_inicio),
+        ("tareas",    "Tareas Programadas", mostrar_tareas_programadas),
+        ("servicios", "Servicios", mostrar_servicios),
+        ("procesos",  "Procesos", mostrar_procesos),
+    ]
+    if modo_linux:
+        menu_items.insert(4, ("limpiador", "Limpiador Linux", mostrar_limpiador))
+    for clave, texto, fn in menu_items:
+        b = ctk.CTkButton(
+            nav, text=texto, font=("Arial", 13, "bold"), height=40, anchor="w",
+            fg_color="transparent", hover_color="#1E3A8A", command=fn
+        )
+        b.pack(fill="x", padx=12, pady=4)
+        botones_nav[clave] = b
+
+    def on_close():
+        estado_vivo["activo"] = False
+        win_st.destroy()
+
+    win_st.protocol("WM_DELETE_WINDOW", on_close)
+    mostrar_dashboard()
 
 def cargar_categoria_mantenimiento():
     global app
@@ -10078,29 +17802,104 @@ def cargar_categoria_mantenimiento():
 
         threading.Thread(target=escanear_sugerencias, daemon=True).start()
 
+    # --- LANZADORES FUSIONADOS DE MANTENIMIENTO (FASE 1) ---
+    def btn_suite_limpieza_profunda():
+        win_lp = ctk.CTkToplevel(app)
+        win_lp.title("TREMEND - Suite de Limpieza Profunda e Integridad Windows")
+        win_lp.geometry("560x360")
+        win_lp.attributes("-topmost", True)
+        win_lp.transient(app)
+        ctk.CTkLabel(win_lp, text="🧹 Suite de Limpieza Profunda e Integridad", font=("Arial", 18, "bold"), text_color="#00FFCC").pack(pady=(16, 4))
+        ctk.CTkLabel(win_lp, text="Unifica limpieza de discos/USB, WinSxS, Mole CLI y reparación DISM/SFC.", font=("Arial", 12), text_color="#94A3B8").pack(pady=(0, 14))
+        for txt_b, fg_b, cmd_b in [
+            ("1. Mantenimiento Extremo a Discos + Windows.old + DISM/SFC", "#10B981", lambda: (win_lp.destroy(), btn_mantenimiento_extremo())),
+            ("2. Limpieza Extrema de Almacén WinSxS (Actualizaciones viejas)", "#3B82F6", lambda: (win_lp.destroy(), abrir_consola_y_ejecutar("LIMPIEZA WINSXS", logica_winsxs))),
+            ("3. Mole — Optimizador Interactivo en Terminal", "#7C3AED", lambda: (win_lp.destroy(), abrir_consola_y_ejecutar("MOLE", logica_mole))),
+        ]:
+            ctk.CTkButton(win_lp, text=txt_b, height=44, font=("Arial", 13, "bold"), fg_color=fg_b, command=cmd_b).pack(fill="x", padx=28, pady=7)
+
+    def btn_radar_almacenamiento_vm():
+        win_av = ctk.CTkToplevel(app)
+        win_av.title("TREMEND - Radar de Almacenamiento, Fugas y Memoria Virtual")
+        win_av.geometry("560x290")
+        win_av.attributes("-topmost", True)
+        win_av.transient(app)
+        ctk.CTkLabel(win_av, text="💾 Almacenamiento, Fugas Win11 y Memoria Virtual", font=("Arial", 18, "bold"), text_color="#38BDF8").pack(pady=(16, 4))
+        ctk.CTkLabel(win_av, text="Mapea qué carpetas llenan tu disco o calibra el archivo de paginación (pagefile.sys).", font=("Arial", 12), text_color="#94A3B8").pack(pady=(0, 14))
+        ctk.CTkButton(win_av, text="🗺️ 1. Radar Visual de Almacenamiento (Árbol de Carpetas + IA)", height=46, font=("Arial", 13, "bold"), fg_color="#3B82F6", command=lambda: (win_av.destroy(), btn_mapa_espacio())).pack(fill="x", padx=28, pady=8)
+        ctk.CTkButton(win_av, text="⚡ 2. Escáner de Fugas Win11 y Calibrador de Memoria Virtual", height=46, font=("Arial", 13, "bold"), fg_color="#10B981", text_color="#000000", command=lambda: (win_av.destroy(), btn_fugas_espacio())).pack(fill="x", padx=28, pady=8)
+
+    def btn_reparacion_rapida_win():
+        win_rw = ctk.CTkToplevel(app)
+        win_rw.title("TREMEND - Centro de Reparación Rápida de Servicios Windows (5 en 1)")
+        win_rw.geometry("590x460")
+        win_rw.attributes("-topmost", True)
+        win_rw.transient(app)
+        ctk.CTkLabel(win_rw, text="🔧 Centro de Reparación Rápida de Servicios Windows", font=("Arial", 18, "bold"), text_color="#FCD34D").pack(pady=(14, 4))
+        ctk.CTkLabel(win_rw, text="Soluciona en 1 clic los 5 fallos más comunes de Windows.", font=("Arial", 12), text_color="#94A3B8").pack(pady=(0, 10))
+        def _reparar_todos(lg):
+            logica_spooler(lg); logica_reparar_update(lg); logica_wmi(lg); logica_hora(lg); logica_iconos(lg)
+        for txt_b, fg_b, cmd_b in [
+            ("🖨️ 1. Restablecer Cola de Impresión (Spooler atascado)", "#1E293B", lambda: (win_rw.destroy(), abrir_consola_y_ejecutar("REPARAR IMPRESIÓN", logica_spooler))),
+            ("🔄 2. Reparar Windows Update Roto (0% / SoftwareDistribution)", "#1E293B", lambda: (win_rw.destroy(), abrir_consola_y_ejecutar("REPARAR UPDATE", logica_reparar_update))),
+            ("🧠 3. Reparar Telemetría Base WMI (Batería / Sensores / Crashes)", "#1E293B", lambda: (win_rw.destroy(), abrir_consola_y_ejecutar("REPARAR WMI", logica_wmi))),
+            ("⏱️ 4. Reparar Sincronización de Hora Atómica (Error SSL/Privada)", "#1E293B", lambda: (win_rw.destroy(), abrir_consola_y_ejecutar("REPARAR HORA", logica_hora))),
+            ("🖼️ 5. Reconstruir Caché de Iconos Blancos o Rotos", "#1E293B", lambda: (win_rw.destroy(), abrir_consola_y_ejecutar("REPARAR ICONOS", logica_iconos))),
+            ("⚡ EJECUTAR LAS 5 REPARACIONES EN CADENA", "#10B981", lambda: (win_rw.destroy(), abrir_consola_y_ejecutar("REPARACIÓN 5 EN 1", _reparar_todos))),
+        ]:
+            tc = "#000000" if fg_b == "#10B981" else "#E2E8F0"
+            ctk.CTkButton(win_rw, text=txt_b, height=40, font=("Arial", 12, "bold"), fg_color=fg_b, text_color=tc, command=cmd_b).pack(fill="x", padx=26, pady=5)
+
+    def btn_suite_debloat_privacidad():
+        win_db = ctk.CTkToplevel(app)
+        win_db.title("TREMEND - Suite Anti-Bloatware y Privacidad Windows")
+        win_db.geometry("560x340")
+        win_db.attributes("-topmost", True)
+        win_db.transient(app)
+        ctk.CTkLabel(win_db, text="🛡️ Suite Anti-Bloatware y Privacidad Windows", font=("Arial", 18, "bold"), text_color="#A78BFA").pack(pady=(16, 4))
+        ctk.CTkLabel(win_db, text="Elimina apps basura UWP, frena el espionaje DiagTrack o lanza WinUtil.", font=("Arial", 12), text_color="#94A3B8").pack(pady=(0, 12))
+        for txt_b, fg_b, cmd_b in [
+            ("🗑️ 1. Debloat del Sistema (Eliminar Apps Nativas UWP)", "#3B82F6", lambda: (win_db.destroy(), btn_debloat())),
+            ("🔇 2. Bloquear Espionaje y Telemetría de Microsoft (DiagTrack)", "#EF4444", lambda: (win_db.destroy(), abrir_consola_y_ejecutar("BLOQUEO TELEMETRÍA", logica_telemetria))),
+            ("🚀 3. Optimización Avanzada Chris Titus (WinUtil · Requiere Internet)", "#10B981", lambda: (win_db.destroy(), abrir_consola_y_ejecutar("OPTIMIZADOR TITUS", logica_titus))),
+        ]:
+            tc = "#000000" if fg_b == "#10B981" else "#FFFFFF"
+            ctk.CTkButton(win_db, text=txt_b, height=44, font=("Arial", 13, "bold"), fg_color=fg_b, text_color=tc, command=cmd_b).pack(fill="x", padx=28, pady=7)
+
+    def btn_centro_oem_portatiles():
+        win_oem = ctk.CTkToplevel(app)
+        win_oem.title("TREMEND - Centro OEM para Portátiles Gaming (ASUS / Lenovo)")
+        win_oem.geometry("560x350")
+        win_oem.attributes("-topmost", True)
+        win_oem.transient(app)
+        marca = "Detectando..."
+        try:
+            si = subprocess.STARTUPINFO()
+            si.dwFlags |= subprocess.STARTF_USESHOWWINDOW
+            marca = subprocess.run(["powershell", "-NoProfile", "-Command", "(Get-CimInstance Win32_ComputerSystem).Manufacturer"], capture_output=True, text=True, startupinfo=si, timeout=4).stdout.strip() or "Genérico"
+        except Exception:
+            marca = "Desconocido"
+        ctk.CTkLabel(win_oem, text="🎮 Centro OEM para Portátiles (ASUS / Lenovo)", font=("Arial", 18, "bold"), text_color="#38BDF8").pack(pady=(16, 4))
+        ctk.CTkLabel(win_oem, text=f"Fabricante detectado en este equipo: {marca}", font=("Consolas", 12, "bold"), text_color="#10B981").pack(pady=(0, 12))
+        for txt_b, fg_b, cmd_b in [
+            ("⚡ 1. G-Helper — Optimizador Ultraligero ASUS (Adiós Armoury Crate)", "#DC2626", lambda: (win_oem.destroy(), abrir_consola_y_ejecutar("G-HELPER", logica_ghelper))),
+            ("📱 2. ASUS GlideX — Usar Tablet/Celular como Segunda Pantalla", "#3B82F6", lambda: (win_oem.destroy(), abrir_consola_y_ejecutar("GLIDEX MULTIPANTALLA", logica_glidex))),
+            ("💻 3. Lenovo Legion Toolkit (Reemplazo ligero de Lenovo Vantage)", "#7C3AED", lambda: (win_oem.destroy(), abrir_consola_y_ejecutar("LENOVO TOOLKIT", logica_lenovo_toolkit))),
+        ]:
+            ctk.CTkButton(win_oem, text=txt_b, height=44, font=("Arial", 12, "bold"), fg_color=fg_b, command=cmd_b).pack(fill="x", padx=28, pady=7)
+
     h_mant = [
-            {"id": "1", "nombre": "1. Mantenimiento Extremo a Discos", "cmd": btn_mantenimiento_extremo, "nov": "Detecta discos y memorias USB. Vacía papeleras ocultas, borra cachés residuales e infecciones de macOS, y repara el sistema.", "exp": "[Interfaz CTk + WMI] Escanea Win32_LogicalDisk. Ejecuta limpieza recursiva (Trashes/DS_Store), limpia TEMP y lanza DISM/SFC sobre el Kernel."},
-            {"id": "2", "nombre": "2. Optimización Avanzada (Chris Titus)", "cmd": lambda: abrir_consola_y_ejecutar("OPTIMIZADOR TITUS", logica_titus), "nov": "La mejor herramienta para acelerar PCs lentas. Desactiva funciones inútiles, instala programas base y mejora el rendimiento.", "exp": "[Chris Titus Tech] irm christitus.com/win | iex. Despliega panel WPF para aplicar tweaks de registro y purga de servicios de telemetría."},
-            {"id": "3", "nombre": "3. Debloat del Sistema (Apps Nativas)", "cmd": btn_debloat, "nov": "Elimina de raíz programas basura preinstalados (como Xbox o Bing) que no se pueden desinstalar desde el panel de control.", "exp": "[Microsoft OS] Get-AppxPackage canalizado hacia Remove-AppxPackage -AllUsers. Purga paquetes provisionados UWP."},
-            {"id": "4", "nombre": "4. Restablecer Cola de Impresión", "cmd": lambda: abrir_consola_y_ejecutar("REPARAR IMPRESIÓN", logica_spooler), "nov": "Soluciona de inmediato los atascos cuando envías un documento y la impresora se queda trabada sin hacer nada.", "exp": "[Microsoft OS] Detiene Spooler. Purga recursivamente caché .SHD y .SPL del directorio System32, liberando el buffer de cola."},
-            {"id": "5", "nombre": "5. Limpieza Extrema de WinSxS", "cmd": lambda: abrir_consola_y_ejecutar("LIMPIEZA WINSXS", logica_winsxs), "nov": "Libera masivamente espacio de disco duro borrando copias de seguridad viejas y obsoletas de actualizaciones de Windows.", "exp": "[Microsoft OS] Ejecuta DISM /Online /Cleanup-Image /StartComponentCleanup /ResetBase. Minimiza el footprint consolidando el S.O."},
-            {"id": "6", "nombre": "6. Reparar Windows Update Roto", "cmd": lambda: abrir_consola_y_ejecutar("REPARAR UPDATE", logica_reparar_update), "nov": "Arregla el problema crítico cuando las actualizaciones de Windows se quedan trabadas en 'Descargando 0%' eternamente.", "exp": "[Microsoft OS] Detiene criptográficos (wuauserv, bits), renombra SoftwareDistribution a .old y regenera bases de datos de Windows Update."},
-            {"id": "7", "nombre": "7. Gestor de Puntos de Restauración", "cmd": lambda: abrir_consola_y_ejecutar("MÁQUINA DEL TIEMPO", logica_maquina_tiempo), "nov": "Escanea tus puntos de restauración, te advierte si son muy viejos, crea backups nuevos o te permite regresar el PC en el tiempo con un clic.", "exp": "[Fusión WMI/VSS] Interroga la clase RestorePoint. Implementa análisis de fechas (Datetime) y despliega menú para crear (Checkpoint-Computer), restaurar o purgar volúmenes ocultos."},
-            {"id": "8", "nombre": "8. Reparar Telemetría Base (WMI)", "cmd": lambda: abrir_consola_y_ejecutar("REPARAR WMI", logica_wmi), "nov": "Arregla errores raros, como cuando la PC no lee el nivel de batería, no da audio o los programas se cierran solos.", "exp": "[Microsoft OS] Detiene winmgmt, ejecuta la bandera '/resetrepository' para reconstruir archivos MOF/CIM averiados y relanza servicios."},
-            {"id": "9", "nombre": "9. Bloquear Espionaje Microsoft", "cmd": lambda: abrir_consola_y_ejecutar("BLOQUEO TELEMETRÍA", logica_telemetria), "nov": "Evita que Windows envíe reportes de uso constante a los servidores de Microsoft. Mejora el rendimiento del internet y disco.", "exp": "[Inyección de Registro] Fuerza detención de DiagTrack y altera llave DWORD AllowTelemetry a 0 en el Registro cortando el tráfico saliente."},
-            {"id": "10", "nombre": "10. Reparar Sincronización (Hora)", "cmd": lambda: abrir_consola_y_ejecutar("REPARAR HORA", logica_hora), "nov": "Soluciona el error 'La conexión no es privada' obligando a tu PC a sincronizar la hora exacta con relojes atómicos.", "exp": "[Microsoft OS] Reinicia Time Broker. Modifica peerlist forzando sincronización SNTP estricta contra time.windows.com con resync de placa."},
-            {"id": "11", "nombre": "11. Higiene de Navegadores y Escudo Anti-Robo de Sesiones (2FA)", "cmd": lambda: abrir_consola_y_ejecutar("ESCUDO DE NAVEGADORES", logica_limpiar_navegadores), "nov": "2 modos de protección para Chrome, Edge, Brave y Firefox: limpia solo la caché pesada sin cerrar tus cuentas, o ejecuta la Purga de Emergencia que destruye todas las cookies 'sessionid' para evitar que roben tus sesiones saltándose el 2FA.", "exp": "[Purga Chromium/Gecko + Anti-Pass-The-Cookie] Modo 1: Destruye directorios Cache, Code Cache y GPUCache. Modo 2: Finaliza procesos activos y erradica bases SQLite (Network\\Cookies, cookies.sqlite), Local Storage y Session Storage anulando tokens de sesión."},
-            {"id": "12", "nombre": "12. Reparación Física de Disco (CHKDSK)", "cmd": btn_chkdsk, "nov": "Repara sectores dañados magnéticamente en tu disco duro si la computadora está extremadamente lenta o lanza errores al copiar.", "exp": "[Microsoft OS] Programa chkdsk /f /r /x para desmontaje de inodos y traslado forense de data recuperable a sectores magnéticos sanos."},
-            {"id": "13", "nombre": "13. Reconstruir Caché de Iconos", "cmd": lambda: abrir_consola_y_ejecutar("REPARAR ICONOS", logica_iconos), "nov": "Soluciona el molesto fallo visual donde los iconos de tus programas aparecen como hojas en blanco o se ven súper borrosos.", "exp": "[Microsoft OS] Destruye el hilo explorer.exe, purga el archivo IconCache.db en la raíz AppData y relanza el Shell de Windows forzando un re-render."},
-            {"id": "14", "nombre": "14. G-Helper (Optimizador ASUS)", "cmd": lambda: abrir_consola_y_ejecutar("G-HELPER", logica_ghelper), "nov": "Reemplazo ultraligero de Armoury Crate (Exclusivo ASUS). Controla LEDs, ventiladores y batería sin trabar la computadora.", "exp": "[Hardware Lock] Escanea el firmware WMI en busca del vendor ASUS. Descarga el binario y lo ejecuta en RAM. Incluye limpieza táctica post-ejecución."},
-            {"id": "15", "nombre": "15. Lenovo Legion Toolkit", "cmd": lambda: abrir_consola_y_ejecutar("LENOVO TOOLKIT", logica_lenovo_toolkit), "nov": "Reemplazo ultraligero de Lenovo Vantage. Controla perfiles de energía, ventiladores, RGB y batería sin consumir recursos.", "exp": "[Hardware Lock] Filtro WMI detectando ecosistema Lenovo. Descarga el instalador, despliega modo fantasma (/VERYSILENT) y desinstala limpiando rastros."},
-            {"id": "16", "nombre": "16. Mole (Optimizador Terminal)", "cmd": lambda: abrir_consola_y_ejecutar("MOLE", logica_mole), "nov": "Potente optimizador estilo CCleaner, pero corriendo puramente en texto dentro de tu consola. Limpia gigabytes en un parpadeo.", "exp": "[TUI Scripting] Llama al script nativo quick-install.ps1 vía irm. Abre una sesión externa interactiva (conhost) para navegación CLI con purga."},
-            {"id": "17", "nombre": "17. Escáner de Fugas y Memoria Virtual", "cmd": btn_fugas_espacio, "nov": "Purga el bug de espacio de Windows 11. Además, escanea tu hardware y te recomienda el límite perfecto de memoria virtual, permitiéndote elegir en qué disco guardarla.", "exp": "[Fusión OSINT HW] Escanea el TotalPhysicalMemory y mapea volumenes vía psutil. Presenta un dashboard interactivo que inyecta parámetros en Win32_PageFileSetting reubicando el pagefile.sys y pulverizando el CapabilityAccessManager."},
-            {"id": "18", "nombre": "18. Suite Automatizadora de Archivos, Facturas, Fechas y Duplicados", "cmd": lambda: logica_organizador_archivos(None), "nov": "4 herramientas en 1: Organiza carpetas por tipo (con botón Deshacer), clasifica facturas con gráfica mensual (Ene-Dic), ordena y renombra 500+ archivos por fecha conservando su nombre original en 0.8 segundos, y caza duplicados.", "exp": "[Pathlib + st_mtime Sorter + Anti-Collision + SHA-256 Dedup] Renombrador cronológico (YYYY-MM-DD_NombreOriginal) con sanitización Regex y barra de progreso en tiempo real, analítica mensual ASCII, Rollback en memoria y deduplicación criptográfica."},
-            {"id": "19", "nombre": "19. Radar Visual de Almacenamiento", "cmd": btn_mapa_espacio, "nov": "Muestra un mapa interactivo de tu disco duro ordenando las carpetas de la más pesada a la más ligera. Además, la inteligencia artificial te sugerirá archivos basura de Windows que puedes eliminar con un clic.", "exp": "[Hilos WMI/OS] Combina un scanner recursivo de alto rendimiento (os.scandir) con un renderizador ttk.Treeview. Incluye módulo Heurístico pre-scan para identificar y truncar inodos huérfanos del S.O."},
-            {"id": "20", "nombre": "20. Gestor de Pánico (Liberar RAM/CPU)", "cmd": lambda: abrir_consola_y_ejecutar("MODO PÁNICO", logica_boton_panico), "nov": "Mide en tiempo real tu procesador y RAM. Si la PC se está trabando, un botón cerrará todo lo innecesario para que vuelva a respirar.", "exp": "[Fusión OS/PSAPI] Ejecuta lecturas en vivo con psutil. El botón inyecta kill signals a binarios pesados (Chromium/Electron) e invoca la API EmptyWorkingSet para forzar al Kernel a descargar páginas de memoria inactivas."}
+            {"id": "1", "nombre": "1. Centro Monitor, Liberador Kernel RAM/CPU y Optimizador (Stacer Pro)", "cmd": lambda: logica_stacer_studio(None, modo="windows"), "nov": "6 módulos en 1 sin redundancias: Dashboard en vivo (CPU, RAM, Disco, Red), Liberador Profundo RAM Kernel (Working Sets + Standby List + Caché + Deduplicación) + Modo Pánico Extremo, Auditor Inteligente con bloqueo persistente anti-reinicio, Apps de Inicio, Tareas Programadas, Servicios y Procesos.", "exp": "[Stacer Studio + Kernel NtSetSystemInformation RAMMap + Bloqueo Persistente Anti-Reinicio] Purga real de RAM con medición antes/después y neutralización definitiva de servicios plantilla (_xxxxx), tareas, Run/StartupApproved y UWP StartupTasks."},
+            {"id": "2", "nombre": "2. Suite de Limpieza Profunda e Integridad Windows (Discos · WinSxS · Mole)", "cmd": btn_suite_limpieza_profunda, "nov": "3 en 1: Limpieza extrema de discos/USB, Windows.old y reparación DISM/SFC, compresión del almacén WinSxS y optimizador interactivo Mole en consola.", "exp": "[Fusión WMI/DISM/SFC + ResetBase + Mole TUI] Centraliza purga de temporales, Trashes/DS_Store, StartComponentCleanup /ResetBase y limpieza CLI en un solo selector."},
+            {"id": "3", "nombre": "3. Radar de Almacenamiento, Fugas Win11 y Memoria Virtual", "cmd": btn_radar_almacenamiento_vm, "nov": "2 en 1: Mapa visual interactivo ordenando qué carpetas consumen más disco, purga del bug de espacio de Windows 11 y calibrador matemático de memoria virtual (pagefile.sys).", "exp": "[os.scandir TreeView + Win32_PageFileSetting] Combina diagnóstico visual de carpetas pesadas con optimización de paginación y purga de CapabilityAccessManager."},
+            {"id": "4", "nombre": "4. Centro de Reparación Rápida de Servicios Windows (5 en 1)", "cmd": btn_reparacion_rapida_win, "nov": "Soluciona en 1 clic los 5 fallos clásicos: Cola de Impresión atascada, Windows Update en 0%, repositorio WMI dañado, Hora Atómica (error SSL) e Iconos blancos, o ejecuta los 5 en cadena.", "exp": "[Fusión Spooler + SoftwareDistribution + winmgmt /resetrepository + w32tm + IconCache] Panel unificado de recuperación de servicios nativos."},
+            {"id": "5", "nombre": "5. Suite Anti-Bloatware y Privacidad Windows (Debloat · Telemetría · Chris Titus)", "cmd": btn_suite_debloat_privacidad, "nov": "3 en 1: Elimina apps preinstaladas basura (UWP), corta el espionaje/telemetría DiagTrack de Microsoft y despliega Chris Titus WinUtil para optimización avanzada.", "exp": "[Remove-AppxPackage + Regedit AllowTelemetry=0 + WinUtil] Centraliza debloat nativo, endurecimiento de telemetría y tweaks avanzados."},
+            {"id": "6", "nombre": "6. Centro OEM para Portátiles Gaming (Auto-Detecta ASUS / Lenovo)", "cmd": btn_centro_oem_portatiles, "nov": "Auto-detecta la marca de tu laptop e integra G-Helper (ASUS), ASUS GlideX (segunda pantalla inalámbrica) y Lenovo Legion Toolkit sin cargar software pesado.", "exp": "[Detección Win32_ComputerSystem + Despliegue táctico] Unifica las utilidades oficiales ultraligeras para ecosistemas ASUS y Lenovo."},
+            {"id": "7", "nombre": "7. Gestor de Puntos de Restauración (Máquina del Tiempo)", "cmd": lambda: abrir_consola_y_ejecutar("MÁQUINA DEL TIEMPO", logica_maquina_tiempo), "nov": "Escanea tus puntos de restauración, te advierte si son muy viejos, crea backups nuevos o te permite regresar el PC en el tiempo con un clic.", "exp": "[Fusión WMI/VSS] Interroga la clase RestorePoint. Implementa análisis de fechas y despliega menú para crear (Checkpoint-Computer), restaurar o purgar volúmenes ocultos."},
+            {"id": "8", "nombre": "8. Higiene de Navegadores y Escudo Anti-Robo de Sesiones (2FA)", "cmd": lambda: abrir_consola_y_ejecutar("ESCUDO DE NAVEGADORES", logica_limpiar_navegadores), "nov": "2 modos de protección para Chrome, Edge, Brave y Firefox: limpia solo la caché pesada sin cerrar tus cuentas, o ejecuta la Purga de Emergencia que destruye todas las cookies 'sessionid' para impedir secuestro de sesiones 2FA.", "exp": "[Purga Chromium/Gecko + Anti-Pass-The-Cookie] Modo 1: Destruye directorios Cache/GPUCache. Modo 2: Finaliza procesos y erradica SQLite Cookies, Local/Session Storage."},
+            {"id": "9", "nombre": "9. Reparación Física de Disco (CHKDSK) y Suite Automatizadora de Archivos", "cmd": lambda: (lambda w: (w.title("TREMEND - Disco Físico y Automatización de Archivos"), w.geometry("560x270"), w.attributes("-topmost", True), w.transient(app), ctk.CTkLabel(w, text="🗂️ Archivos, Facturas, Duplicados y Disco Físico", font=("Arial", 17, "bold"), text_color="#38BDF8").pack(pady=(16, 12)), ctk.CTkButton(w, text="📂 1. Suite Automatizadora (Organizar · Facturas · Fechas · Duplicados SHA-256)", height=46, font=("Arial", 12, "bold"), fg_color="#10B981", text_color="#000000", command=lambda: (w.destroy(), logica_organizador_archivos(None))).pack(fill="x", padx=24, pady=7), ctk.CTkButton(w, text="🩺 2. Reparación Física de Sectores de Disco (CHKDSK /f /r /x)", height=46, font=("Arial", 12, "bold"), fg_color="#F59E0B", text_color="#000000", command=lambda: (w.destroy(), btn_chkdsk())).pack(fill="x", padx=24, pady=7)))(ctk.CTkToplevel(app)), "nov": "2 en 1: Organiza carpetas por tipo (con Deshacer), clasifica facturas con gráfica, renombra 500+ archivos por fecha y caza duplicados SHA-256, más reparación física de sectores dañados CHKDSK.", "exp": "[Pathlib + SHA-256 Dedup + CHKDSK /f /r /x] Combina automatización avanzada de archivos con mantenimiento físico del sistema de archivos."}
     ]
-    construir_vista_dinamica("🧹 Mantenimiento y Optimización", "🔍 Buscar (Ej: chkdsk, debloat)...", h_mant)
+    construir_vista_dinamica("🧹 Mantenimiento y Optimización", "🔍 Buscar (Ej: stacer, limpieza, chkdsk, debloat)...", h_mant)
 
 def cargar_categoria_diagnostico():
     global app
@@ -10109,11 +17908,6 @@ def cargar_categoria_diagnostico():
         dialogo = ctk.CTkInputDialog(text="1. Monitor | 2. Reporte", title="Monitor")
         op = dialogo.get_input()
         if op in ['1', '2', '01', '02']: abrir_consola_y_ejecutar("PERFMON", lambda log: logica_perfmon(log, op))
-        
-    def btn_visor():
-        dialogo = ctk.CTkInputDialog(text="1. Procesos | 2. Servicios | 3. Errores", title="Visor")
-        op = dialogo.get_input()
-        if op in ['1', '2', '3']: abrir_consola_y_ejecutar("VISOR GRÁFICO", lambda log: logica_visor_grafico(log, op))
 
     def btn_historial_web():
         import os
@@ -10187,57 +17981,125 @@ def cargar_categoria_diagnostico():
                     abrir_consola_y_ejecutar("DESBLOQUEO BITLOCKER", lambda log: logica_bitlocker(log, '4', drive, clave))
 
     def btn_rayos_x():
-        import tkinter.filedialog as fd
-        ruta = fd.askopenfilename(title="Selecciona el archivo sospechoso a analizar", parent=app)
-        if ruta:
-            abrir_consola_y_ejecutar("RAYOS X", lambda log: logica_rayos_x_archivo(log, ruta))
+        logica_sanitizador_dangerzone(None)
+
+    def btn_centro_hardware():
+        win_hw = ctk.CTkToplevel(app)
+        win_hw.title("TREMEND - Centro Maestro de Hardware y Discos (6 en 1)")
+        win_hw.geometry("590x450")
+        win_hw.attributes("-topmost", True)
+        win_hw.transient(app)
+        ctk.CTkLabel(win_hw, text="🖥️ Centro Maestro de Hardware, Discos y Drivers", font=("Arial", 18, "bold"), text_color="#38BDF8").pack(pady=(14, 4))
+        ctk.CTkLabel(win_hw, text="Todas las auditorías físicas WMI/CIM, S.M.A.R.T, WinSat, Serial OEM y PnP en un solo panel.", font=("Arial", 12), text_color="#94A3B8").pack(pady=(0, 10))
+        for txt_b, fg_b, cmd_b in [
+            ("🔬 1. Radiografía Completa de Hardware (Placa, CPU, RAM, GPU)", "#1E293B", lambda: (win_hw.destroy(), abrir_consola_y_ejecutar("RADIOGRAFÍA HW", logica_radiografia_hardware_completa))),
+            ("🏷️ 2. Extraer Serial de Fábrica OEM (Copiar al Portapapeles)", "#1E293B", lambda: (win_hw.destroy(), abrir_consola_y_ejecutar("NÚMERO DE SERIE", logica_numero_serie))),
+            ("💾 3. Salud Física de Discos S.M.A.R.T (SSD / HDD)", "#1E293B", lambda: (win_hw.destroy(), abrir_consola_y_ejecutar("SALUD DE DISCOS", logica_salud_discos))),
+            ("⚡ 4. Diagnóstico Veloz de Rendimiento (Benchmark WinSat)", "#1E293B", lambda: (win_hw.destroy(), abrir_consola_y_ejecutar("INFO RÁPIDA", logica_diagnostico_rapido))),
+            ("🚨 5. Radar de Hardware en Conflicto (Auto-Dorker de Drivers)", "#1E293B", lambda: (win_hw.destroy(), abrir_consola_y_ejecutar("RADAR HARDWARE", logica_radar_hardware))),
+            ("🔌 6. Forzar Escaneo de Hardware Plug & Play (pnputil)", "#10B981", lambda: (win_hw.destroy(), abrir_consola_y_ejecutar("ESCANEO PNP", logica_escanear_pnp))),
+        ]:
+            tc = "#000000" if fg_b == "#10B981" else "#E2E8F0"
+            ctk.CTkButton(win_hw, text=txt_b, height=40, font=("Arial", 12, "bold"), fg_color=fg_b, text_color=tc, command=cmd_b).pack(fill="x", padx=26, pady=5)
+
+    def btn_centro_estabilidad():
+        win_est = ctk.CTkToplevel(app)
+        win_est.title("TREMEND - Centro Forense de Estabilidad y BSOD (3 en 1)")
+        win_est.geometry("560x320")
+        win_est.attributes("-topmost", True)
+        win_est.transient(app)
+        ctk.CTkLabel(win_est, text="📉 Estabilidad, Pantallazos Azules y Uptime Real", font=("Arial", 18, "bold"), text_color="#F59E0B").pack(pady=(16, 4))
+        ctk.CTkLabel(win_est, text="Diagnostica crasheos históricos, códigos BugCheck (BSOD) y falsos apagados.", font=("Arial", 12), text_color="#94A3B8").pack(pady=(0, 12))
+        ctk.CTkButton(win_est, text="📊 1. Monitor de Estabilidad de Windows (Perfmon /rel)", height=42, font=("Arial", 13, "bold"), fg_color="#3B82F6", command=lambda: (win_est.destroy(), btn_perfmon())).pack(fill="x", padx=28, pady=6)
+        ctk.CTkButton(win_est, text="💙 2. Extractor Forense de Pantallazos Azules (BSOD / BugCheck)", height=42, font=("Arial", 13, "bold"), fg_color="#DC2626", command=lambda: (win_est.destroy(), abrir_consola_y_ejecutar("BSOD", logica_pantallazos_azules))).pack(fill="x", padx=28, pady=6)
+        ctk.CTkButton(win_est, text="⏱️ 3. Tiempo de Actividad Real del Kernel (Uptime / Inicio Rápido)", height=42, font=("Arial", 13, "bold"), fg_color="#10B981", text_color="#000000", command=lambda: (win_est.destroy(), abrir_consola_y_ejecutar("UPTIME", logica_uptime))).pack(fill="x", padx=28, pady=6)
+
+    def btn_centro_energia():
+        win_en = ctk.CTkToplevel(app)
+        win_en.title("TREMEND - Centro de Energía, Batería y Suspensión")
+        win_en.geometry("560x270")
+        win_en.attributes("-topmost", True)
+        win_en.transient(app)
+        ctk.CTkLabel(win_en, text="🔋 Centro de Energía, Batería y Suspensión", font=("Arial", 18, "bold"), text_color="#10B981").pack(pady=(16, 4))
+        ctk.CTkLabel(win_en, text="Controla planes de energía, desgaste físico Li-Ion y fugas en suspensión.", font=("Arial", 12), text_color="#94A3B8").pack(pady=(0, 14))
+        ctk.CTkButton(win_en, text="⚡ 1. Optimizador de Energía, Procesos y Reporte de Batería HTML", height=44, font=("Arial", 13, "bold"), fg_color="#10B981", text_color="#000000", command=lambda: (win_en.destroy(), abrir_consola_y_ejecutar("CENTRO DE ENERGÍA", logica_monitor_bateria))).pack(fill="x", padx=28, pady=7)
+        ctk.CTkButton(win_en, text="💤 2. Reporte de Suspensión Modern Standby (SleepStudy)", height=44, font=("Arial", 13, "bold"), fg_color="#3B82F6", command=lambda: (win_en.destroy(), abrir_consola_y_ejecutar("SLEEPSTUDY", logica_sleepstudy))).pack(fill="x", padx=28, pady=7)
 
     def btn_sandbox_virtual():
-        menu = "1. 🛡️ Lanzar Caja de Arena (Sandbox Desechable)\n2. ⚙️ Auditar soporte de Virtualización (CPU/BIOS)"
-        dialogo = ctk.CTkInputDialog(text=f"¿Qué herramienta de aislamiento deseas usar?\n\n{menu}", title="Gestor de Entornos")
-        opcion = dialogo.get_input()
-        if opcion in ['1', '2']:
-            # FIX APLICADO: Ahora sí pasamos 'opcion' como el argumento 'accion' que pedía la función
-            abrir_consola_y_ejecutar("ENTORNOS AISLADOS", lambda log: logica_entornos_aislados(log, opcion))
+        import subprocess
+        from tkinter import messagebox
+        try:
+            si_v = subprocess.STARTUPINFO()
+            si_v.dwFlags |= subprocess.STARTF_USESHOWWINDOW
+            os_info = subprocess.check_output(
+                ["powershell", "-NoProfile", "-Command", "(Get-CimInstance Win32_OperatingSystem).Caption"],
+                text=True, startupinfo=si_v
+            ).strip() or "Windows (Versión Desconocida)"
+        except Exception:
+            os_info = "Windows (Versión Desconocida)"
+
+        es_compatible = any(edicion in os_info for edicion in ["Pro", "Enterprise", "Education", "Server"])
+
+        dialog_virt = ctk.CTkToplevel(app)
+        dialog_virt.title("TREMEND - Gestor de Virtualización y Entornos Aislados (Hyper-V · Sandbox)")
+        dialog_virt.geometry("580x475" if not es_compatible else "580x415")
+        dialog_virt.attributes("-topmost", True)
+        dialog_virt.transient(app)
+
+        ctk.CTkLabel(dialog_virt, text="🛡️ Gestor de Virtualización y Entornos Aislados", font=("Arial", 17, "bold"), text_color="#38BDF8").pack(pady=(14, 2))
+        color_os = "#34D399" if es_compatible else "#EF4444"
+        estado_os = "✅ COMPATIBLE" if es_compatible else "❌ EDICIÓN HOME (Requiere Pro/Enterprise)"
+        ctk.CTkLabel(dialog_virt, text=f"{os_info}  ·  {estado_os}", font=("Arial", 12, "bold"), text_color=color_os).pack(pady=(2, 12))
+
+        def activar_caracteristica(feature_name, nombre_amigable):
+            dialog_virt.destroy()
+            def logica(log):
+                log(f"[*] Verificando compatibilidad de {nombre_amigable} en {os_info}...")
+                check = subprocess.run(f'dism.exe /Online /Get-FeatureInfo /FeatureName:{feature_name}', shell=True, capture_output=True, text=True)
+                if "Estado : Habilitado" in check.stdout or "State : Enabled" in check.stdout:
+                    log(f"[+] {nombre_amigable} YA está habilitado y operando en este equipo.")
+                    return
+                log(f"[*] Activando {nombre_amigable} (puede tardar un par de minutos)...")
+                act = subprocess.run(f'dism.exe /Online /Enable-Feature /FeatureName:{feature_name} /All /NoRestart', shell=True, capture_output=True, text=True)
+                if act.returncode in [0, 3010]:
+                    log(f"[+] ¡ÉXITO! {nombre_amigable} integrado en el sistema.")
+                    if act.returncode == 3010 and messagebox.askyesno("Reinicio Requerido", f"{nombre_amigable} requiere reiniciar el PC.\n¿Reiniciar ahora?"):
+                        subprocess.run("shutdown /r /t 5", shell=True)
+                else:
+                    log(f"[-] Error {act.returncode}. Verifica que VT-x/AMD-V esté habilitado en BIOS.")
+            abrir_consola_y_ejecutar(f"ACTIVADOR - {nombre_amigable}", logica)
+
+        ctk.CTkButton(dialog_virt, text="🛡️ 1. Lanzar Caja de Arena Desechable (Windows Sandbox)", height=40, font=("Arial", 12, "bold"), fg_color="#10B981", text_color="#000000", command=lambda: (dialog_virt.destroy(), abrir_consola_y_ejecutar("ENTORNOS AISLADOS", lambda log: logica_entornos_aislados(log, '1')))).pack(fill="x", padx=32, pady=5)
+        ctk.CTkButton(dialog_virt, text="⚙️ 2. Auditar Soporte de Virtualización (CPU / BIOS VT-x / AMD-V)", height=40, font=("Arial", 12, "bold"), fg_color="#1E293B", hover_color="#334155", command=lambda: (dialog_virt.destroy(), abrir_consola_y_ejecutar("AUDITOR VIRTUALIZACIÓN", lambda log: logica_entornos_aislados(log, '2')))).pack(fill="x", padx=32, pady=5)
+        ctk.CTkButton(dialog_virt, text="🚀 3. Activar Característica Hyper-V (Máquinas Virtuales)", height=40, font=("Arial", 12, "bold"), fg_color="#2563EB", hover_color="#1D4ED8", command=lambda: activar_caracteristica("Microsoft-Hyper-V", "Hyper-V")).pack(fill="x", padx=32, pady=5)
+        ctk.CTkButton(dialog_virt, text="☢️ 4. Activar Característica Windows Sandbox", height=40, font=("Arial", 12, "bold"), fg_color="#D97706", hover_color="#B45309", command=lambda: activar_caracteristica("Containers-DisposableClientVM", "Windows Sandbox")).pack(fill="x", padx=32, pady=5)
+        if not es_compatible:
+            ctk.CTkButton(dialog_virt, text="⬆ Subir a Windows Pro Sin Formatear (Habilitar Hyper-V / Sandbox)", height=38, font=("Arial", 12, "bold"), fg_color="#7C3AED", hover_color="#6D28D9", command=lambda: (dialog_virt.destroy(), logica_centro_licencias(None))).pack(fill="x", padx=32, pady=(12, 0))
 
     h_diag = [
-        {"id": "1", "nombre": "1. Cazador Forense (Anti-Keyloggers)", "cmd": lambda: abrir_consola_y_ejecutar("CAZADOR DE MALWARE", logica_cazador_malware), "nov": "Detecta virus ocultos (como Keyloggers de Office pirata) cruzando el tráfico de red con firmas digitales de los programas.", "exp": "[Heurística Híbrida] Aísla sockets TCP establecidos y escanea el AuthenticodeSignature del OwningProcess. Aniquila PIDs no firmados e invoca mrt.exe y MpCmdRun para purga profunda."},
-        {"id": "2", "nombre": "2. Diagnóstico Veloz", "cmd": lambda: abrir_consola_y_ejecutar("INFO RÁPIDA", logica_diagnostico_rapido), "nov": "Resumen instantáneo con la calificación matemática oficial de velocidad y fluidez que Windows le da a esta PC.", "exp": "[Microsoft OS] Invoca systeminfo y evalúa la clase WMI 'Win32_WinSat', exponiendo la calificación formal WinEI del indexador interno."},
-        {"id": "3", "nombre": "3. Radiografía Completa Hardware", "cmd": lambda: abrir_consola_y_ejecutar("RADIOGRAFÍA HW", logica_radiografia_hardware_completa), "nov": "Lista precisa con marcas y modelos reales de la Placa Madre, RAM instalada, Procesador exacto y Tarjetas Gráficas de esta computadora.", "exp": "[CIM Engine] Volcado canalizado. Interroga las clases Win32_BaseBoard, Processor y parsea arreglos matemáticos de PhysicalMemory (DIMMs)."},
-        {"id": "4", "nombre": "4. Salud de Discos S.M.A.R.T", "cmd": lambda: abrir_consola_y_ejecutar("SALUD DE DISCOS", logica_salud_discos), "nov": "Lee los sensores internos ocultos de tus discos duros y de estado sólido para advertirte si están a punto de sufrir una falla física.", "exp": "[Lectura a Nivel Hardware] Parsea el firmware físico utilizando Get-PhysicalDisk, evaluando la variable HealthStatus extraída del sensor S.M.A.R.T."},
-        {"id": "5", "nombre": "5. Monitor de Estabilidad Windows", "cmd": btn_perfmon, "nov": "Abre una línea de tiempo gráfica que te muestra los últimos días de la computadora, detallando por qué ocurrió cada pantallazo azul o cierre inesperado.", "exp": "[Microsoft OS] Emplea perfmon /rel para tabular crasheos históricos de aplicaciones y hardware utilizando un índice lógico de estabilidad."},
-        {"id": "6", "nombre": "6. Cuadrícula Forense de Tareas", "cmd": btn_visor, "nov": "Despliega una hoja de cálculo interactiva para investigar y filtrar procesos y servicios en memoria, mucho más detallado que el Administrador de Tareas.", "exp": "[Pipeline GridView] Redirige cadenas de datos masivas de Get-Process y EventLogs directamente hacia la interfaz gráfica de filtrado en RAM Out-GridView."},
-        {"id": "7", "nombre": "7. Tiempo de Actividad Real", "cmd": lambda: abrir_consola_y_ejecutar("UPTIME", logica_uptime), "nov": "Muestra cuánto tiempo exacto lleva esta computadora encendida. Revela si el Inicio Rápido de Windows está impidiendo apagados reales.", "exp": "[Microsoft OS] Resta la variable LastBootUpTime (Win32_OperatingSystem) a la hora actual revelando el falso apagado asociado a la hibernación de kernel."},
-        {"id": "8", "nombre": "8. Auditar Tareas Ocultas", "cmd": lambda: abrir_consola_y_ejecutar("AUDITAR TAREAS", logica_tareas_servicios), "nov": "Visualiza programas y mantenimientos fantasmas instalados en el fondo de tu equipo que podrían estar robando recursos y batería.", "exp": "[Microsoft OS] Pipe estructurado combinando la tabla schtasks y Get-Service, aislando exclusivamente los daemons cuyo estatus sea 'Running'."},
-        {"id": "9", "nombre": "9. Auditoría de Arranque", "cmd": lambda: abrir_consola_y_ejecutar("AUDITAR ARRANQUE", logica_programas_arranque), "nov": "Descubre exactamente cuáles programas se abren a escondidas apenas enciendes tu computadora, lo que hace que tu sistema tarde muchísimo en iniciar.", "exp": "[Microsoft OS] Evalúa ramas del registro y WMI (Win32_StartupCommand). Mapea binarios de persistencia que se enganchan a la fase WinLogon."},
-        {"id": "10", "nombre": "10. Historial Forense de USBs", "cmd": lambda: abrir_consola_y_ejecutar("HISTORIAL USB", logica_historial_usb), "nov": "Descifra y lista los nombres de todos los pendrives, controles y celulares que se han conectado en este equipo a lo largo de toda su historia.", "exp": "[Lennes Varela] Parsea registro Plug and Play (PnP). Itera recursivamente sobre la rama HKLM\\SYSTEM\\CurrentControlSet\\Enum\\USBSTOR extrayendo Device IDs."},
-        {"id": "11", "nombre": "11. Extractor de Pantallazos", "cmd": lambda: abrir_consola_y_ejecutar("BSOD", logica_pantallazos_azules), "nov": "Extrae los nombres y códigos de error exactos de todos los Pantallazos Azules de la Muerte recientes para diagnosticar hardware dañado.", "exp": "[Microsoft OS] Filtra EventLog System Logs buscando el origen 'BugCheck'. Extrae el volcado hexadecimal de memoria asociado al kernel panic."},
-        {"id": "12", "nombre": "12. Optimizador de Energía y Salud de Batería", "cmd": lambda: abrir_consola_y_ejecutar("CENTRO DE ENERGÍA", logica_monitor_bateria), "nov": "Detecta en vivo qué programas están agotando tu batería, cambia el modo de energía de tu procesador (Ahorro, Equilibrado o Máxima Potencia) en 1 clic y genera el reporte oficial de vida útil de tu batería.", "exp": "[Fusión psutil / PowerCfg GUID / ACPI] Monitorea el impacto energético de procesos en RAM, inyecta esquemas de energía activos en el Kernel mediante GUIDs de powercfg y compila telemetría física de celdas Li-Ion en HTML."},
-        {"id": "13", "nombre": "13. Reporte de Suspensión", "cmd": lambda: abrir_consola_y_ejecutar("SLEEPSTUDY", logica_sleepstudy), "nov": "Si tu laptop se descarga estando guardada o suspendida, descubre exactamente qué programa impidió que entrara en reposo absoluto.", "exp": "[Microsoft OS] powercfg /SleepStudy analiza estados S0 Modern Standby, exponiendo los bloqueadores del Active-State Power Management (ASPM)."},
-        {"id": "14", "nombre": "14. Gestor Avanzado BitLocker", "cmd": btn_bitlocker, "nov": "Revisa el estado de cifrado, extrae tu clave actual, busca claves perdidas en USBs y desbloquea discos protegidos fácilmente.", "exp": "[Forense BDE] Interfaz interactiva para el motor 'manage-bde'. Incluye escáner recursivo ultra-rápido (dir /s /b) combinando regex para extraer recovery keys en texto plano de unidades montadas."},
-        {"id": "15", "nombre": "15. Inspector CAT Pro y Blindaje de Cuentas (SAM / Passwd)", "cmd": lambda: logica_usuarios_locales(None), "nov": "Audita las cuentas reales de tu Windows buscando intrusos, desactiva cuentas inseguras como 'Invitado' en 1 clic, inspecciona archivos largos numerando cada línea (cat -n) y une múltiples archivos de texto en uno solo.", "exp": "[Motor Híbrido WMI SAM / WSL / I/O Streams] Interroga Win32_UserAccount y /etc/passwd validando SIDs (-500/-501) y UIDs (0), ejecuta hardening de cuentas locales vía net user, e integra visor indexado con filtro de errores y concatenador de buffers."},
-        {"id": "16", "nombre": "16. Extraer Serial de Fábrica", "cmd": lambda: abrir_consola_y_ejecutar("NÚMERO DE SERIE", logica_numero_serie), "nov": "Copia automáticamente a tu portapapeles el número de serie codificado de la placa base, indispensable para revisar garantías o descargar actualizaciones de BIOS.", "exp": "[Microsoft OS] Consulta nativa a Win32_ComputerSystemProduct aislando la variable string 'IdentifyingNumber' incrustada en ROM por el fabricante OEM."},
-        {"id": "17", "nombre": "17. Escudo de Integridad RAM y Cazador de Inyectores (Kernel + Ghost)", "cmd": lambda: abrir_consola_y_ejecutar("ESCUDO FORENSE RAM", logica_memoria_ghost), "nov": "Protege la memoria RAM de tu PC en 3 fases: detecta y cierra programas que intenten modificar la memoria (como Cheat Engine o inyectores), activa los escudos ASLR y DEP de Windows, y audita inyecciones ocultas con Ghost.", "exp": "[Anti-Tampering / ASLR HighEntropy / DEP / Ghost Rust] Enumera procesos bloqueando depuradores e inyectores (WriteProcessMemory), fuerza políticas de mitigación del Kernel (Set-ProcessMitigation DEP/BottomUp/HVCI) e invoca el motor Ghost para auditar anillos de memoria."},
-        {"id": "18", "nombre": "18. Visualizador Forense Web", "cmd": btn_historial_web, "nov": "Genera una gráfica moderna, interactiva y al instante que te muestra cuáles son las páginas web más visitadas y las últimas búsquedas, evadiendo la seguridad del sistema.", "exp": "[Bypass de Seguridad SQLite3] Evade los file locks (Errno 13) clonando la Database History del navegador Chromium hacia el %TEMP%. Interpreta sentencias SQL nativas y renderiza una interfaz interactiva Tailwind/Chart.js."},
-        {"id": "19", "nombre": "19. Radar de Hardware en Conflicto", "cmd": lambda: abrir_consola_y_ejecutar("RADAR HARDWARE", logica_radar_hardware), "nov": "Detecta piezas físicas de la computadora que estén fallando o que no tengan drivers instalados. Al detectarlas, arma automáticamente una búsqueda avanzada en internet para llevarte directo a la solución.", "exp": "[Auto-Dorking Forense] Interroga la clase WMI Win32_PnPEntity buscando ConfigManagerErrorCode != 0. Extrae la firma de hardware (VEN/DEV) y estructura una búsqueda con operadores lógicos de Google apuntando a dominios especializados."},
-        {"id": "20", "nombre": "20. Gestor de Entornos Aislados (Windows Sandbox)", "cmd": btn_sandbox_virtual, "nov": "Abre un PC virtual desechable y aislado de tu sistema o audita si tu procesador y BIOS tienen la virtualización activa.", "exp": "[Microsoft OS] Valida característica Containers-DisposableClientVM y firmware Hyper-V. Compila un perfil .wsb con red activa y hardware aislado."},
-        {"id": "21", "nombre": "21. Laboratorio de Rayos X", "cmd": btn_rayos_x, "nov": "Selecciona un archivo (como un JPG sospechoso). TREMEND no lo abrirá, sino que leerá su ADN y te dirá si es un virus disfrazado.", "exp": "[Análisis Hex/Binario] Abre en modo 'rb' mitigando detonación. Extrae Magic Bytes, valida offset EOF contra payloads y ejecuta minería de Strings (ASCII) buscando URLs o PowerShell."}
+        {"id": "1", "nombre": "1. Cazador Forense SOC (Anti-Mineros, Suplantación y Keyloggers)", "cmd": lambda: abrir_consola_y_ejecutar("CAZADOR SOC ANTI-MALWARE", logica_cazador_malware), "nov": "Detecta criptomineros camuflados (como svch0st.exe con CPU alta en carpetas Temp), procesos falsos de Windows fuera de System32 y keyloggers sin firma enviando datos, permitiendo neutralizarlos y aislarlos en cuarentena + MRT/Defender.", "exp": "[Motor SOC 4 Señales • Inspirado en @jayson_reelss] Combina detección de typosquatting leet/difflib, validación de rutas System32, muestreo real de CPU/Temp, red TCP y firmas Authenticode en lote con tabla ConsoleMonster y cuarentena."},
+        {"id": "2", "nombre": "2. Centro Maestro de Hardware, Discos y Drivers (6 en 1)", "cmd": btn_centro_hardware, "nov": "6 en 1: Radiografía completa (Placa, CPU, RAM, GPU), Serial OEM al portapapeles, Salud S.M.A.R.T de SSD/HDD, Benchmark WinSat, Radar de hardware con error (Auto-Dorker) y Escaneo forzado PnP.", "exp": "[Fusión CIM/WMI + Get-PhysicalDisk + Win32_WinSat + Auto-Dorking + pnputil] Unifica todo el inventario físico, salud de discos y detección de fallos de hardware en un solo centro."},
+        {"id": "3", "nombre": "3. Centro Forense de Estabilidad, BSOD y Uptime Real (3 en 1)", "cmd": btn_centro_estabilidad, "nov": "3 en 1: Línea de tiempo de crasheos (perfmon /rel), extractor de códigos de Pantallazos Azules (BugCheck) y reloj de actividad real del Kernel (revela falsos apagados de Inicio Rápido).", "exp": "[Fusión perfmon /rel + EventLog BugCheck + LastBootUpTime] Diagnostica inestabilidad, cierres inesperados y reinicios de kernel en una sola vista."},
+        {"id": "4", "nombre": "4. Centro de Energía, Salud de Batería y Suspensión (SleepStudy)", "cmd": btn_centro_energia, "nov": "2 en 1: Detecta procesos que agotan tu batería, cambia planes de energía en 1 clic, genera reporte HTML de salud de batería y analiza fugas de energía en suspensión (SleepStudy).", "exp": "[Fusión psutil + PowerCfg GUID + /batteryreport + /SleepStudy] Telemetría completa Li-Ion y estados Modern Standby S0."},
+        {"id": "5", "nombre": "5. Historial Forense de USBs", "cmd": lambda: abrir_consola_y_ejecutar("HISTORIAL USB", logica_historial_usb), "nov": "Descifra y lista los nombres de todos los pendrives, controles y celulares que se han conectado en este equipo a lo largo de toda su historia.", "exp": "[Lennes Varela] Parsea registro Plug and Play (PnP). Itera recursivamente sobre la rama HKLM\\SYSTEM\\CurrentControlSet\\Enum\\USBSTOR extrayendo Device IDs."},
+        {"id": "6", "nombre": "6. Gestor Avanzado BitLocker", "cmd": btn_bitlocker, "nov": "Revisa el estado de cifrado, extrae tu clave actual, busca claves perdidas en USBs y desbloquea discos protegidos fácilmente.", "exp": "[Forense BDE] Interfaz interactiva para el motor 'manage-bde'. Incluye escáner recursivo combinando regex para extraer recovery keys de 48 dígitos."},
+        {"id": "7", "nombre": "7. Inspector CAT Pro y Blindaje de Cuentas (SAM / Passwd)", "cmd": lambda: logica_usuarios_locales(None), "nov": "Audita las cuentas reales de tu Windows buscando intrusos, desactiva cuentas inseguras como 'Invitado' en 1 clic, inspecciona archivos largos numerando cada línea (cat -n) y une múltiples archivos de texto en uno solo.", "exp": "[Motor Híbrido WMI SAM / WSL / I/O Streams] Interroga Win32_UserAccount y /etc/passwd validando SIDs/UIDs, ejecuta hardening de cuentas locales e integra visor indexado."},
+        {"id": "8", "nombre": "8. Escudo de Integridad RAM y Cazador de Inyectores (Kernel + Ghost)", "cmd": lambda: abrir_consola_y_ejecutar("ESCUDO FORENSE RAM", logica_memoria_ghost), "nov": "Protege la memoria RAM en 3 fases: detecta y cierra inyectores/depuradores, activa los escudos ASLR y DEP de Windows, y audita inyecciones ocultas con Ghost.", "exp": "[Anti-Tampering / ASLR HighEntropy / DEP / Ghost Rust] Bloquea depuradores, fuerza mitigaciones del Kernel (Set-ProcessMitigation) e invoca Ghost."},
+        {"id": "9", "nombre": "9. Visualizador Forense Web (Historial Chromium)", "cmd": btn_historial_web, "nov": "Genera una gráfica moderna, interactiva y al instante que muestra páginas más visitadas y últimas búsquedas en navegadores Chromium, evadiendo bloqueos de archivo.", "exp": "[Bypass SQLite3] Clona Database History hacia %TEMP% evitando file locks y renderiza dashboard interactivo Tailwind/Chart.js."},
+        {"id": "10", "nombre": "10. Gestor de Virtualización y Entornos Aislados (Hyper-V · Sandbox)", "cmd": btn_sandbox_virtual, "nov": "Unificado: Activa Hyper-V o Windows Sandbox, audita VT-x/AMD-V en tu BIOS, lanza una caja de arena desechable y ofrece puente directo Home -> Pro si tu Windows no es Pro.", "exp": "[Fusión DISM Feature + Containers-DisposableClientVM + CIM Edition Check] Reúne activación de virtualización, auditoría y ejecución Sandbox en un solo panel."},
+        {"id": "11", "nombre": "11. Laboratorio de Rayos X & Sanitizador Seguro (Estilo Dangerzone)", "cmd": btn_rayos_x, "nov": "2 en 1: Inspecciona el ADN de archivos sospechosos sin abrirlos (SHA-256, Magic Bytes, EXIF, Strings) y descontamina PDFs o imágenes reconstruyéndolos a píxeles RGB puros (-safe.pdf), aislando los originales en 'unsafe/'.", "exp": "[Análisis Binario + CDR RGB • Inspirado en Dangerzone (Freedom of the Press Foundation)] Reconstruye páginas PDF e imágenes desde bytes RGB crudos destruyendo JS, metadatos y payloads EOF."}
     ]
-    construir_vista_dinamica("🖥️ Diagnóstico e Info del Sistema", "🔍 Buscar (Ej: bateria, smart, usb)...", h_diag)
+    construir_vista_dinamica("🖥️ Diagnóstico e Info del Sistema", "🔍 Buscar (Ej: hardware, bateria, bsod, smart, sandbox)...", h_diag)
 
 def cargar_categoria_software():
     global app
     h_soft = [
-        {"id": "1", "nombre": "1. Centro de Inteligencia de Software & Cazador Forense", "cmd": lambda: logica_gestor_winget(None), "nov": "Superior a Revo Uninstaller: Escanea todas las actualizaciones online con selección individual/masiva, o desinstala programas destruyendo sus carpetas y registros residuales.", "exp": "[Winget + Cazador Regedit/AppData] Cruza repositorios online con colmenas x64/x86/UWP. Incluye purga en 3 fases: cierre de procesos, barrido de directorios huérfanos y limpieza de Registro."},
-        {"id": "2", "nombre": "2. Clonador Pre-Formateo e Inventario (JSON + Excel CSV)", "cmd": lambda: logica_inventario_software(None), "nov": "Respalda todos tus programas en una USB antes de formatear (JSON auto-instalable limpio de basura + Excel CSV) o instala el Kit Esencial Posformateo con 1 clic.", "exp": "[Migración Desatendida] Combina exportación del Registro a CSV con 'winget export/import' silencioso, filtrando bloatware automáticamente."},
-        {"id": "3", "nombre": "3. Respaldo Total de Controladores (Drivers)", "cmd": lambda: abrir_consola_y_ejecutar("RESPALDO DRIVERS", logica_respaldo_drivers), "nov": "Salva los controladores originales de Wi-Fi, Audio y Video en C:\\RespaldoDrivers antes de formatear una computadora.", "exp": "[DISM Driver Export] Extrae todos los paquetes de controladores de terceros (.inf / .sys) directamente desde el DriverStore activo del Kernel."},
-        {"id": "4", "nombre": "4. Activador Seguro de Windows (MAS)", "cmd": lambda: abrir_consola_y_ejecutar("ACTIVADOR MAS", logica_activador_mas), "nov": "Activa tu Windows legalmente de por vida vinculando una licencia digital a tu placa madre. Cero programas con cracks o virus.", "exp": "[massgravel / MAS] Llama a Microsoft Activation Scripts mediante Invoke-RestMethod. Asigna un Hardware ID (HWID) ticket verificado por los servidores RMS de MS."},
-        {"id": "5", "nombre": "5. Forzar Escaneo de Hardware (PnP)", "cmd": lambda: abrir_consola_y_ejecutar("ESCANEO PNP", logica_escanear_pnp), "nov": "Si conectaste una impresora o monitor y no lo reconoce, usa esto para obligar a Windows a revisar todos los puertos físicos de nuevo.", "exp": "[Microsoft OS] Interacciona con el demonio Plug and Play mediante pnputil. La bandera '/scan-devices' ordena la enumeración eléctrica forzada del bus PCI/USB."},
-        {"id": "6", "nombre": "6. Instalar ASUS GlideX (Multipantalla)", "cmd": lambda: abrir_consola_y_ejecutar("GLIDEX MULTIPANTALLA", logica_glidex), "nov": "Descarga la increíble app de ASUS para usar tu tablet o celular como una segunda pantalla táctil inalámbrica para tu PC.", "exp": "[Inyección Microsoft Store] Invoca al gestor Winget forzando la comunicación con msstore API usando el Hash ProductId 9PLH2SV1DVK5 para instalación desatendida."},
-        {"id": "7", "nombre": "7. Auditor Forense y Extractor Pro de Licencias (BIOS / Registro / Office)", "cmd": lambda: abrir_consola_y_ejecutar("AUDITOR DE LICENCIAS", logica_auditoria_licencias), "nov": "Extrae tu clave de Windows desde la BIOS (OEM) y desde el Registro (BackupProductKeyDefault + DigitalProductId), identifica si tu licencia es OEM, Retail, MAK o KMS (slmgr /dlv), audita Office, caza cracks ocultos y respalda tus claves en el Escritorio.", "exp": "[Triple Key Extractor: OA3x BIOS + BackupProductKeyDefault + Base24 DigitalProductId + slmgr /dlv + OSPP] Desencripta seriales en memoria, distingue claves genéricas de exclusivas, evalúa RearmCount y audita inyecciones Ohook/KMS."},
-        {"id": "8", "nombre": "8. Gestor de Suscripciones Compartidas, Grupos Familiares y Cobros", "cmd": lambda: logica_gestor_suscripciones(None), "nov": "Administra los cupos de tu grupo familiar (como Google Gemini Pro, Office 365 o Streaming). Lleva el calendario de pago del día 30, envía el cobro por WhatsApp con 1 clic y corta el servicio el día 31 a quien no pague.", "exp": "[Persistencia JSON + Motor de Calendario + URI WhatsApp] Base de datos local con cálculo automático de mora por fecha de corte, generador de payloads de cobro vía API wa.me y puente directo al panel de administración de Google One / Family."}
+        {"id": "1", "nombre": "1. Centro Maestro de Software y Kit Pre-Formateo (Apps · Desinstalador · Clonar · Drivers)", "cmd": lambda: logica_gestor_winget(None), "nov": "4 en 1: Escanea y actualiza apps online (Winget), desinstala programas destruyendo residuos en AppData/Registro, clona tus apps pre-formateo (JSON + CSV) y respalda todos tus Drivers en C:\\RespaldoDrivers.", "exp": "[Fusión Winget + Cazador Regedit/AppData + Clonador JSON/CSV + DISM Export-Driver] Todo el ciclo de vida de software y migración pre-formateo en un solo centro."},
+        {"id": "2", "nombre": "2. Centro Forense de Licencias y Salto de Edición (Home -> Pro Sin Formatear)", "cmd": lambda: logica_centro_licencias(None), "nov": "3 en 1: Extrae y respalda claves (BIOS OEM, Registro y Office), sube de Windows Home a Pro/Education/Enterprise sin borrar archivos ni programas (changepk.exe), o activa tu PC con una licencia original OEM/Retail.", "exp": "[Triple Key Extractor + changepk.exe + CIM/OSPP] Respalda el serial previo automáticamente, gestiona claves genéricas oficiales de cambio de edición y enlaza con la Tienda TREMEND."},
+        {"id": "3", "nombre": "3. Activador Seguro de Windows (MAS)", "cmd": lambda: abrir_consola_y_ejecutar("ACTIVADOR MAS", logica_activador_mas), "nov": "Activa tu Windows vinculando una licencia digital a tu placa madre mediante Microsoft Activation Scripts, sin cracks locales.", "exp": "[massgravel / MAS] Llama a Microsoft Activation Scripts mediante Invoke-RestMethod asignando ticket HWID."},
+        {"id": "4", "nombre": "4. Gestor de Suscripciones Compartidas, Grupos Familiares y Cobros", "cmd": lambda: logica_gestor_suscripciones(None), "nov": "Administra los cupos de tu grupo familiar (como Google Gemini Pro, Office 365 o Streaming). Lleva el calendario de pago del día 30, envía el cobro por WhatsApp con 1 clic y gestiona el acceso.", "exp": "[Persistencia JSON + Motor de Calendario + URI WhatsApp] Base de datos local con cálculo automático de mora por fecha de corte y generador de cobros vía wa.me."}
     ]
-    construir_vista_dinamica("📦 Software y Licencias", "🔍 Buscar (Ej: winget, drivers, office)...", h_soft)
+    construir_vista_dinamica("📦 Software y Licencias", "🔍 Buscar (Ej: winget, drivers, licencias, pro)...", h_soft)
 
 def cargar_categoria_soporte():
     global app 
@@ -10246,67 +18108,6 @@ def cargar_categoria_soporte():
         dialogo = ctk.CTkInputDialog(text="Ruta EXACTA de la carpeta a destruir:", title="Destructor")
         ruta = dialogo.get_input()
         if ruta: abrir_consola_y_ejecutar("DESTRUCTOR", lambda log: logica_destructor(log, ruta))
-        
-    def btn_gestor_virtualizacion():
-        import subprocess
-        from tkinter import messagebox
-        
-        try:
-            os_info = subprocess.check_output('wmic os get Caption', shell=True, text=True).strip().split('\n')[-1].strip()
-        except:
-            os_info = "Windows (Versión Desconocida)"
-            
-        es_compatible = any(edicion in os_info for edicion in ["Pro", "Enterprise", "Education", "Server"])
-        
-        dialog_virt = ctk.CTkToplevel(app) 
-        dialog_virt.title("Gestor de Virtualización Nativa")
-        dialog_virt.geometry("550x300") # Reducimos la altura, ya no necesitamos los botones de manual
-        dialog_virt.attributes("-topmost", True)
-        dialog_virt.transient(app)
-        
-        ctk.CTkLabel(dialog_virt, text="Escáner del Sistema:", font=("Arial", 14, "bold"), text_color="#A3E635").pack(pady=(15, 0))
-        color_os = "#34D399" if es_compatible else "#EF4444"
-        estado_os = "✅ COMPATIBLE" if es_compatible else "❌ NO COMPATIBLE (Requiere versión Pro/Enterprise)"
-        ctk.CTkLabel(dialog_virt, text=f"{os_info}\n{estado_os}", font=("Arial", 14), text_color=color_os).pack(pady=5)
-        
-        def activar_caracteristica(feature_name, nombre_amigable):
-            dialog_virt.destroy()
-            def logica(log):
-                log(f"[*] Verificando compatibilidad de {nombre_amigable} en {os_info}...")
-                if not es_compatible:
-                    log(f"[-] ADVERTENCIA CRÍTICA: Tu sistema operativo es una edición 'Home' o limitada.")
-                    log(f"[-] Microsoft bloquea {nombre_amigable} en esta versión. La inyección podría ser rechazada.")
-                
-                log(f"[*] Analizando el núcleo de Windows...")
-                check = subprocess.run(f'dism.exe /Online /Get-FeatureInfo /FeatureName:{feature_name}', shell=True, capture_output=True, text=True)
-                if "Estado : Habilitado" in check.stdout or "State : Enabled" in check.stdout:
-                    log(f"[+] {nombre_amigable} YA está habilitado y operando en este equipo.")
-                    return
-                
-                log(f"[*] Inyectando orden de activación para {nombre_amigable}...")
-                log("[!] Esto tomará un par de minutos, por favor no cierres la herramienta.")
-                act = subprocess.run(f'dism.exe /Online /Enable-Feature /FeatureName:{feature_name} /All /NoRestart', shell=True, capture_output=True, text=True)
-                
-                if act.returncode in [0, 3010]:
-                    log(f"[+] ¡ÉXITO! {nombre_amigable} se ha integrado en el sistema.")
-                    if act.returncode == 3010:
-                        log("[!] SE REQUIERE UN REINICIO DEL SISTEMA PARA COMPLETAR LA INSTALACIÓN.")
-                        if messagebox.askyesno("Reinicio Requerido", f"{nombre_amigable} se activó a nivel de sistema.\n\nPara que los cambios surtan efecto debes reiniciar el PC.\n\n¿Deseas reiniciar AHORA MISMO?"):
-                            subprocess.run("shutdown /r /t 5", shell=True)
-                else:
-                    log(f"[-] Error {act.returncode} al intentar activar la característica.")
-                    log("[!] Posible causa principal: Tu BIOS no tiene la 'Virtualización de Hardware' (VT-x/AMD-V) habilitada.")
-                    
-            abrir_consola_y_ejecutar(f"ACTIVADOR - {nombre_amigable}", logica)
-
-        ctk.CTkLabel(dialog_virt, text="Hyper-V (Máquinas Virtuales Permanentes)", font=("Arial", 12, "bold")).pack(pady=(10, 2))
-        ctk.CTkButton(dialog_virt, text="🚀 Activar Hyper-V", fg_color="#2563EB", hover_color="#1D4ED8", command=lambda: activar_caracteristica("Microsoft-Hyper-V", "Hyper-V")).pack(fill="x", padx=40)
-
-        ctk.CTkLabel(dialog_virt, text="Windows Sandbox (Entorno Aislado Desechable)", font=("Arial", 12, "bold")).pack(pady=(20, 2))
-        ctk.CTkButton(dialog_virt, text="☢️ Activar Sandbox", fg_color="#D97706", hover_color="#B45309", command=lambda: activar_caracteristica("Containers-DisposableClientVM", "Windows Sandbox")).pack(fill="x", padx=40)
-
-        # Agregamos una nota elegante indicando dónde leer los manuales
-        ctk.CTkLabel(dialog_virt, text="* Puedes leer los manuales de uso en la sección 'Manuales y Trucos'.", font=("Arial", 11, "italic"), text_color="#94A3B8").pack(pady=(20, 0))
 
     def btn_jtr():
         import tkinter.filedialog as fd
@@ -10352,6 +18153,21 @@ def cargar_categoria_soporte():
         if archivo_excel:
             abrir_consola_y_ejecutar("DESBLOQUEO EXCEL", lambda log: logica_desproteger_excel(log, archivo_excel))
 
+    def btn_limpiar_espacios():
+        import tkinter.filedialog as fd
+        archivos = fd.askopenfilenames(
+            title="Selecciona archivo(s) TXT o Word (.docx) con espacios de más",
+            filetypes=[
+                ("Documentos Soportados", "*.txt *.docx *.md *.log"),
+                ("Texto Plano (.txt)", "*.txt"),
+                ("Documentos Word (.docx)", "*.docx"),
+                ("Todos los archivos", "*.*")
+            ],
+            parent=app
+        )
+        if archivos:
+            abrir_consola_y_ejecutar("LIMPIADOR DE ESPACIOS", lambda log: logica_limpiar_espacios_texto(log, list(archivos)))
+
     def btn_cambiar_clave():
         dialogo_usr = ctk.CTkInputDialog(text="Nombre del usuario local a modificar:", title="Usuario")
         usr = dialogo_usr.get_input()
@@ -10359,132 +18175,6 @@ def cargar_categoria_soporte():
             dialogo_pwd = ctk.CTkInputDialog(text="Nueva clave (deja vacío para eliminarla):", title="Clave")
             pwd = dialogo_pwd.get_input()
             if pwd is not None: abrir_consola_y_ejecutar("GESTOR CLAVES", lambda log: logica_cambiar_clave(log, usr, pwd))
-
-    def btn_ytdlp():
-        urls_a_descargar = [] 
-        
-        dialog_url = ctk.CTkToplevel(app)
-        dialog_url.title("Descargador Universal (Videos y Fotos)")
-        dialog_url.geometry("550x260")
-        dialog_url.attributes("-topmost", True)
-        dialog_url.transient(app)
-        
-        ctk.CTkLabel(dialog_url, text="Ingresa el enlace (Video de YT, Facebook, IG, Pinterest, etc):", font=("Arial", 14)).pack(pady=(20, 5))
-        entrada = ctk.CTkEntry(dialog_url, width=450)
-        entrada.pack(pady=5)
-        
-        lbl_contador = ctk.CTkLabel(dialog_url, text="📥 Enlaces en cola: 0", font=("Arial", 13, "bold"), text_color="#38BDF8")
-        lbl_contador.pack(pady=5)
-        
-        btn_frame_int = ctk.CTkFrame(dialog_url, fg_color="transparent")
-        btn_frame_int.pack(pady=10)
-        
-        # NUEVO: Lógica Inteligente para detectar Playlists / Mixes
-        def procesar_interactivo(url_cruda):
-            url_limpia = url_cruda.strip()
-            if not url_limpia: return
-            
-            if "youtube.com" in url_limpia or "youtu.be" in url_limpia:
-                # Quitamos el index para que el Mix inicie desde la canción 1
-                if "&index=" in url_limpia:
-                    url_limpia = url_limpia.split("&index=")[0]
-                    
-                # Si detecta un Mix/Playlist, le pregunta al usuario
-                if "list=" in url_limpia:
-                    from tkinter import messagebox
-                    respuesta = messagebox.askyesno("Mix / Playlist Detectado", "Este enlace contiene un Mix o Lista de Reproducción.\n\n¿Deseas descargar TODOS los videos de la lista?\n\n(Si eliges 'No', solo se agregará el video individual).", parent=dialog_url)
-                    if not respuesta:
-                        # Si dice que No, podamos la lista y dejamos solo el video
-                        url_limpia = url_limpia.split("&list=")[0].split("?list=")[0]
-            else:
-                # Limpieza para otras redes (Instagram, TikTok, etc)
-                url_limpia = url_limpia.split("&utm_")[0].split("?utm_")[0]
-
-            if url_limpia not in urls_a_descargar:
-                urls_a_descargar.append(url_limpia)
-                lbl_contador.configure(text=f"📥 Enlaces en cola: {len(urls_a_descargar)}")
-                entrada.delete(0, 'end')
-                btn_siguiente.configure(state="normal", fg_color="#10B981") 
-
-        def agregar_enlace():
-            procesar_interactivo(entrada.get())
-                
-        def pegar_y_agregar():
-            try:
-                texto = dialog_url.clipboard_get().strip()
-                if texto:
-                    entrada.delete(0, 'end')
-                    entrada.insert(0, texto)
-                    procesar_interactivo(texto)
-            except: pass
-            
-        def procesar_url():
-            procesar_interactivo(entrada.get())
-            if not urls_a_descargar: return
-            dialog_url.destroy()
-            abrir_ventana_calidad(urls_a_descargar)
-            
-        ctk.CTkButton(btn_frame_int, text="➕ Pegar y Agregar", width=120, fg_color="#3B82F6", hover_color="#2563EB", command=pegar_y_agregar).pack(side="left", padx=5)
-        btn_siguiente = ctk.CTkButton(btn_frame_int, text="Siguiente ➡️", width=120, fg_color="#334155", state="disabled", command=procesar_url)
-        btn_siguiente.pack(side="left", padx=5)
-        ctk.CTkButton(btn_frame_int, text="Cancelar", width=120, fg_color="#880000", hover_color="#AA0000", command=dialog_url.destroy).pack(side="left", padx=5)
-
-        def abrir_ventana_calidad(lista_urls):
-            dialog_cal = ctk.CTkToplevel(app)
-            dialog_cal.title("Descargador Universal - Paso 2")
-            dialog_cal.geometry("500x520")
-            dialog_cal.attributes("-topmost", True)
-            dialog_cal.transient(app)
-            
-            ctk.CTkLabel(dialog_cal, text=f"Elige el formato para los {len(lista_urls)} enlaces:", font=("Arial", 14, "bold")).pack(pady=(15, 10))
-            
-            def sel_calidad(cal):
-                if cal == '5':
-                    import tkinter.filedialog as fd
-                    from tkinter import messagebox
-                    messagebox.showinfo("Bypass Privado", "Para descargar posts privados o fuertemente bloqueados, usa la extensión de navegador 'Get cookies.txt LOCALLY'.\n\nEn la siguiente ventana, selecciona el archivo de texto que descargaste.")
-                    dialog_cal.attributes("-topmost", False)
-                    archivo_txt = fd.askopenfilename(title="Selecciona cookies.txt", filetypes=[("Archivo de Texto", "*.txt")], parent=dialog_cal)
-                    if not archivo_txt: return
-                    dialog_cal.destroy()
-                    abrir_consola_y_ejecutar("EXTRACTOR DE GALERÍAS", lambda log: logica_ytdlp(log, lista_urls, '5', '', archivo_txt))
-                else:
-                    dialog_cal.destroy()
-                    if cal == '3': abrir_consola_y_ejecutar("DESCARGADOR MEDIOS", lambda log: logica_ytdlp(log, lista_urls, '3', 'mp3', ""))
-                    elif cal == '4': abrir_consola_y_ejecutar("EXTRACTOR DE GALERÍAS", lambda log: logica_ytdlp(log, lista_urls, '4', 'img', ""))
-                    else: abrir_ventana_formato(lista_urls, cal)
-            
-            # --- SECCIÓN DE VIDEOS (Ordenados por Calidad) ---
-            ctk.CTkButton(dialog_cal, text="🌟 1. Video Máxima Calidad (2K/4K/8K)", command=lambda: sel_calidad('1')).pack(fill="x", padx=40, pady=5)
-            ctk.CTkButton(dialog_cal, text="📺 2. Video Calidad Estable (1080p)", command=lambda: sel_calidad('2')).pack(fill="x", padx=40, pady=5)
-            ctk.CTkButton(dialog_cal, text="📱 3. Video Ligero (720p)", fg_color="#3B82F6", hover_color="#2563EB", command=lambda: sel_calidad('6')).pack(fill="x", padx=40, pady=5)
-            ctk.CTkButton(dialog_cal, text="🪶 4. Video Ultra Ligero (480p/360p)", fg_color="#64748B", hover_color="#475569", command=lambda: sel_calidad('7')).pack(fill="x", padx=40, pady=5)
-            
-            # Separador
-            ctk.CTkFrame(dialog_cal, height=2, fg_color="#334155").pack(fill="x", padx=40, pady=10)
-            
-            # --- SECCIÓN DE AUDIO ---
-            ctk.CTkButton(dialog_cal, text="🎵 5. Solo Audio Puro (MP3)", fg_color="#107C41", hover_color="#0F5C30", command=lambda: sel_calidad('3')).pack(fill="x", padx=40, pady=5)
-            
-            # Separador
-            ctk.CTkFrame(dialog_cal, height=2, fg_color="#334155").pack(fill="x", padx=40, pady=10)
-            
-            # --- SECCIÓN DE FOTOS / GALERÍAS ---
-            ctk.CTkButton(dialog_cal, text="📸 6. Fotos (Posts Públicos directos)", fg_color="#A855F7", hover_color="#9333EA", command=lambda: sel_calidad('4')).pack(fill="x", padx=40, pady=5)
-            ctk.CTkButton(dialog_cal, text="🔐 7. Fotos (Posts Privados con cookies.txt)", fg_color="#F59E0B", hover_color="#D97706", command=lambda: sel_calidad('5')).pack(fill="x", padx=40, pady=5)
-
-        def abrir_ventana_formato(lista_urls, calidad):
-            dialog_fmt = ctk.CTkToplevel(app)
-            dialog_fmt.title("Descargador Universal - Paso 3")
-            dialog_fmt.geometry("450x250")
-            dialog_fmt.attributes("-topmost", True)
-            dialog_fmt.transient(app)
-            ctk.CTkLabel(dialog_fmt, text="Elige el formato de video:", font=("Arial", 14, "bold")).pack(pady=(20, 15))
-            def sel_formato(fmt):
-                dialog_fmt.destroy(); abrir_consola_y_ejecutar("DESCARGADOR LOTE", lambda log: logica_ytdlp(log, lista_urls, calidad, fmt, ""))
-            ctk.CTkButton(dialog_fmt, text="🎬 MP4 (Universal / Estándar)", command=lambda: sel_formato('mp4')).pack(fill="x", padx=40, pady=5)
-            ctk.CTkButton(dialog_fmt, text="🎞️ MKV (Alta Calidad / PC)", command=lambda: sel_formato('mkv')).pack(fill="x", padx=40, pady=5)
-            ctk.CTkButton(dialog_fmt, text="🍏 MOV (Apple / Mac)", fg_color="#444444", hover_color="#222222", command=lambda: sel_formato('mov')).pack(fill="x", padx=40, pady=15)
 
     def btn_usb():
         menu = (
@@ -10514,10 +18204,6 @@ def cargar_categoria_soporte():
         confirm = dialogo.get_input()
         if confirm == "CONFIRMAR": abrir_consola_y_ejecutar("SYSPREP", logica_sysprep)
 
-    def btn_optimizador_android():
-        # Este no necesita popup porque detecta el teléfono automáticamente
-        abrir_consola_y_ejecutar("OPTIMIZADOR ANDROID", logica_optimizador_android)
-
     def btn_cripto():
         # Ya no necesitamos pedir datos en pop-ups, la ventana nueva hace todo.
         logica_laboratorio_criptografico(None)
@@ -10535,26 +18221,112 @@ def cargar_categoria_soporte():
     def btn_modo_dios():
         abrir_consola_y_ejecutar("MODO DIOS", logica_modo_dios)
 
+    # --- LANZADORES FUSIONADOS DE SOPORTE TÉCNICO (FASE 4) ---
+    def btn_destruccion_forense():
+        win_df = ctk.CTkToplevel(app)
+        win_df.title("TREMEND - Suite de Destrucción y Borrado Forense")
+        win_df.geometry("560x270")
+        win_df.attributes("-topmost", True)
+        win_df.transient(app)
+        ctk.CTkLabel(win_df, text="💀 Suite de Destrucción y Borrado Forense", font=("Arial", 18, "bold"), text_color="#EF4444").pack(pady=(16, 4))
+        ctk.CTkLabel(win_df, text="Elimina carpetas rebeldes con permisos NTFS o sobrescribe sectores libres (Wipe).", font=("Arial", 12), text_color="#94A3B8").pack(pady=(0, 14))
+        ctk.CTkButton(win_df, text="🗑️ 1. Destructor Forzado de Carpetas Bloqueadas (takeown / icacls)", height=44, font=("Arial", 13, "bold"), fg_color="#DC2626", command=lambda: (win_df.destroy(), btn_destructor())).pack(fill="x", padx=26, pady=7)
+        ctk.CTkButton(win_df, text="🔒 2. Borrado Irreversible de Espacio Libre en Disco (Cipher Wipe)", height=44, font=("Arial", 13, "bold"), fg_color="#7C3AED", command=lambda: (win_df.destroy(), abrir_consola_y_ejecutar("BORRADO WIPE", logica_borrado_seguro))).pack(fill="x", padx=26, pady=7)
+
+    def btn_credenciales_win():
+        win_cw = ctk.CTkToplevel(app)
+        win_cw.title("TREMEND - Centro Forense de Credenciales Windows")
+        win_cw.geometry("560x270")
+        win_cw.attributes("-topmost", True)
+        win_cw.transient(app)
+        ctk.CTkLabel(win_cw, text="🔑 Centro Forense de Credenciales Windows", font=("Arial", 18, "bold"), text_color="#F59E0B").pack(pady=(16, 4))
+        ctk.CTkLabel(win_cw, text="Restablece contraseñas locales SAM o audita credenciales almacenadas (LaZagne).", font=("Arial", 12), text_color="#94A3B8").pack(pady=(0, 14))
+        ctk.CTkButton(win_cw, text="🔓 1. Bypass / Cambio Rápido de Contraseña Local de Windows (SAM)", height=44, font=("Arial", 13, "bold"), fg_color="#F59E0B", text_color="#000000", command=lambda: (win_cw.destroy(), btn_cambiar_clave())).pack(fill="x", padx=26, pady=7)
+        ctk.CTkButton(win_cw, text="🕵️ 2. Extractor Forense de Credenciales Guardadas (LaZagne)", height=44, font=("Arial", 13, "bold"), fg_color="#3B82F6", command=lambda: (win_cw.destroy(), abrir_consola_y_ejecutar("LAZAGNE", logica_lazagne))).pack(fill="x", padx=26, pady=7)
+
+    def btn_desbloqueo_archivos():
+        win_da = ctk.CTkToplevel(app)
+        win_da.title("TREMEND - Suite de Desbloqueo de Archivos (ZIP · RAR · PDF · Excel)")
+        win_da.geometry("560x270")
+        win_da.attributes("-topmost", True)
+        win_da.transient(app)
+        ctk.CTkLabel(win_da, text="🔓 Suite de Desbloqueo de Archivos Protegidos", font=("Arial", 18, "bold"), text_color="#38BDF8").pack(pady=(16, 4))
+        ctk.CTkLabel(win_da, text="Recupera claves perdidas de comprimidos/PDF o libera hojas bloqueadas de Excel.", font=("Arial", 12), text_color="#94A3B8").pack(pady=(0, 14))
+        ctk.CTkButton(win_da, text="⚡ 1. Recuperación de Claves ZIP / RAR / 7z / PDF (John The Ripper)", height=44, font=("Arial", 13, "bold"), fg_color="#DC2626", command=lambda: (win_da.destroy(), btn_jtr())).pack(fill="x", padx=26, pady=7)
+        ctk.CTkButton(win_da, text="📊 2. Destructor Instantáneo de Candados en Excel (.xlsx)", height=44, font=("Arial", 13, "bold"), fg_color="#10B981", text_color="#000000", command=lambda: (win_da.destroy(), btn_desproteger_excel())).pack(fill="x", padx=26, pady=7)
+
+    def btn_boveda_cripto_senior():
+        win_bc = ctk.CTkToplevel(app)
+        win_bc.title("TREMEND - Bóveda Criptográfica, Hashing Senior y CyberChef")
+        win_bc.geometry("580x270")
+        win_bc.attributes("-topmost", True)
+        win_bc.transient(app)
+        ctk.CTkLabel(win_bc, text="🔐 Bóveda Criptográfica, Hashing Senior y CyberChef", font=("Arial", 17, "bold"), text_color="#A78BFA").pack(pady=(16, 4))
+        ctk.CTkLabel(win_bc, text="Generador 256-bit, Lockout anti-fuerza bruta, Scrypt+Salt y Base64/Hex/Binario.", font=("Arial", 12), text_color="#94A3B8").pack(pady=(0, 14))
+        ctk.CTkButton(win_bc, text="🛡️ 1. Bóveda Criptográfica y Escudo Anti-Fuerza Bruta (Entropía + Lockout)", height=44, font=("Arial", 12, "bold"), fg_color="#7C3AED", command=lambda: (win_bc.destroy(), btn_cripto())).pack(fill="x", padx=26, pady=7)
+        ctk.CTkButton(win_bc, text="🧪 2. Decodificador Forense y Hashing Senior (Scrypt + Salt / CyberChef)", height=44, font=("Arial", 12, "bold"), fg_color="#10B981", text_color="#000000", command=lambda: (win_bc.destroy(), abrir_consola_y_ejecutar("LABORATORIO DATOS", logica_decodificador_forense))).pack(fill="x", padx=26, pady=7)
+
+    def btn_centro_qr_imei():
+        win_qr = ctk.CTkToplevel(app)
+        win_qr.title("TREMEND - Centro QR, Códigos de Barras e IMEI (Generar + Escanear)")
+        win_qr.geometry("570x270")
+        win_qr.attributes("-topmost", True)
+        win_qr.transient(app)
+        ctk.CTkLabel(win_qr, text="📷 Centro QR, Códigos de Barras e IMEI", font=("Arial", 18, "bold"), text_color="#00FFCC").pack(pady=(16, 4))
+        ctk.CTkLabel(win_qr, text="Crea QRs de Wi-Fi/URL listos para imprimir o escanea QR, barras e IMEI en vivo.", font=("Arial", 12), text_color="#94A3B8").pack(pady=(0, 14))
+        def _gen_qr_rapido():
+            win_qr.destroy()
+            menu = "1. Red Wi-Fi (Para que se conecten sin clave)\n2. Enlace Web o Texto Libre"
+            tipo = ctk.CTkInputDialog(text=f"¿Qué tipo de QR deseas crear?\n\n{menu}", title="Generador Universal QR").get_input()
+            if tipo == '1':
+                ssid = ctk.CTkInputDialog(text="Nombre de la red Wi-Fi (SSID):", title="QR Wi-Fi").get_input()
+                if ssid:
+                    pwd = ctk.CTkInputDialog(text="Contraseña (vacío si es red libre):", title="Clave").get_input()
+                    abrir_consola_y_ejecutar("GENERADOR QR", lambda log: logica_generador_qr(log, '1', ssid, pwd))
+            elif tipo == '2':
+                texto = ctk.CTkInputDialog(text="Pega el enlace web (URL) o escribe tu texto:", title="QR Enlace / Texto").get_input()
+                if texto:
+                    abrir_consola_y_ejecutar("GENERADOR QR", lambda log: logica_generador_qr(log, '2', texto))
+        ctk.CTkButton(win_qr, text="➕ 1. Generador Universal de Códigos QR (Wi-Fi / Enlace / Texto)", height=44, font=("Arial", 13, "bold"), fg_color="#10B981", text_color="#000000", command=_gen_qr_rapido).pack(fill="x", padx=26, pady=7)
+        ctk.CTkButton(win_qr, text="👁️ 2. Modo Dios — Escáner Holográfico QR, Barras e IMEI (Luhn)", height=44, font=("Arial", 13, "bold"), fg_color="#3B82F6", command=lambda: (win_qr.destroy(), btn_modo_dios())).pack(fill="x", padx=26, pady=7)
+
+    def btn_vision_ia_local():
+        win_ia = ctk.CTkToplevel(app)
+        win_ia.title("TREMEND - Estudio de Visión IA Local (OCR + Borrador Fondos)")
+        win_ia.geometry("560x270")
+        win_ia.attributes("-topmost", True)
+        win_ia.transient(app)
+        ctk.CTkLabel(win_ia, text="🧠 Estudio de Visión IA Local (100% Offline)", font=("Arial", 18, "bold"), text_color="#38BDF8").pack(pady=(16, 4))
+        ctk.CTkLabel(win_ia, text="Extrae texto de cualquier zona de pantalla (WinRT OCR) o quita fondos con U-2-Net.", font=("Arial", 12), text_color="#94A3B8").pack(pady=(0, 14))
+        ctk.CTkButton(win_ia, text="🔍 1. Escáner Óptico de Pantalla OCR (Recortar y Copiar Texto)", height=44, font=("Arial", 13, "bold"), fg_color="#3B82F6", command=lambda: (win_ia.destroy(), abrir_consola_y_ejecutar("ESCÁNER OCR", logica_escaner_ocr))).pack(fill="x", padx=26, pady=7)
+        ctk.CTkButton(win_ia, text="✂️ 2. Borrador de Fondos IA (Red Neuronal Local U-2-Net)", height=44, font=("Arial", 13, "bold"), fg_color="#7C3AED", command=lambda: (win_ia.destroy(), btn_quitar_fondo())).pack(fill="x", padx=26, pady=7)
+
+    def btn_suite_documentos():
+        win_doc = ctk.CTkToplevel(app)
+        win_doc.title("TREMEND - Suite Offline de Documentos y Conversión")
+        win_doc.geometry("580x270")
+        win_doc.attributes("-topmost", True)
+        win_doc.transient(app)
+        ctk.CTkLabel(win_doc, text="📄 Suite Offline de Documentos y Conversión", font=("Arial", 18, "bold"), text_color="#10B981").pack(pady=(16, 4))
+        ctk.CTkLabel(win_doc, text="Convierte hasta 263 formatos sin internet o limpia espacios dobles en TXT/Word.", font=("Arial", 12), text_color="#94A3B8").pack(pady=(0, 14))
+        ctk.CTkButton(win_doc, text="🍩 1. Conversor Universal Offline Donut (Estilo Filee · 263 Formatos)", height=44, font=("Arial", 12, "bold"), fg_color="#10B981", text_color="#000000", command=lambda: (win_doc.destroy(), logica_conversor_filee(None))).pack(fill="x", padx=26, pady=7)
+        ctk.CTkButton(win_doc, text="🧹 2. Limpiador Automático de Espacios y Formato (.txt y Word .docx)", height=44, font=("Arial", 12, "bold"), fg_color="#3B82F6", command=lambda: (win_doc.destroy(), btn_limpiar_espacios())).pack(fill="x", padx=26, pady=7)
+
     h_sop = [
-            {"id": "1", "nombre": "1. Destructor Forzado de Carpetas", "cmd": btn_destructor, "nov": "Elimina de forma irreversible cualquier carpeta bloqueada, virus testarudo o archivo que el sistema de Windows te prohíba tocar.", "exp": "[Escalada de Privilegios NTFS] Ejecuta un override sobre ACLs usando takeown /f. Inyecta herencia estricta para *S-1-5-32-544 (Admins) vía icacls."},
-            {"id": "2", "nombre": "2. Bypass de Contraseñas Windows", "cmd": btn_cambiar_clave, "nov": "Te permite borrar o cambiar la clave de inicio de sesión de tu PC al instante si tu perfil de usuario quedó bloqueado por error.", "exp": "[Inyección de SAM Local] Omite la capa de validación hash enviando parámetros privilegiados directos por medio de net.exe user reescribiendo la credencial base."},
-            {"id": "3", "nombre": "3. Extractor de Credenciales (LaZagne)", "cmd": lambda: abrir_consola_y_ejecutar("LAZAGNE", logica_lazagne), "nov": "Escaneo forense masivo: encuentra y extrae todas tus contraseñas guardadas de navegadores, wi-fi y bases de datos a un bloc de notas.", "exp": "[Motor de Dumpeo LSA Secrets] Silencia el AMSI de Defender mediante Add-MpPreference temporal. Inyecta payload que audita Data Protection API y SQLite de navegadores."},
-            {"id": "4", "nombre": "4. TREMEND Media & Cobalt Studio (Videos 4K, MP3, Fotos y Carruseles)", "cmd": lambda: logica_ytdlp(None), "nov": "Descarga videos en 4K/1080p, música MP3, fotos originales en JPG y carruseles enteros de Instagram, TikTok, YouTube, X, Reddit y más de 1000 sitios sin anuncios. Incluye conversor local y limpiador de metadatos.", "exp": "[Suite Híbrida yt-dlp + gallery-dl + FFmpeg + Cobalt UI] Interfaz unificada para extracción de streams VP9/AV1, demuxing de audio MP3, transcodificación automática de carruseles WEBP a JPG (-qscale:v 2), inyección de cookies Netscape y purga de metadatos (-map_metadata -1)."},
-            {"id": "5", "nombre": "5. Gestor Avanzado de USB y Vacuna Forense", "cmd": btn_usb, "nov": "4 en 1: Bloquea o desbloquea puertos USB, quita protección contra escritura, o rescata carpetas ocultas por el 'virus de accesos directos' inmunizando la USB.", "exp": "[Kernel USBSTOR + Diskpart + Vacuna NTFS] Altera el registro USBSTOR y StorageDevicePolicies, inyecta scripts Diskpart, restaura atributos (-h -r -s) y blinda autorun.inf con icacls."},
-            {"id": "6", "nombre": "6. Gestor de Virtualización de Hardware", "cmd": btn_gestor_virtualizacion, "nov": "Activa las poderosas funciones ocultas de Windows: Hyper-V (Máquinas Virtuales) y Sandbox (Caja fuerte para probar virus de forma segura).", "exp": "[API WMI/DISM Interfaz] Valida la edición SKU del SO. Inyecta paquetes de componentes base (Microsoft-Hyper-V / Containers-DisposableClientVM) con reinicio lógico controlado."},
-            {"id": "7", "nombre": "7. Reinicio de Fábrica para Ventas (Sysprep)", "cmd": btn_sysprep, "nov": "Preparación comercial militar: Borra la identidad única de tu PC y registros internos. Al encender, pedirá la configuración de primer día.", "exp": "[Destrucción de Identidad HAL] Ejecuta la orden '/generalize'. Limpia la Security ID (SID), contadores KMS y logs, obligando a la BIOS a ejecutar la fase Out-Of-Box Experience (OOBE)."},
-            {"id": "8", "nombre": "8. Borrado de Archivos Irreversible (Wipe)", "cmd": lambda: abrir_consola_y_ejecutar("BORRADO WIPE", logica_borrado_seguro), "nov": "Sobrescribe criptográficamente los huecos vacíos de tu disco duro para garantizar que ningún hacker recupere las fotos que ya borraste.", "exp": "[Trituradora de Ciclos Cipher] Genera un archivo masivo aleatorio que ocupa los bloques desasignados del sistema maestro de archivos (MFT), imposibilitando herramientas forenses."},
-            {"id": "9", "nombre": "9. Salto de BIOS Forzado (UEFI)", "cmd": lambda: abrir_consola_y_ejecutar("REINICIO BIOS", logica_reinicio_bios), "nov": "Evita el estrés de reiniciar la computadora y presionar F2 súper rápido. Te lleva directamente a los menús de la Placa Madre.", "exp": "[Interrupción ACPI Inteligente] Envía parámetros /r /fw al shutdown core, modificando el flag NVRAM del sistema para omitir el bootloader y aterrizar en BIOS Firmware Mode."},
-            {"id": "10", "nombre": "10. Hackeo de Archivos Bloqueados (JtR)", "cmd": btn_jtr, "nov": "Adivina y recupera contraseñas perdidas de archivos ZIP, RAR o PDF mediante listas mundiales o pistas específicas en tiempo récord.", "exp": "[Openwall JohnTheRipper] Estructura multihilo. Emplea scripts perl (*2john.pl) extrayendo firmas de hash. Ataca los inodos utilizando aceleración de OpenCL/GPU hardware nativa."},
-            {"id": "11", "nombre": "11. Destructor de Candados Excel (.xlsx)", "cmd": btn_desproteger_excel, "nov": "Desencripta libros y celdas de Excel que no te dejan escribir, creando una copia perfecta totalmente desbloqueada para edición.", "exp": "[Manipulación OOXML por Regex] Descomprime la arquitectura ZIP nativa de Excel. Navega por el DOM del XML purgando la etiqueta <sheetProtection/> para reensamblar y compilar el archivo."},
-            {"id": "12", "nombre": "12. Limpiador Android Extremo (Vía USB)", "cmd": btn_optimizador_android, "nov": "Enlaza tu celular por cable y elimina gigabytes de basura, miniaturas y copias viejas de aplicaciones respetando tus fotos reales.", "exp": "[Controlador de Puente ADB] Descarga librerías core SDK. Se comunica por canal daemon TCP inyectando comandos bash directos a nivel root en el sistema de archivos EXT4 de Android."},
-            {"id": "13", "nombre": "13. Auditoría Total de Ciberseguridad", "cmd": lambda: abrir_consola_y_ejecutar("WINPEAS", logica_winpeas), "nov": "El rey del análisis. Escanea huecos que dejarían entrar a un hacker y te permite activar escudos militares (Protección RAM y Defender) en un clic.", "exp": "[Forense Privilege Escalation] Importa PEASS-ng. Audita políticas perimetrales, tokens rotos y contraseñas volátiles. Incluye inyección protectora de proceso LSA RunAsPPL para memoria."},
-            {"id": "14", "nombre": "14. Bóveda Criptográfica y Escudo Anti-Fuerza Bruta", "cmd": btn_cripto, "nov": "Mide qué tan resistentes son tus contraseñas, crea claves militares y Tokens de seguridad de 256 bits, y activa el bloqueo automático de Windows para que nadie pueda adivinar la clave de tu PC probando miles de veces.", "exp": "[Entropía de Shannon + CSPRNG + Kernel Lockout] Evalúa bits de entropía frente a 100GH/s, genera tokens de 64 caracteres hexadecimales (secrets.token_hex), inyecta políticas de bloqueo SAM (net accounts /lockoutthreshold:5) y audita el Event ID 4625 del Security Log."},
-            {"id": "15", "nombre": "15. Modo Dios (Escáner QR, Barras e IMEI)", "cmd": btn_modo_dios, "nov": "Muestra un HUD holográfico. Lee códigos QR, Códigos de Barras y detecta celulares robados analizando sus IMEIs automáticamente en bases de datos mundiales.", "exp": "[Motor OpenCV + PyZBar] Renderiza un HUD asíncrono. Decodifica DataMatrix, EAN13 y QR. Implementa Algoritmo de Luhn para validar IMEIs y lanza un bypass de OSINT directo a bases gubernamentales (SRPA)."},
-            {"id": "16", "nombre": "16. Borrador de Fondos IA (Red Neuronal)", "cmd": btn_quitar_fondo, "nov": "Recorta personas y objetos perfectos de cualquier fotografía de forma inteligente sin depender de páginas web, funcionando directamente en tu PC.", "exp": "[Inferencia AI Rembg] Auto-configura el entorno ONNXRuntime con mitigaciones Anti-Crash. Aísla el procesamiento del modelo semántico U-2-Net en un script esclavo con purga táctica posterior."},
-            {"id": "17", "nombre": "17. Escáner Óptico de Pantalla (OCR)", "cmd": lambda: abrir_consola_y_ejecutar("ESCÁNER OCR", logica_escaner_ocr), "nov": "Dibuja un cuadro en tu pantalla sobre cualquier foto o error que no te deje copiar su texto. La inteligencia de Windows leerá la imagen y te entregará el texto copiado al portapapeles.", "exp": "[Extracción de Texto WinRT] Evita las pesadas dependencias Tesseract. Utiliza tkinter semitransparente para generar una bounding box. Canaliza un buffer RGBA hacia el motor cognitivo asíncrono nativo OcrEngine de Microsoft."}
+            {"id": "1", "nombre": "1. Suite de Destrucción y Borrado Forense (Carpetas Bloqueadas + Wipe)", "cmd": btn_destruccion_forense, "nov": "2 en 1: Elimina carpetas bloqueadas o rebeldes tomando posesión NTFS y sobrescribe criptográficamente el espacio libre del disco (Wipe) para impedir recuperación.", "exp": "[takeown/icacls + Cipher Wipe] Combina escalada ACL para destrucción forzada con trituración de bloques desasignados MFT."},
+            {"id": "2", "nombre": "2. Centro Forense de Credenciales Windows (Bypass SAM + LaZagne)", "cmd": btn_credenciales_win, "nov": "2 en 1: Cambia o quita la clave de un usuario local Windows bloqueado y audita credenciales guardadas en navegadores y sistema con LaZagne.", "exp": "[Inyección SAM net user + Motor LaZagne DPAPI/SQLite] Unifica recuperación de acceso local y auditoría de secretos almacenados."},
+            {"id": "3", "nombre": "3. Suite de Desbloqueo de Archivos (ZIP · RAR · PDF · Excel .xlsx)", "cmd": btn_desbloqueo_archivos, "nov": "2 en 1: Recupera contraseñas perdidas en archivos ZIP, RAR o PDF (John The Ripper) o desbloquea instantáneamente celdas/hojas protegidas en Excel (.xlsx).", "exp": "[Openwall JtR OpenCL/CPU + Manipulación OOXML Regex] Centraliza recuperación de claves y remoción de sheetProtection."},
+            {"id": "4", "nombre": "4. TREMEND Media & Cobalt Studio (Videos 4K, MP3, Fotos y Carruseles)", "cmd": lambda: logica_ytdlp(None), "nov": "Descarga videos en 4K/1080p, música MP3, fotos originales en JPG y carruseles enteros de Instagram, TikTok, YouTube, X, Reddit y más de 1000 sitios sin anuncios. Incluye conversor local y limpiador de metadatos.", "exp": "[Suite Híbrida yt-dlp + gallery-dl + FFmpeg + Cobalt UI] Extracción de streams VP9/AV1, audio MP3, subtítulos SRT, control de playlists y purga de metadatos."},
+            {"id": "5", "nombre": "5. Gestor Avanzado de USB y Vacuna Forense", "cmd": btn_usb, "nov": "4 en 1: Bloquea o desbloquea puertos USB, quita protección contra escritura, o rescata carpetas ocultas por el 'virus de accesos directos' inmunizando la USB.", "exp": "[Kernel USBSTOR + Diskpart + Vacuna NTFS] Altera registro USBSTOR y StorageDevicePolicies, restaura atributos y blinda autorun.inf."},
+            {"id": "6", "nombre": "6. Reinicio de Fábrica para Ventas (Sysprep)", "cmd": btn_sysprep, "nov": "Preparación comercial militar: Borra la identidad única de tu PC y registros internos. Al encender, pedirá la configuración de primer día.", "exp": "[Destrucción de Identidad HAL] Ejecuta '/generalize' limpiando SID, contadores KMS y logs para fase OOBE."},
+            {"id": "7", "nombre": "7. Centro de Arranque Avanzado y Rescate (Modo Seguro · BIOS UEFI · WinRE)", "cmd": lambda: logica_reinicio_bios(None), "nov": "5 en 1 con escudo anti-bloqueo BitLocker: entra al menú azul de Modo Seguro 1 sola vez sin bucle, Modo Seguro con Red, Salto a BIOS UEFI, WinRE, restaurar arranque normal y exportar .BAT/comando remoto.", "exp": "[BCD onetimeadvancedoptions + safeboot + UEFI /fw + WinRE /o + BitLocker Pre-Check • Inspirado en @SolutecStoreEC] Control integral de arranque y rescate."},
+            {"id": "8", "nombre": "8. Auditoría Total de Ciberseguridad (WinPEAS + Auto-Blindaje)", "cmd": lambda: abrir_consola_y_ejecutar("WINPEAS", logica_winpeas), "nov": "Escanea huecos de escalada de privilegios en el sistema y te permite activar escudos militares (Protección RAM LSA y Defender) en un clic.", "exp": "[PEASS-ng WinPEAS] Audita políticas perimetrales, tokens y credenciales con inyección protectora LSA RunAsPPL."},
+            {"id": "9", "nombre": "9. Bóveda Criptográfica, Hashing Senior y CyberChef (Scrypt + Anti-Fuerza Bruta)", "cmd": btn_boveda_cripto_senior, "nov": "2 en 1: Evalúa entropía, genera claves/tokens de 256 bits, activa bloqueo anti-fuerza bruta en Windows, forja hashes profesionales Scrypt+Salt y decodifica Base64/Hex/Binario.", "exp": "[Entropía Shannon + CSPRNG + Lockout SAM + hashlib.scrypt + Constant-Time HMAC] Suite completa de criptografía defensiva."},
+            {"id": "10", "nombre": "10. Centro QR, Códigos de Barras e IMEI (Generar + Escanear Modo Dios)", "cmd": btn_centro_qr_imei, "nov": "2 en 1: Crea códigos QR instantáneos para Wi-Fi o enlaces listos para imprimir, o activa el escáner holográfico Modo Dios para leer QR, barras y validar IMEI robados.", "exp": "[API QR Matrix + OpenCV/PyZBar + Algoritmo de Luhn + OSINT SRPA] Generación y lectura integral de códigos e IMEI."},
+            {"id": "11", "nombre": "11. Estudio de Visión IA Local (Escáner OCR Pantalla + Borrador de Fondos)", "cmd": btn_vision_ia_local, "nov": "2 en 1 100% offline: recorta cualquier zona de tu pantalla para copiar su texto con WinRT OCR (escalado 3X) o recorta fondos de fotografías con red neuronal U-2-Net.", "exp": "[WinRT OcrEngine 3X Lanczos + Rembg ONNX U-2-Net] Procesamiento visual con IA local sin subir fotos a la nube."},
+            {"id": "12", "nombre": "12. Suite Offline de Documentos y Conversión (Donut Filee + Limpiador Espacios)", "cmd": btn_suite_documentos, "nov": "2 en 1: Rueda radial offline para convertir lotes en hasta 263 formatos purgando metadatos y limpiador automático de espacios dobles/invisibles en .txt y Word .docx sin dañar formato.", "exp": "[Donut Filee 263 Formatos + Regex Unicode + python-docx Run-Safe] Conversión universal y saneamiento documental offline."}
         ]
-    construir_vista_dinamica("🛠️ Soporte Técnico y Utilidades", "🔍 Buscar (Ej: lazagne, usb, wipe)...", h_sop)
+    construir_vista_dinamica("🛠️ Soporte Técnico y Utilidades", "🔍 Buscar (Ej: usb, wipe, qr, ocr, rescate, filee)...", h_sop)
 
 def cargar_categoria_portables():
     import urllib.request, json, time, platform
@@ -11163,6 +18935,8 @@ def cargar_categoria_linux():
     # DICCIONARIO CATEGORIZADO (Diseño Hacker/Sysadmin)
     comandos_linux = [
         {"cat": "INTERFACES GRÁFICAS"},
+        {"nombre": "Entropy Shield UI", "desc": "Tor + DNSCrypt + I2P + Leak Test", "cmd": lambda: logica_privacy_shield_studio(None, modo="linux"), "color": "#A855F7"},
+        {"nombre": "Stacer Studio UI", "desc": "Dashboard + Servicios + Limpiador", "cmd": lambda: logica_stacer_studio(None, modo="linux"), "color": "#A855F7"},
         {"nombre": "Radar Sniffnet", "desc": "Monitor de tráfico", "cmd": lambda: abrir_consola_y_ejecutar("SNIFFNET", logica_sniffnet), "color": "#A855F7"},
         {"nombre": "htop", "desc": "Gestor de tareas", "cmd": lambda: ejecutar_bash("htop", interactivo=True), "color": "#A855F7"},
         
@@ -11171,6 +18945,7 @@ def cargar_categoria_linux():
         {"nombre": "find SUID", "desc": "Escalada de privilegios", "cmd": lambda: ejecutar_bash("find / -perm -4000 -type f 2>/dev/null | head -n 20"), "color": "#EF4444"},
         {"nombre": "grep Logs", "desc": "Cazar intrusos en auth.log", "cmd": lambda: ejecutar_bash('grep -iE "error|failed|unauthorized" /var/log/auth.log 2>/dev/null | tail -n 20'), "color": "#EF4444"},
         {"nombre": "LinPEAS - Auto", "desc": "Auditoría + Auto-Blindaje", "cmd": lambda: abrir_consola_y_ejecutar("LINPEAS", logica_linpeas), "color": "#EF4444"},
+        {"nombre": "Instalar Entropy Shield", "desc": "Clona repo oficial berk-kucuk (MIT)", "cmd": lambda: ejecutar_bash("git clone https://github.com/berk-kucuk/entropy-shield.git && cd entropy-shield && echo 'Listo. Ejecuta: sudo bash install.sh'"), "color": "#EF4444"},
 
         {"cat": "REDES Y FIREWALL"},
         {"nombre": "ss -tulnp", "desc": "Puertos y sockets activos", "cmd": lambda: ejecutar_bash("ss -tulnp"), "color": "#3B82F6"},
@@ -11181,7 +18956,8 @@ def cargar_categoria_linux():
         {"cat": "SISTEMA BASE"},
         {"nombre": "cat /etc/passwd", "desc": "Tabla de usuarios", "cmd": lambda: ejecutar_bash("cat /etc/passwd"), "color": "#10B981"},
         {"nombre": "df -h", "desc": "Uso de discos duros", "cmd": lambda: ejecutar_bash("df -h"), "color": "#10B981"},
-        {"nombre": "ls -lah", "desc": "Directorio actual", "cmd": lambda: ejecutar_bash("ls -lah"), "color": "#10B981"}
+        {"nombre": "ls -lah", "desc": "Directorio actual", "cmd": lambda: ejecutar_bash("ls -lah"), "color": "#10B981"},
+        {"nombre": "Limpiador Linux", "desc": "APT clean + journalctl (Stacer)", "cmd": lambda: ejecutar_bash("sudo apt autoremove -y && sudo apt clean && sudo journalctl --vacuum-time=3d"), "color": "#10B981"}
     ]
 
     for item in comandos_linux:
@@ -11208,6 +18984,12 @@ def cargar_categoria_android():
     header_frame.pack(fill="x", pady=(0, 20))
 
     ctk.CTkLabel(header_frame, text="🤖 Aplicaciones y APKs para Android", font=("Arial", 24, "bold")).pack(side="left")
+
+    ctk.CTkButton(
+        header_frame, text="🧹 Limpiador Android USB (ADB)", height=32,
+        font=("Arial", 12, "bold"), fg_color="#10B981", hover_color="#059669", text_color="#000000",
+        command=lambda: abrir_consola_y_ejecutar("OPTIMIZADOR ANDROID", logica_optimizador_android)
+    ).pack(side="left", padx=16)
 
     # Variables reactivas para el buscador
     search_var = ctk.StringVar()
@@ -11387,120 +19169,177 @@ def cargar_categoria_ios():
     construir_vista_dinamica("📱 Aplicaciones y Utilidades para iOS", "🔍 Buscar (Ej: xiaomi, wifi)...", h_ios)
         
 # ============================================================================
-# 6. MENÚ LATERAL Y ARRANQUE (REDISEÑO CON SUBCATEGORÍAS)
+# 6. MENÚ LATERAL CON INDICADOR ACTIVO Y ARRANQUE (V3.4)
 # ============================================================================
-ctk.CTkLabel(sidebar, text="TREMEND", font=("Arial", 32, "bold"), text_color="#00FFCC").pack(pady=30, padx=20)
+_NAV_BTNS = {}
 
-# Motor de expansión de subcategorías (Acordeón)
-def toggle_submenu(frame_sub):
+def _activar_nav(clave_activa):
+    for k, btn_n in _NAV_BTNS.items():
+        if k == clave_activa:
+            btn_n.configure(
+                fg_color=UI["bg_nav_active"], text_color="#F8FAFC",
+                border_width=1, border_color=UI["accent"]
+            )
+        else:
+            es_sub = k.startswith(("win_", "nube_"))
+            btn_n.configure(
+                fg_color="transparent",
+                text_color="#94A3B8" if es_sub else "#CBD5E1",
+                border_width=0
+            )
+
+def _ir_a(clave, fn):
+    _activar_nav(clave)
+    fn()
+
+def toggle_submenu(frame_sub, btn_toggle=None, titulo_base=""):
     if frame_sub.winfo_ismapped():
         frame_sub.pack_forget()
+        if btn_toggle and titulo_base:
+            btn_toggle.configure(text=f"{titulo_base}   ▸")
     else:
-        frame_sub.pack(fill="x", pady=(0, 5))
+        frame_sub.pack(fill="x", pady=(2, 6))
+        if btn_toggle and titulo_base:
+            btn_toggle.configure(text=f"{titulo_base}   ▾")
 
 # --- PLATAFORMAS / SISTEMAS OPERATIVOS ---
-ctk.CTkLabel(sidebar, text="SISTEMAS OPERATIVOS", font=("Arial", 11, "bold"), text_color="#888888").pack(pady=(0, 5))
+ctk.CTkLabel(
+    sidebar, text="SISTEMAS OPERATIVOS",
+    font=(UI["font_ui"], 10, "bold"), text_color=UI["text_mute"]
+).pack(anchor="w", padx=12, pady=(8, 4))
 
 # 1. WINDOWS (Contenedor Maestro)
 container_win = ctk.CTkFrame(sidebar, fg_color="transparent")
-container_win.pack(fill="x", padx=10)
+container_win.pack(fill="x", padx=6)
 sub_win = ctk.CTkFrame(container_win, fg_color="transparent")
 
-btn_win = ctk.CTkButton(container_win, text="🪟 Windows  ▼", font=("Arial", 14, "bold"), fg_color="#1E293B", hover_color="#334155", border_width=1, border_color="#38BDF8", command=lambda: toggle_submenu(sub_win))
-btn_win.pack(fill="x", pady=2)
+btn_win = ctk.CTkButton(
+    container_win, text="🪟  Windows (48)   ▾", font=(UI["font_ui"], 13, "bold"),
+    height=34, corner_radius=8, anchor="w",
+    fg_color=UI["bg_card"], hover_color=UI["bg_card_hover"],
+    border_width=1, border_color=UI["border_strong"], text_color="#F1F5F9",
+    command=lambda: toggle_submenu(sub_win, btn_win, "🪟  Windows (48)")
+)
+btn_win.pack(fill="x", pady=(0, 3))
 
-# Subcategorías de Windows anidadas
-ctk.CTkButton(sub_win, text="🌐 Redes e Internet", fg_color="transparent", anchor="w", command=cargar_categoria_redes).pack(pady=1, padx=(30, 0), fill="x")
-ctk.CTkButton(sub_win, text="🧹 Mantenimiento", fg_color="transparent", anchor="w", command=cargar_categoria_mantenimiento).pack(pady=1, padx=(30, 0), fill="x")
-ctk.CTkButton(sub_win, text="🖥️ Diagnóstico", fg_color="transparent", anchor="w", command=cargar_categoria_diagnostico).pack(pady=1, padx=(30, 0), fill="x")
-ctk.CTkButton(sub_win, text="📦 Software/Licencias", fg_color="transparent", anchor="w", command=cargar_categoria_software).pack(pady=1, padx=(30, 0), fill="x")
-ctk.CTkButton(sub_win, text="🛠️ Soporte Técnico", fg_color="transparent", anchor="w", command=cargar_categoria_soporte).pack(pady=1, padx=(30, 0), fill="x")
+for k_w, lbl_w, fn_w in [
+    ("win_redes",   "🌐  Redes e Internet",      cargar_categoria_redes),
+    ("win_mant",    "🧹  Mantenimiento",          cargar_categoria_mantenimiento),
+    ("win_diag",    "🖥️  Diagnóstico",            cargar_categoria_diagnostico),
+    ("win_soft",    "📦  Software y Licencias",   cargar_categoria_software),
+    ("win_soporte", "🛠️  Soporte Técnico",        cargar_categoria_soporte),
+]:
+    b_sub = ctk.CTkButton(
+        sub_win, text=lbl_w, font=(UI["font_ui"], 12, "bold"), height=30, corner_radius=7,
+        fg_color="transparent", hover_color=UI["bg_nav_hover"], text_color="#94A3B8",
+        anchor="w", command=lambda kk=k_w, ff=fn_w: _ir_a(kk, ff)
+    )
+    b_sub.pack(pady=1, padx=(14, 0), fill="x")
+    _NAV_BTNS[k_w] = b_sub
 
-sub_win.pack(fill="x") # Windows arranca expandido por defecto
+sub_win.pack(fill="x", pady=(2, 6))
 
-# 2. OTROS SISTEMAS (Plantillas Preparadas para el Futuro)
+# 2. OTROS SISTEMAS
 def cargar_placeholder(os_name):
     limpiar_panel()
-    ctk.CTkLabel(tools_frame, text=f"Soporte para {os_name}", font=("Arial", 24, "bold")).pack(pady=(0, 20), anchor="w")
-    ctk.CTkLabel(tools_frame, text=f"El ecosistema de herramientas para {os_name} estará disponible en futuras actualizaciones de TREMEND Toolkit.", text_color="#AAAAAA").pack(pady=10)
+    ctk.CTkLabel(tools_frame, text=f"Soporte para {os_name}", font=(UI["font_ui"], 22, "bold"), text_color=UI["text"]).pack(pady=(0, 14), anchor="w")
+    ctk.CTkLabel(tools_frame, text=f"El ecosistema de herramientas para {os_name} estará disponible en futuras actualizaciones de TREMEND Toolkit.", text_color=UI["text_sec"]).pack(pady=10)
 
-ctk.CTkButton(sidebar, text="🐧 Linux", font=("Arial", 14, "bold"), fg_color="transparent", border_width=1, command=cargar_categoria_linux).pack(pady=2, padx=10, fill="x")
-ctk.CTkButton(sidebar, text="🍏 Mac", font=("Arial", 14, "bold"), fg_color="transparent", border_width=1, command=cargar_categoria_mac).pack(pady=2, padx=10, fill="x")
-ctk.CTkButton(sidebar, text="🤖 Android", font=("Arial", 14, "bold"), fg_color="transparent", border_width=1, command=cargar_categoria_android).pack(pady=2, padx=10, fill="x")
-ctk.CTkButton(sidebar, text="📱 iOS", font=("Arial", 14, "bold"), fg_color="transparent", border_width=1, command=cargar_categoria_ios).pack(pady=2, padx=10, fill="x")
+for k_os, lbl_os_btn, fn_os in [
+    ("os_linux",   "🐧  Linux",   cargar_categoria_linux),
+    ("os_mac",     "🍏  macOS",   cargar_categoria_mac),
+    ("os_android", "🤖  Android", cargar_categoria_android),
+    ("os_ios",     "📱  iOS",     cargar_categoria_ios),
+]:
+    b_os = ctk.CTkButton(
+        sidebar, text=lbl_os_btn, font=(UI["font_ui"], 12, "bold"), height=32, corner_radius=7,
+        fg_color="transparent", hover_color=UI["bg_nav_hover"], text_color="#CBD5E1",
+        anchor="w", command=lambda kk=k_os, ff=fn_os: _ir_a(kk, ff)
+    )
+    b_os.pack(pady=1, padx=6, fill="x")
+    _NAV_BTNS[k_os] = b_os
 
 # --- SERVICIOS EN LA NUBE Y TIENDA ---
-ctk.CTkLabel(sidebar, text="NUBE Y TIENDA", font=("Arial", 11, "bold"), text_color="#888888").pack(pady=(15, 5))
+ctk.CTkFrame(sidebar, height=1, fg_color=UI["border"]).pack(fill="x", padx=10, pady=(10, 8))
+ctk.CTkLabel(
+    sidebar, text="ECOSISTEMA NUBE",
+    font=(UI["font_ui"], 10, "bold"), text_color=UI["text_mute"]
+).pack(anchor="w", padx=12, pady=(0, 4))
 
-# Contenedor Maestro "Herramientas en la Nube"
 container_nube = ctk.CTkFrame(sidebar, fg_color="transparent")
-container_nube.pack(fill="x", padx=10)
+container_nube.pack(fill="x", padx=6)
 sub_nube = ctk.CTkFrame(container_nube, fg_color="transparent")
 
-# Botón principal desplegable (con borde púrpura para diferenciarlo)
-btn_nube = ctk.CTkButton(container_nube, text="☁️ Herramientas Nube  ▼", font=("Arial", 14, "bold"), fg_color="#1E293B", hover_color="#334155", border_width=1, border_color="#8B5CF6", command=lambda: toggle_submenu(sub_nube))
-btn_nube.pack(fill="x", pady=2)
+btn_nube = ctk.CTkButton(
+    container_nube, text="☁️  Nube y Catálogos   ▸", font=(UI["font_ui"], 13, "bold"),
+    height=34, corner_radius=8, anchor="w",
+    fg_color=UI["bg_card"], hover_color=UI["bg_card_hover"],
+    border_width=1, border_color=UI["border_strong"], text_color="#F1F5F9",
+    command=lambda: toggle_submenu(sub_nube, btn_nube, "☁️  Nube y Catálogos")
+)
+btn_nube.pack(fill="x", pady=(0, 3))
 
-# Subcategorías anidadas
-ctk.CTkButton(sub_nube, text="🧰 Portables en la Nube", fg_color="transparent", anchor="w", command=cargar_categoria_portables).pack(pady=1, padx=(30, 0), fill="x")
-ctk.CTkButton(sub_nube, text="📚 Enciclopedia Apps", fg_color="transparent", anchor="w", command=cargar_categoria_enciclopedia).pack(pady=1, padx=(30, 0), fill="x")
-ctk.CTkButton(sub_nube, text="🌐 Enciclopedia Web", fg_color="transparent", anchor="w", command=cargar_categoria_webs).pack(pady=1, padx=(30, 0), fill="x")
+for k_n, lbl_n, fn_n in [
+    ("nube_portables",    "🧰  Portables en la Nube", cargar_categoria_portables),
+    ("nube_enciclopedia", "📚  Enciclopedia Apps",    cargar_categoria_enciclopedia),
+    ("nube_webs",         "🌐  Enciclopedia Web",     cargar_categoria_webs),
+    ("nube_manuales",     "📖  Manuales y Trucos",    cargar_categoria_manuales),
+]:
+    b_sn = ctk.CTkButton(
+        sub_nube, text=lbl_n, font=(UI["font_ui"], 12, "bold"), height=30, corner_radius=7,
+        fg_color="transparent", hover_color=UI["bg_nav_hover"], text_color="#94A3B8",
+        anchor="w", command=lambda kk=k_n, ff=fn_n: _ir_a(kk, ff)
+    )
+    b_sn.pack(pady=1, padx=(14, 0), fill="x")
+    _NAV_BTNS[k_n] = b_sn
 
-# --- NUEVO BOTÓN PARA LOS MANUALES ---
-ctk.CTkButton(sub_nube, text="📖 Manuales y Trucos", fg_color="transparent", anchor="w", command=cargar_categoria_manuales).pack(pady=1, padx=(30, 0), fill="x")
+b_tienda = ctk.CTkButton(
+    sidebar, text="🛒  Venta de Licencias", font=(UI["font_ui"], 12, "bold"), height=32, corner_radius=7,
+    fg_color="transparent", hover_color=UI["bg_nav_hover"], text_color="#CBD5E1",
+    anchor="w", command=lambda: _ir_a("tienda", cargar_categoria_tienda)
+)
+b_tienda.pack(pady=(4, 8), padx=6, fill="x")
+_NAV_BTNS["tienda"] = b_tienda
 
-# Ventas de licencias (Afuera como botón principal para maximizar la visibilidad)
-ctk.CTkButton(sidebar, text="🛒 Venta de Licencias", font=("Arial", 14, "bold"), fg_color="transparent", border_width=1, command=cargar_categoria_tienda).pack(pady=5, padx=10, fill="x")
-
-cargar_categoria_redes() # Arranca en Windows -> Redes
+_ir_a("win_redes", cargar_categoria_redes)  # Arranca en Windows -> Redes con estado activo
 
 def mostrar_filosofia():
-    # Creamos una ventana emergente profesional
     ventana_info = ctk.CTkToplevel(app)
-    ventana_info.title("Filosofía del Proyecto")
-    ventana_info.geometry("500x250")
-    ventana_info.attributes("-topmost", True) # Se mantiene por encima de la app
+    ventana_info.title("🌱 Filosofía del Proyecto")
+    ventana_info.geometry("540x295")
+    ventana_info.configure(fg_color=UI["bg_app"])
+    ventana_info.attributes("-topmost", True)
     ventana_info.resizable(False, False)
-    
-    # Título interno
-    titulo = ctk.CTkLabel(ventana_info, text="El Origen de TREMEND", font=("Arial", 20, "bold"), text_color="#00B1EA")
-    titulo.pack(pady=(20, 10))
-    
-    # Tu texto inmortalizado
+
+    box_f = ctk.CTkFrame(ventana_info, fg_color=UI["bg_panel"], corner_radius=12, border_width=1, border_color=UI["border_strong"])
+    box_f.pack(fill="both", expand=True, padx=16, pady=16)
+
+    ctk.CTkLabel(box_f, text="🌱 El Origen de TREMEND", font=(UI["font_ui"], 20, "bold"), text_color=UI["sky"]).pack(pady=(18, 10))
+
     texto_filosofia = (
         "Este proyecto está impulsado por ideas y por el poder de la inteligencia "
-        "artificial, conocida como Gemini Advanced.\n\n"
+        "artificial, conocida como Gemini Pro (usada en sus inicios desde Gemini en la web "
+        "y actualmente a través de Visual Studio Code con la extensión de Antigravity).\n\n"
         "Nuestro enfoque es claro: aprovechar las herramientas actuales para dar "
         "vida a nuestras ideas y, cuando esas herramientas no existan, empezar "
         "nosotros mismos con un boceto."
     )
-    
-    # Renderizado del texto
-    lbl_texto = ctk.CTkLabel(ventana_info, text=texto_filosofia, font=("Arial", 14), wraplength=450, justify="center")
-    lbl_texto.pack(padx=20, pady=10)
-
-    # Botón de Filosofía (Colócalo al final de tu barra lateral)
-btn_filosofia = ctk.CTkButton(
-    sidebar, 
-    text="💡 Filosofía de TREMEND", 
-    command=mostrar_filosofia, 
-    fg_color="transparent", 
-    border_width=1, 
-    border_color="#00B1EA",
-    hover_color="#1E3A8A"
-)
-btn_filosofia.pack(side="bottom", pady=20, padx=20)
+    ctk.CTkLabel(box_f, text=texto_filosofia, font=(UI["font_ui"], 13), text_color=UI["text"], wraplength=470, justify="center").pack(padx=20, pady=8)
 
 def mostrar_inicios():
     import webbrowser
     ventana_inicios = ctk.CTkToplevel(app)
-    ventana_inicios.title("El Origen de TREMEND")
-    ventana_inicios.geometry("550x330")
+    ventana_inicios.title("🌱 Mis Inicios - TREMEND")
+    ventana_inicios.geometry("560x340")
+    ventana_inicios.configure(fg_color=UI["bg_app"])
     ventana_inicios.attributes("-topmost", True)
     ventana_inicios.resizable(False, False)
-    
-    ctk.CTkLabel(ventana_inicios, text="🌱 Mis Inicios", font=("Arial", 22, "bold"), text_color="#3DDC84").pack(pady=(20, 10))
-    
+
+    box_i = ctk.CTkFrame(ventana_inicios, fg_color=UI["bg_panel"], corner_radius=12, border_width=1, border_color=UI["border_strong"])
+    box_i.pack(fill="both", expand=True, padx=16, pady=16)
+
+    ctk.CTkLabel(box_i, text="🌱 Mis Inicios", font=(UI["font_ui"], 21, "bold"), text_color=UI["ok"]).pack(pady=(18, 10))
+
     texto = (
         "Todo gran proyecto tiene un comienzo humilde.\n\n"
         "Estas métricas de Junio de 2026 son el testimonio de cuando TREMEND Toolkit "
@@ -11508,34 +19347,17 @@ def mostrar_inicios():
         "y a ser descubierto en internet.\n\n"
         "Un recordatorio de que nunca debes desanimarte por empezar desde cero."
     )
-    ctk.CTkLabel(ventana_inicios, text=texto, font=("Arial", 14), wraplength=480, justify="center").pack(padx=20, pady=10)
+    ctk.CTkLabel(box_i, text=texto, font=(UI["font_ui"], 13), text_color=UI["text"], wraplength=480, justify="center").pack(padx=20, pady=8)
 
-    # Funciones para abrir las imágenes alojadas en tu nube
     def abrir_foto(nombre_archivo):
-        # Asegúrate de que esta URL apunte al repositorio donde subiste las fotos
         url_raw = f"https://github.com/LennesVP/TREMEND/tree/main/Inicios/{nombre_archivo}"
         webbrowser.open(url_raw)
 
-    btn_frame = ctk.CTkFrame(ventana_inicios, fg_color="transparent")
-    btn_frame.pack(pady=15)
-    
-    ctk.CTkButton(btn_frame, text="📊 Clones y Tráfico", width=120, fg_color="#1E3A8A", hover_color="#2563EB", command=lambda: abrir_foto("trafico.png")).pack(side="left", padx=5)
-    ctk.CTkButton(btn_frame, text="👁️ Vistas Totales", width=120, fg_color="#1E3A8A", hover_color="#2563EB", command=lambda: abrir_foto("vistas.png")).pack(side="left", padx=5)
-    ctk.CTkButton(btn_frame, text="🔗 Referencias", width=120, fg_color="#1E3A8A", hover_color="#2563EB", command=lambda: abrir_foto("origen.png")).pack(side="left", padx=5)
-
-# --- BOTÓN EN EL MENÚ LATERAL ---
-# Este botón se empaquetará justo arriba de "Filosofía" y "Actualizaciones"
-btn_inicios = ctk.CTkButton(
-    sidebar, 
-    text="🌱 Mis Inicios", 
-    command=mostrar_inicios, 
-    fg_color="transparent", 
-    border_width=1, 
-    border_color="#3DDC84",
-    text_color="#3DDC84",
-    hover_color="#15803D"
-)
-btn_inicios.pack(side="bottom", pady=(0, 10), padx=20)
+    btn_frame = ctk.CTkFrame(box_i, fg_color="transparent")
+    btn_frame.pack(pady=14)
+    ctk.CTkButton(btn_frame, text="📊 Clones y Tráfico", width=140, height=34, corner_radius=8, fg_color=UI["accent"], hover_color=UI["accent_hover"], command=lambda: abrir_foto("trafico.png")).pack(side="left", padx=5)
+    ctk.CTkButton(btn_frame, text="👁️ Vistas Totales", width=140, height=34, corner_radius=8, fg_color=UI["accent"], hover_color=UI["accent_hover"], command=lambda: abrir_foto("vistas.png")).pack(side="left", padx=5)
+    ctk.CTkButton(btn_frame, text="🔗 Referencias", width=130, height=34, corner_radius=8, fg_color=UI["accent"], hover_color=UI["accent_hover"], command=lambda: abrir_foto("origen.png")).pack(side="left", padx=5)
 
 # =========================================================================
 # EL RADAR DE ACTUALIZACIONES (MODO SILENCIOSO Y MANUAL)
@@ -11543,67 +19365,56 @@ btn_inicios.pack(side="bottom", pady=(0, 10), padx=20)
 def verificar_actualizaciones(silencioso=False):
     import urllib.request, time, webbrowser
     from tkinter import messagebox
-    
+
     try:
-        # 1. Rompe-caché y Disfraz de navegador
         url = f"https://raw.githubusercontent.com/LennesVP/TREMEND/main/version.txt?t={time.time()}"
         req = urllib.request.Request(url, headers={'User-Agent': 'Mozilla/5.0'})
-        
-        # 2. Lectura de la nube
         with urllib.request.urlopen(req, timeout=5) as response:
             version_nube = response.read().decode('utf-8').strip()
-        
-        # 3. Decisiones Lógicas
+
         if version_nube != VERSION_ACTUAL:
-            # Si hay actualización, SIEMPRE avisa, sea silencioso o no.
             respuesta = messagebox.askyesno(
-                "¡Actualización Disponible!", 
+                "¡Actualización Disponible!",
                 f"¡Tu radar detectó una nueva versión!\n\nTu PC: {VERSION_ACTUAL}\nGitHub: {version_nube}\n\n¿Deseas descargarla ahora?"
             )
             if respuesta: webbrowser.open("https://github.com/LennesVP/TREMEND")
         else:
-            # Si está actualizado, SOLO avisa si el usuario presionó el botón manualmente
             if not silencioso:
                 messagebox.showinfo("Radar de Nube", f"Conexión perfecta con GitHub.\nTu versión {VERSION_ACTUAL} está al día.")
-            
+
     except Exception as e:
-        # Solo muestra errores de conexión si lo buscaste manualmente
         if not silencioso:
             messagebox.showerror("Error de Radar", f"Fallo al conectar con GitHub. Detalle:\n{e}")
 
-# Botón del Asistente Virtual de Voz
-btn_asistente_voz = ctk.CTkButton(
-    sidebar, 
-    text="🎙️ Guía TREMEND (Voz)", 
-    command=abrir_guia_asistente, 
-    fg_color="transparent", 
-    border_width=1, 
-    border_color="#A78BFA",
-    text_color="#A78BFA",
-    hover_color="#7C3AED"
-)
-btn_asistente_voz.pack(side="bottom", pady=(0, 10), padx=20)
-
-# 4. EL BOTÓN MANUAL (Amarillo brillante) - Llama a la función en modo NO silencioso
+# Botones del dock inferior (coherentes con Precision Slate & Cobalt)
 btn_actualizar = ctk.CTkButton(
-    sidebar, 
-    text="🔄 Buscar Actualizaciones", 
-    command=lambda: verificar_actualizaciones(silencioso=False), 
-    fg_color="transparent", 
-    border_width=1, 
-    border_color="#FFDD00",
-    text_color="#FFDD00",
-    hover_color="#AA8800"
+    dock_row_1, text="🔄 Actualizar", font=(UI["font_ui"], 11, "bold"), height=30, corner_radius=7,
+    fg_color=UI["bg_card"], hover_color=UI["bg_card_hover"], border_width=1, border_color=UI["border_strong"],
+    text_color="#CBD5E1", command=lambda: verificar_actualizaciones(silencioso=False)
 )
-btn_actualizar.pack(side="bottom", pady=(0, 10), padx=20)
+btn_actualizar.pack(side="left", expand=True, fill="x", padx=(0, 3))
 
-# 5. LA CHISPA DE ARRANQUE AUTOMÁTICO - Llama a la función en modo SILENCIOSO
+btn_filosofia = ctk.CTkButton(
+    dock_row_2, text="🌱 Filosofía", font=(UI["font_ui"], 11, "bold"), height=28, corner_radius=7,
+    fg_color="transparent", hover_color=UI["bg_nav_hover"], border_width=1, border_color=UI["border"],
+    text_color=UI["text_sec"], command=mostrar_filosofia
+)
+btn_filosofia.pack(side="left", expand=True, fill="x", padx=(0, 3))
+
+btn_inicios = ctk.CTkButton(
+    dock_row_2, text="🌱 Mis Inicios", font=(UI["font_ui"], 11, "bold"), height=28, corner_radius=7,
+    fg_color="transparent", hover_color=UI["bg_nav_hover"], border_width=1, border_color=UI["border"],
+    text_color=UI["text_sec"], command=mostrar_inicios
+)
+btn_inicios.pack(side="right", expand=True, fill="x", padx=(3, 0))
+
+# Chequeo silencioso de actualizaciones en segundo plano
 app.after(1500, lambda: verificar_actualizaciones(silencioso=True))
 
 # =========================================================================
-# CARTEL DE META COMUNITARIA (DESBLOQUEO DE VERSIÓN 3.4)
+# PANEL DE APOYO COMUNITARIO (OPCIONAL · SIN BLOQUEO DE VERSIONES)
 # =========================================================================
-META_ESTRELLAS_PROXIMA_VERSION = 50  # <-- Cambia aquí la meta de estrellas para liberar la V3.4
+META_ESTRELLAS_PROXIMA_VERSION = 20
 PROXIMA_VERSION = "3.4"
 
 def mostrar_cartel_meta_version():
@@ -11611,49 +19422,47 @@ def mostrar_cartel_meta_version():
     import customtkinter as ctk
 
     win_meta = ctk.CTkToplevel(app)
-    win_meta.title(f"Meta Comunitaria - Desbloqueo de TREMEND V{PROXIMA_VERSION}")
-    win_meta.geometry("620x430")
+    win_meta.title(f"Comunidad TREMEND v{VERSION_ACTUAL}")
+    win_meta.geometry("600x390")
+    win_meta.configure(fg_color=UI["bg_app"])
     win_meta.resizable(False, False)
     win_meta.lift()
     win_meta.attributes("-topmost", True)
     win_meta.transient(app)
 
-    # Centrar sobre la pantalla
-    x_m = int((ancho_pantalla - 620) / 2)
-    y_m = int((alto_pantalla - 430) / 2)
-    win_meta.geometry(f"620x430+{x_m}+{y_m}")
+    x_m = int((ancho_pantalla - 600) / 2)
+    y_m = int((alto_pantalla - 390) / 2)
+    win_meta.geometry(f"600x390+{x_m}+{y_m}")
 
-    frame_box = ctk.CTkFrame(win_meta, fg_color="#0F172A", corner_radius=12, border_width=2, border_color="#00FFCC")
-    frame_box.pack(fill="both", expand=True, padx=15, pady=15)
+    frame_box = ctk.CTkFrame(win_meta, fg_color=UI["bg_panel"], corner_radius=12, border_width=1, border_color=UI["border_strong"])
+    frame_box.pack(fill="both", expand=True, padx=14, pady=14)
 
     ctk.CTkLabel(
         frame_box,
-        text=f"🚀 ¡AYÚDANOS A DESBLOQUEAR LA VERSIÓN {PROXIMA_VERSION}!",
-        font=("Arial", 20, "bold"), text_color="#00FFCC"
+        text=f"TREMEND Toolkit v{VERSION_ACTUAL} — Open Source",
+        font=(UI["font_ui"], 19, "bold"), text_color=UI["sky"]
     ).pack(pady=(18, 6))
 
     texto_meta = (
-        f"Estás usando TREMEND Toolkit V{VERSION_ACTUAL} de forma 100% gratuita.\n\n"
-        f"A partir de ahora, cada nueva actualización (V{PROXIMA_VERSION}, V3.5...) se liberará\n"
-        "únicamente cuando alcancemos la meta de apoyo de la comunidad.\n"
-        "¡Si te sirve esta herramienta, apóyanos con una Estrella, compartiendo o donando!"
+        f"Gracias a la comunidad superamos la meta de {META_ESTRELLAS_PROXIMA_VERSION} estrellas y liberamos TREMEND v{VERSION_ACTUAL}.\n"
+        "El proyecto es 100% gratuito y abierto. Si te ahorra horas de trabajo técnico,\n"
+        "puedes apoyarlo con una estrella en GitHub, compartiéndolo o invitando un café."
     )
-    ctk.CTkLabel(frame_box, text=texto_meta, font=("Arial", 13), text_color="#E2E8F0", justify="center").pack(padx=20, pady=6)
+    ctk.CTkLabel(frame_box, text=texto_meta, font=(UI["font_ui"], 12), text_color=UI["text_sec"], justify="center").pack(padx=20, pady=6)
 
-    # Barra de progreso de Estrellas en GitHub en vivo
-    frame_prog = ctk.CTkFrame(frame_box, fg_color="#1E293B", corner_radius=10)
-    frame_prog.pack(fill="x", padx=25, pady=12)
+    frame_prog = ctk.CTkFrame(frame_box, fg_color=UI["bg_sub"], corner_radius=10, border_width=1, border_color=UI["border"])
+    frame_prog.pack(fill="x", padx=22, pady=12)
 
     lbl_estrellas = ctk.CTkLabel(
         frame_prog,
-        text=f"⭐ Consultando progreso en GitHub hacia la V{PROXIMA_VERSION}...",
-        font=("Consolas", 14, "bold"), text_color="#FCD34D"
+        text="⭐ Consultando estrellas en GitHub...",
+        font=(UI["font_mono"], 13, "bold"), text_color="#FCD34D"
     )
     lbl_estrellas.pack(pady=(10, 4))
 
-    pb_meta = ctk.CTkProgressBar(frame_prog, height=16, corner_radius=8, progress_color="#10B981", fg_color="#050811")
-    pb_meta.pack(fill="x", padx=25, pady=(0, 12))
-    pb_meta.set(0.1)
+    pb_meta = ctk.CTkProgressBar(frame_prog, height=10, corner_radius=5, progress_color=UI["ok"], fg_color="#1B283C")
+    pb_meta.pack(fill="x", padx=22, pady=(0, 12))
+    pb_meta.set(1.0)
 
     def consultar_estrellas_reales():
         try:
@@ -11662,28 +19471,23 @@ def mostrar_cartel_meta_version():
             with urllib.request.urlopen(req, timeout=5) as resp:
                 datos = json.loads(resp.read().decode('utf-8'))
             estrellas = int(datos.get("stargazers_count", 0))
-            progreso = min(1.0, estrellas / float(META_ESTRELLAS_PROXIMA_VERSION))
-            faltan = max(0, META_ESTRELLAS_PROXIMA_VERSION - estrellas)
+            progreso = min(1.0, estrellas / float(max(1, META_ESTRELLAS_PROXIMA_VERSION)))
 
             def actualizar_barra():
                 if win_meta.winfo_exists():
                     pb_meta.set(progreso)
-                    if faltan == 0:
-                        lbl_estrellas.configure(text=f"🎉 ¡META ALCANZADA! ({estrellas}/{META_ESTRELLAS_PROXIMA_VERSION} Estrellas) - Preparando V{PROXIMA_VERSION}", text_color="#10B981")
-                    else:
-                        lbl_estrellas.configure(text=f"⭐ Progreso V{PROXIMA_VERSION}: {estrellas} / {META_ESTRELLAS_PROXIMA_VERSION} Estrellas (Faltan {faltan})")
+                    lbl_estrellas.configure(text=f"⭐ Comunidad GitHub: {estrellas} Estrellas (Meta v3.4 alcanzada ✔)", text_color=UI["ok"])
             app.after(0, actualizar_barra)
         except Exception:
             def fallback_barra():
                 if win_meta.winfo_exists():
-                    lbl_estrellas.configure(text=f"⭐ Meta para lanzar la V{PROXIMA_VERSION}: {META_ESTRELLAS_PROXIMA_VERSION} Estrellas en GitHub")
+                    lbl_estrellas.configure(text="⭐ Repositorio Oficial: github.com/LennesVP/TREMEND")
             app.after(0, fallback_barra)
 
     threading.Thread(target=consultar_estrellas_reales, daemon=True).start()
 
-    # Botones de Acción
     frame_btns = ctk.CTkFrame(frame_box, fg_color="transparent")
-    frame_btns.pack(fill="x", padx=25, pady=8)
+    frame_btns.pack(fill="x", padx=22, pady=8)
 
     def ir_github():
         webbrowser.open("https://github.com/LennesVP/TREMEND")
@@ -11692,19 +19496,16 @@ def mostrar_cartel_meta_version():
         webbrowser.open("https://ko-fi.com/ldvp55")
 
     def compartir_wa():
-        msg = "Mira esta navaja suiza en Python con +95 herramientas de soporte y ciberseguridad (TREMEND Toolkit): https://github.com/LennesVP/TREMEND"
+        msg = "Mira esta suite open-source en Python con 48 módulos unificados de soporte técnico y diagnóstico (TREMEND Toolkit v3.4): https://github.com/LennesVP/TREMEND"
         webbrowser.open(f"https://wa.me/?text={urllib.parse.quote(msg)}")
 
-    ctk.CTkButton(frame_btns, text="⭐ 1. Dar Estrella (GitHub)", font=("Arial", 13, "bold"), height=40, fg_color="#3B82F6", hover_color="#2563EB", command=ir_github).pack(side="left", padx=4, expand=True, fill="x")
-    ctk.CTkButton(frame_btns, text="☕ 2. Donar en Ko-fi", font=("Arial", 13, "bold"), height=40, fg_color="#F59E0B", hover_color="#D97706", text_color="#000000", command=ir_kofi).pack(side="left", padx=4, expand=True, fill="x")
-    ctk.CTkButton(frame_btns, text="📲 3. Compartir", font=("Arial", 13, "bold"), height=40, fg_color="#10B981", hover_color="#059669", text_color="#000000", command=compartir_wa).pack(side="left", padx=4, expand=True, fill="x")
+    ctk.CTkButton(frame_btns, text="⭐ GitHub", font=(UI["font_ui"], 12, "bold"), height=36, corner_radius=8, fg_color=UI["accent"], hover_color=UI["accent_hover"], command=ir_github).pack(side="left", padx=4, expand=True, fill="x")
+    ctk.CTkButton(frame_btns, text="☕ Ko-fi", font=(UI["font_ui"], 12, "bold"), height=36, corner_radius=8, fg_color="#D97706", hover_color="#B45309", text_color="#FFFFFF", command=ir_kofi).pack(side="left", padx=4, expand=True, fill="x")
+    ctk.CTkButton(frame_btns, text="📲 Compartir", font=(UI["font_ui"], 12, "bold"), height=36, corner_radius=8, fg_color=UI["ok"], hover_color="#059669", text_color="#000000", command=compartir_wa).pack(side="left", padx=4, expand=True, fill="x")
 
     ctk.CTkButton(
-        frame_box, text="Continuar al Programa ➡️", font=("Arial", 13, "bold"),
-        height=34, fg_color="#334155", hover_color="#475569", command=win_meta.destroy
-    ).pack(pady=(8, 12))
-
-# Lanza el cartel automáticamente 800ms después de abrir el programa
-app.after(800, mostrar_cartel_meta_version)
+        frame_box, text="Cerrar", font=(UI["font_ui"], 12, "bold"),
+        height=32, corner_radius=8, fg_color=UI["bg_card"], hover_color=UI["bg_card_hover"], command=win_meta.destroy
+    ).pack(pady=(8, 10))
 
 app.mainloop()

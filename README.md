@@ -1,112 +1,144 @@
-# 🚀 TREMEND Toolkit V3.3 [SEGURIDAD MILITAR Y MULTIPLATAFORMA]
-**Desarrollado por:** LDVP (Lennes D. Varela Poveda)
+# TREMEND Toolkit v3.4 — IT Operations, Diagnostics & Systems Suite
 
-![Versión](https://img.shields.io/badge/Versi%C3%B3n-3.3%20Stable-blue)
-![Plataforma](https://img.shields.io/badge/OS-Windows%20%7C%20Linux%20%7C%20Android%20%7C%20Mac-lightgrey)
-![Licencia](https://img.shields.io/badge/Licencia-Open%20Source-brightgreen)
-![Visitas](https://komarev.com/ghpvc/?username=LennesVP&repo=TREMEND&label=Visitas+al+Repositorio&color=8B5CF6&style=flat)
-![Última Actualización](https://img.shields.io/github/last-commit/LennesVP/TREMEND?color=00FFCC&label=Última%20Actualización&style=flat)
-<div align="center">
+**Desarrollado por:** Lennes Daniel Varela Poveda ([LennesVP](https://github.com/LennesVP))
 
-# 🔒 META COMUNITARIA: DESBLOQUEO DE TREMEND V3.4 🚀
+[![Versión](https://img.shields.io/badge/Version-3.4%20Stable-2563EB?style=flat-square)](https://github.com/LennesVP/TREMEND/releases/latest)
+[![Plataforma](https://img.shields.io/badge/OS-Windows%20%7C%20Linux%20%7C%20macOS%20%7C%20Android%20%7C%20iOS-1E293B?style=flat-square)](https://github.com/LennesVP/TREMEND)
+[![Estrellas](https://img.shields.io/github/stars/LennesVP/TREMEND?style=flat-square&color=10B981&label=Stars)](https://github.com/LennesVP/TREMEND/stargazers)
+[![Licencia](https://img.shields.io/badge/License-GPL--3.0-0EA5E9?style=flat-square)](LICENSE)
+[![Última Actualización](https://img.shields.io/github/last-commit/LennesVP/TREMEND?style=flat-square&color=3B82F6&label=Last%20Commit)](https://github.com/LennesVP/TREMEND/commits/main)
+[![Visitas](https://komarev.com/ghpvc/?username=LennesVP&repo=TREMEND&label=Views&color=334155&style=flat-square)](https://github.com/LennesVP/TREMEND)
 
-**La versión 3.4 ya está en desarrollo**, pero cada nueva versión (**V3.4, V3.5...**) se publicará **únicamente cuando alcancemos la meta de apoyo de la comunidad**.
+> **Meta comunitaria V3.4 alcanzada (20+ estrellas):** gracias al feedback de la comunidad ajustamos la meta inicial a 20 estrellas y liberamos **TREMEND Toolkit v3.4** de forma 100 % abierta y sin bloqueos.
 
-[![Estrellas Actuales](https://img.shields.io/github/stars/LennesVP/TREMEND?style=for-the-badge&logo=github&label=ESTRELLAS%20ACTUALES&color=00FFCC)](https://github.com/LennesVP/TREMEND/stargazers)
-[![Meta V3.4](https://img.shields.io/badge/META%20PARA%20LIBERAR%20V3.4-50%20ESTRELLAS-F59E0B?style=for-the-badge)](https://github.com/LennesVP/TREMEND)
-[![Apoyar en Ko-fi](https://img.shields.io/badge/APOYAR%20EL%20PROYECTO-KO--FI-FF5E5B?style=for-the-badge&logo=ko-fi&logoColor=white)](https://ko-fi.com/ldvp55)
-
-### 📊 ¿Cómo ayudar a liberar la V3.4 más rápido?
-1. ⭐ **Dale a la Estrella (`Star`)** arriba a la derecha en este repositorio (toma 1 segundo y es gratis).
-2. 📲 **Comparte el repositorio** con tus colegas técnicos, programadores o en tus redes.
-3. ☕ **Haz un aporte voluntario en [Ko-fi](https://ko-fi.com/ldvp55)** para mantener vivo el desarrollo y los servidores.
-
-> *Apenas el contador llegue a **50 estrellas**, se habilitará la descarga oficial de **TREMEND Toolkit V3.4** y se abrirá la meta para la **V3.5**.*
-
-</div>
+**TREMEND Toolkit** es una suite de escritorio portátil y de código abierto en Python (`CustomTkinter`) diseñada para técnicos de soporte, administradores de sistemas y entusiastas de diagnóstico en Windows (con módulos y catálogos dedicados para Linux, macOS, Android e iOS). Reúne diagnósticos nativos, reparación de red, gestión profunda de RAM/procesos, auditoría de privacidad y utilidades forenses en una sola interfaz para no depender de decenas de scripts sueltos en una USB.
 
 ---
 
-TREMEND Toolkit es una suite avanzada, portátil y sigilosa de diagnóstico y soporte técnico. Diseñada para administradores de sistemas y técnicos de hardware, centraliza comandos nativos y herramientas de élite en una interfaz gráfica interactiva, eliminando la necesidad de memorizar extensas líneas de código en PowerShell, CMD o Terminales Bash.
+## English Quick-Start Guide
+
+TREMEND Toolkit is a free, open-source Python (`CustomTkinter`) desktop suite built for Windows IT support, network troubleshooting, system maintenance, and security auditing.
+
+### Option 1 — Run the Prebuilt Executable (Windows 10 / 11)
+1. Download `TREMEND.exe` from the **[Latest Release](https://github.com/LennesVP/TREMEND/releases/latest)**.
+2. Run as **Administrator** (required for native Windows networking, DISM/SFC, service management, and kernel RAM cleanup).
+
+### Option 2 — Run from Source
+```bash
+git clone https://github.com/LennesVP/TREMEND.git
+cd TREMEND
+pip install customtkinter psutil pillow numpy imageio python-docx
+python Main.py
+```
+> Note: On Windows, `Main.py` automatically requests UAC elevation on startup. Core HUD sensors use native Win32/NT calls via `ctypes`.
+
+### Core Windows Modules (48 Unified Super-Modules)
+| Category | Modules | Highlights |
+| :--- | :---: | :--- |
+| **Networking & Internet** | 12 | Connectivity Suite (IP/Ping/TCP/Latency/DNS), DHCP/Winsock/ARP/LAN Rescue, Wi-Fi Forensic Suite, Port/TCP Monitor & Nmap, Firewall & Hosts Manager, Entropy Privacy Shield (DoH/WARP/Tor/I2P/Wi-Fi Audit), NAS/SMB/Onion Drop, OSINT & GeoWiFi, Sniffnet, ROI Pricing Lab, Anti-Phishing (SPF/DKIM/DMARC), Security Shield + DirBuster + Cyber Kill Chain (7 Phases) |
+| **Maintenance & Optimization** | 9 | Stacer Pro (Live Gauges + Kernel RAM Engine + Persistent Startup Blocker + Cloud Smart Auditor + Tasks/Services/Processes), Deep Cleanup (Disks/WinSxS/Mole/DISM/SFC), Storage Radar & Virtual Memory, 5-in-1 Windows Service Repair, Debloat & Telemetry, OEM Gaming Hub (ASUS/Lenovo), Restore Points, Browser Hygiene & Anti-2FA Session Shield, File Automator & CHKDSK |
+| **System Diagnostics** | 11 | SOC Anti-Miner/Keylogger Hunter, Master Hardware/SMART/Drivers Hub, Stability/BSOD/Uptime Forensics, Power/Battery/SleepStudy, USB History (`USBSTOR`), BitLocker Manager, CAT Pro & Account Hardening, RAM Integrity & Ghost, Chromium Web Forensics, Hyper-V & Sandbox Manager, Binary X-Ray & Dangerzone Sanitizer |
+| **Software & Licensing** | 4 | Master Software & Pre-Format Kit (Winget Updater, Deep Uninstaller, JSON/CSV Cloner, DISM Driver Backup), OEM Key Extractor & Home-to-Pro Upgrade (`changepk.exe`), MAS Console, Shared Subscriptions & Billing Tracker |
+| **Technical Support** | 12 | Forensic Folder Destroyer & Cipher Wipe, Windows Credentials & LaZagne Audit, Archive/Excel Unlock Suite, TREMEND Media & Cobalt Studio, USB Manager & Vaccine, Sysprep, Advanced Boot & Rescue Center (One-Time Safe Mode, BitLocker Pre-Check, UEFI BIOS, WinRE, `.BAT` Export), WinPEAS + Auto-Hardening, Crypto Vault & Scrypt/CyberChef, QR/Barcode/IMEI Hub, Local AI Vision (WinRT OCR + U-2-Net Background Remover), Offline Document & Donut File Converter |
 
 ---
 
-## 🌟 Novedades Exclusivas de la Versión 3.3
-Esta versión marca un hito en la **estabilidad extrema** y la optimización del núcleo del programa, solucionando cuellos de botella y eliminando dependencias externas:
-* 🎛️ **Monitor de Sistema (HUD) 100% Nativo:** Reescritura total del motor de sensores en tiempo real (CPU, RAM, Disco, Ping). Ahora se conecta directamente al núcleo de Windows utilizando llamadas a la API de C++ (`ctypes`), eliminando por completo la necesidad de instalar librerías externas de terceros y garantizando cero congelamientos.
-* 🛡️ **Escudo Anti-Crasheos UWP:** El Centro de Inteligencia de Software ahora incluye un bypass de seguridad. Si intentas desinstalar una aplicación blindada vital para el sistema operativo (SystemApps), el programa la bloqueará inteligentemente en lugar de arrojar errores fatales.
-* 🤖 **Protocolo Modo Dios e IA Local:** Despliega un HUD holográfico con visión artificial para escanear IMEIs, integración de redes neuronales puras (`rembg`) para borrar fondos fotográficos offline, y un Escáner Óptico de Pantallas (O.C.R.).
-* 🎙️ **Asistente Virtual de Voz (V4):** Sistema cognitivo integrado mejorado con multihilo asíncrono para explicarte el funcionamiento de cada herramienta a través de los altavoces de tu PC sin interrumpir tu trabajo.
+## Novedades de la Versión 3.4 (Reboot Arquitectónico y Visual)
+
+La **V3.4** representa la actualización más profunda del proyecto desde su creación:
+
+### 1. Nueva Interfaz "Precision Slate & Cobalt"
+- Rediseño integral de la ventana principal con paleta tecnológica azul-pizarra, tipografía nativa (`Segoe UI` + `Consolas`) y jerarquía visual limpia sin ruido neón.
+- **Indicador de categoría activa** en la barra lateral, tarjetas con barra de acento lateral de 4 px, efecto hover interactivo, numeración en cápsulas (`01`, `02`...) y buscador con limpieza instantánea.
+- **HUD de Telemetría Modular** en vivo (CPU, RAM, Disco, Ping, DL/UL, Host y **Centinela Nocturno**).
+- Arranque limpio y directo al espacio de trabajo (sin popups bloqueantes al iniciar).
+
+### 2. Consolidación Inteligente: de 100 Tarjetas a 48 Súper-Módulos (0 Funciones Perdidas)
+- Auditoría completa de las 5 subcategorías de Windows para eliminar solapamientos y agrupar utilidades relacionadas en paneles unificados:
+  - **Redes e Internet:** `31 → 12` módulos.
+  - **Mantenimiento:** `21 → 9` módulos.
+  - **Diagnóstico:** `21 → 11` módulos.
+  - **Software y Licencias:** `8 → 4` módulos.
+  - **Soporte Técnico:** `19 → 12` módulos (el **Limpiador Android USB por ADB** pasó a la cabecera de la sección **Android**).
+
+### 3. Stacer Pro V3.4: Motor Kernel RAM (estilo RAMMap) + Bloqueo Anti-Reinicio
+- **Liberador Profundo de RAM a Nivel de Kernel (`_liberar_ram_kernel_win`):** eleva privilegios de token (`SeDebugPrivilege`, `SeProfileSingleProcessPrivilege`, `SeIncreaseQuotaPrivilege`) con `ctypes` tipado de 64 bits y ejecuta `MemoryEmptyWorkingSets`, `SetProcessWorkingSetSizeEx`, `MemoryFlushModifiedList`, `MemoryPurgeStandbyList`, `SetSystemFileCacheSize` y deduplicación de páginas físicas, con medición real **antes vs. después** en dos modos (**Sin Cerrar Apps** y **Pánico Extremo**).
+- **Neutralización Persistente Anti-Reinicio (`_neutralizar_persistente_win`):** disponible en el **Auditor Inteligente**, **Servicios** y **Procesos**. Además de finalizar el proceso, limpia `Run`/`RunOnce`, bloquea `StartupApproved`, elimina accesos directos de `Startup`, deshabilita Tareas Programadas, neutraliza Servicios vinculados (incluyendo plantillas por usuario `_xxxxx` con `Start=4`, sin *triggers* ni recuperación) y desactiva `StartupTasks` UWP/Store.
+- Se retiró la pestaña redundante del Limpiador en modo Windows (se mantiene para Linux/WSL) y se añadió la vista **Tareas Programadas**.
+
+### 4. Nuevas Suites Integradas desde V3.3 → V3.4
+- **Entropy Privacy Shield Studio:** panel visual con 11 perfiles DNS/DoH, Cloudflare WARP, Tor/I2P aislado, bloqueo IPv6, Leak Test de 4 vectores, **Auditoría Wi-Fi Público / VPN (0–100 pts + Anti-MITM ARP)**, consulta de caché DNS local, **Onion Drop Efímero (`.onion` v3)** y botón Panic.
+- **Modo Streamer Studio:** grabador de pantalla con difuminado selectivo en vivo arrastrando el cursor, barras y marcos fantasma excluidos de la captura (`WDA_EXCLUDEFROMCAPTURE`), seguimiento retroactivo en video MP4/H.264 (FFmpeg) y captura censurada en 1 clic.
+- **Centro de Blindaje, DirBuster, Cyber Teams y Cyber Kill Chain (7 Fases):** mapa interactivo de las 7 fases con auditoría real de defensas del equipo, puentes directos para cortar cada fase y reto SOC interactivo.
+- **Centro de Arranque Avanzado y Rescate:** chequeo previo de BitLocker antes de reiniciar, Modo Seguro de 1 sola vez sin bucles (`onetimeadvancedoptions`), Modo Seguro con Red, salto a BIOS UEFI, WinRE y exportación de `.BAT` de rescate.
+- **Cotizador ROI por Valor (Apps & Soporte):** integrado junto al Radar Financiero y Laboratorio API, con argumento anti-objeción y exportación de propuesta ejecutiva en HTML/PDF.
+- **Guía de Voz V4.1:** 100 % sincronizada con los 48 módulos y con selector de botones clicables.
 
 ---
 
-## 🏗️ Arquitectura del Proyecto (V3.3)
-La interfaz consolida un motor de ejecución interactiva con una mini-terminal nativa y expande enormemente el catálogo FOSS multiplataforma:
+## Ecosistema Multiplataforma y Nube
 
-### 🪟 SISTEMAS OPERATIVOS
-
-**1. Ecosistema Windows (Ejecución Nativa)**
-* **🌐 Redes e Internet:** Escáner de puertos, resolución DNS inversa, radar de tráfico Sniffnet, Laboratorio Anti-Phishing y Radar Financiero API.
-* **🧹 Mantenimiento y Optimización:** Mantenimiento Extremo Multi-Disco, Optimizador Terminal Mole, reparación de fugas de espacio, Organizador Inteligente y Radar Visual de Almacenamiento.
-* **🖥️ Diagnóstico e Info del Sistema:** HUD Interactivo nativo en vivo, Volcado forense de RAM (Ghost), Gestor de Batería, Visualizador Forense Web y Radar de Hardware en Conflicto.
-* **📦 Software y Licencias:** Extracción de licencias OEM, inventario a CSV, integración ASUS/Lenovo, y Gestor de paquetes Winget blindado.
-* **⚙️ Soporte Técnico:** Rompe-Claves de Archivos por fuerza bruta, Auditoría WinPEAS + Auto-Blindaje, Modo Dios (HUD Escáner), Borrador de Fondos IA y Escáner Óptico OCR.
-
-**2. Ecosistemas Alternativos y Móviles**
-* **🐧 Linux:** Categoría ejecutiva con layout de servidor Tiling. Terminal TTY persistente con herramientas de Ciberseguridad, Redes y LinPEAS + Protocolo Auto-Blindaje.
-* **🍏 Mac:** Inyección Dinámica Nativa. Ejecución directa de optimizadores y escáneres tácticos como macPEAS en la terminal del sistema cliente.
-* **🤖 Android:** Catálogo visual de aplicaciones orientadas al hacking y la privacidad extrema, junto con Limpieza Extrema ADB por conexión USB.
-* **📱 iOS:** Catálogo dinámico alimentado desde la nube con utilidades y apps directas a la App Store.
-
-### ☁️ NUBE Y TIENDA
-TREMEND Toolkit no almacena binarios pesados en su código fuente. Utiliza catálogos dinámicos (`.json`) alojados en repositorios satélite para operar:
-* **🧰 Portables en la Nube:** Descarga programas temporales en `%TEMP%`, los ejecuta y los destruye automáticamente al cerrarlos garantizando cero rastros.
-* **📚 Enciclopedia de Apps:** Instalaciones avanzadas desatendidas en segundo plano (Zero-Touch Install).
-* **🌐 Enciclopedia Web:** Directorio interactivo de marcadores vitales y herramientas OSINT.
-* **🛒 Venta de Licencias Oficiales:** Terminal POS comercial con pasarela directa hacia WhatsApp.
+- **🐧 Linux:** workspace con terminal TTY persistente en tiempo real, Stacer Studio Linux/WSL, Entropy Shield, auditoría `ss`/`iptables`/SUID/`auth.log` y LinPEAS.
+- **🍏 macOS:** catálogo dinámico y ejecución de utilidades como Mole y MacPEAS.
+- **🤖 Android:** catálogo cloud de apps orientadas a privacidad/diagnóstico + **Limpiador Android USB (ADB)** directo en cabecera.
+- **📱 iOS:** catálogo dinámico de utilidades con enlace directo a App Store.
+- **☁️ Nube y Catálogos:** Portables efímeros en `%TEMP%`, Enciclopedia de Apps (instalación desatendida), Enciclopedia Web y Manuales técnicos alimentados desde [`Encyclopedia-of-Tools`](https://github.com/LennesVP/Encyclopedia-of-Tools).
 
 ---
 
-## 📥 Opciones de Descarga (Release v3.3)
-Dirígete a la sección de **[Releases](https://github.com/LennesVP/TREMEND/releases/latest)** para obtener la suite.
-* **`TREMEND.exe`:** El programa completo y horneado para tu estación de trabajo.
-* **`Iniciar_TREMEND.bat` (Dropper en la Nube):** Script ultraligero que descarga silenciosamente la última versión en la memoria RAM y la abre sin dejar basura en el disco del cliente.
-* **`TREMEND_Linux` y `iniciar_tremend.sh`:** Equivalentes para entornos y terminales Linux/Bash.
+## Descarga y Uso
 
-## 💬 Comunidad y Soporte (Foro Oficial)
-Únete a nuestra pestaña de **[Discussions](https://github.com/LennesVP/TREMEND/discussions)** en GitHub para proponer ideas o recibir ayuda inmediata. 
-**Correo directo:** tremend67@gmail.com.
-
-## 🤝 Créditos y Reconocimientos
-Rendimos tributo al trabajo de desarrolladores de élite:
-* Motores Base: *Microsoft Corp, Linux Coreutils, Python Software Foundation*.
-* Utilidades: *Chris Titus Tech, massgravel, carlospolop (PEASS-ng), AlessandroZ, pandaadir05, yt-dlp contributors*.
+Dirígete a **[Releases](https://github.com/LennesVP/TREMEND/releases/latest)** para descargar la última compilación:
+- **`TREMEND.exe`:** ejecutable portátil compilado para Windows 10/11 (x64).
+- **Código fuente:** ejecuta `python Main.py` directamente desde este repositorio.
 
 ---
 
-## ☕ Apoya el Proyecto
+## Comunidad, Seguridad y Soporte
+- **Foro e Ideas:** [GitHub Discussions](https://github.com/LennesVP/TREMEND/discussions)
+- **Reportar Vulnerabilidades:** consulta [SECURITY.md](SECURITY.md) o escribe a `tremend67@gmail.com`.
+- **Contribuir:** revisa [CONTRIBUTING.md](CONTRIBUTING.md) y [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md).
 
-### 💖 Apoyo Oficial (GitHub Sponsors)
-¡Ya somos parte oficial del programa de creadores de GitHub! Puedes apoyar económicamente el desarrollo haciendo clic en el botón rosado de **Sponsor** en la parte superior del repositorio.
+---
 
-### 🌍 Apoyo Internacional Directo (PayPal & Ko-fi)
-Si estás fuera de Colombia o prefieres usar **PayPal** o Tarjeta de Crédito de forma rápida y segura, puedes apoyar el desarrollo del código directamente aquí:
+## Créditos, Autores y Proyectos Open-Source Integrados o Inspiradores
 
-[![PayPal](https://img.shields.io/badge/PayPal-Donar_al_Proyecto-00457C?style=for-the-badge&logo=paypal)](https://paypal.me/LDVP472)
+TREMEND Toolkit reconoce y agradece a los desarrolladores y creadores cuyos proyectos open-source, herramientas o conceptos técnicos enriquecieron esta suite:
 
-<a href='https://ko-fi.com/ldvp55' target='_blank'><img height='36' style='border:0px;height:36px;' src='https://storage.ko-fi.com/cdn/kofi2.png?v=3' border='0' alt='Buy Me a Coffee at ko-fi.com' /></a>
+- **Infraestructura y Motores Base:** Microsoft Corp (Win32/NT APIs, Winget, DISM, PowerShell), Python Software Foundation, Tom Schimansky (`CustomTkinter`), Giampaolo Rodola (`psutil`), FFmpeg Team.
+- **Privacidad, Redes y Ciberseguridad:**
+  - **berk-kucuk** — *Entropy Shield* (`MIT`, inspiración de diseño y flujo para Privacy Shield Studio).
+  - **GyulyVGC** — *Sniffnet* (visualizador de tráfico de red en Rust).
+  - **carlospolop** — *PEASS-ng* (`WinPEAS`, `LinPEAS`, `MacPEAS`).
+  - **AlessandroZ** — *LaZagne* (auditoría de credenciales).
+  - **n4zar1.cyber** (`labs.n4zar1.com`) — inspiración de estructura interactiva para *Cyber Kill Chain (7 Fases)*.
+  - **Freedom of the Press Foundation** — concepto de sanitización de documentos *Dangerzone*.
+  - **Tor Project**, **Cloudflare WARP**, **Nmap Project**, **Openwall** (*John the Ripper*).
+- **Optimización, Mantenimiento y Hardware:**
+  - **Oğuzhan İnan** — *Stacer* (`GPL-3.0`, inspiración visual para TREMEND Stacer Pro).
+  - **Chris Titus Tech** — *WinUtil*.
+  - **tw93** — *Mole* (optimizador interactivo CLI).
+  - **seerge** — *G-Helper* (utilidad ultraligera para portátiles ASUS).
+  - **BartoszCichecki** — *Lenovo Legion Toolkit*.
+  - **massgravel** — *Microsoft Activation Scripts (MAS)*.
+  - **SolutecStoreEC** — referencia técnica del flujo *Modo Seguro 1-vez / Rescate*.
+- **Medios, IA Local y Productividad:**
+  - **yt-dlp contributors** y **cobalt** — referencia y motor de descarga multimedia.
+  - **danielgatis** — *rembg* (red neuronal U-2-Net para borrado de fondos offline).
+  - **claudecode_es** — referencia de modelo *Value-Based Pricing / Cotizador ROI*.
+  - **pandaadir05** y comunidad open-source de GitHub.
 
-### 🎁 Apoyo con Hardware (Proyecto "Nube Privada TrueNAS")
-Ayúdame enviándome componentes físicos desde mi lista de Amazon. 
-🌟 **Beneficio Exclusivo VIP:** Quien decida apoyarme adquiriendo uno de los componentes pesados para el servidor, obtendrá **1 Año entero de almacenamiento en nuestra nube (1 TB)** por una tarifa simbólica de tan solo $10,000 COP al mes.
+---
 
-[![Amazon Wishlist](https://img.shields.io/badge/Amazon-Ver_mi_Lista_de_Deseos-FF9900?style=for-the-badge&logo=amazon&logoColor=black)](https://www.amazon.com/hz/wishlist/ls/3129WX8TBY0J6?ref_=wl_share)
+## Apoya el Proyecto
 
-### 🇨🇴 Apoyo Local (Colombia)
-Si prefieres invitarme un café virtualmente de forma directa:
+TREMEND Toolkit es gratuito y de código abierto. Si esta herramienta te ahorra horas de trabajo técnico, puedes apoyar su desarrollo continuo:
 
-[![MercadoPago](https://img.shields.io/badge/MercadoPago-Donar_un_Café-00B1EA?style=for-the-badge&logo=mercadopago)](https://link.mercadopago.com.co/tremend)
+- **GitHub Sponsors:** [github.com/sponsors/LennesVP](https://github.com/sponsors/LennesVP)
+- **Ko-fi:** [ko-fi.com/ldvp55](https://ko-fi.com/ldvp55)
+- **PayPal:** [paypal.me/LDVP472](https://paypal.me/LDVP472)
+- **MercadoPago (Colombia / LATAM):** [link.mercadopago.com.co/tremend](https://link.mercadopago.com.co/tremend)
+- **Bre-B / Nequi (Colombia):** `@LVP671`
+- **Amazon Hardware Wishlist:** [Ver lista de hardware para laboratorio](https://www.amazon.com/hz/wishlist/ls/3129WX8TBY0J6?ref_=wl_share)
 
-* 🟣 **Transferencia Bancaria:** Llave De Nequi/Bre-B: `@LVP671`
-
-<a href="https://info.flagcounter.com/9OEc"><img src="https://s01.flagcounter.com/map/9OEc/size_l/txt_000000/border_CCCCCC/pageviews_1/viewers_0/flags_0/" alt="Flag Counter" border="0"></a>
+[![Flag Counter](https://s01.flagcounter.com/map/9OEc/size_l/txt_000000/border_CCCCCC/pageviews_1/viewers_0/flags_0/)](https://info.flagcounter.com/9OEc)

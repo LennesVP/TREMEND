@@ -1,0 +1,30 @@
+# Python / compilación local
+__pycache__/
+*.py[cod]
+*$py.class
+*.spec
+Main.build/
+Main.dist/
+Main.onefile-build/
+build/
+dist/
+
+# Binarios pesados (se distribuyen en GitHub Releases)
+TREMEND.exe
+*.exe
+
+# Archivos locales ajenos al repositorio
+trabajo/
+oracleJdk-27/
+Gemini-Funcional.md
+.sentry-native/
+
+# Entornos y editor
+.venv/
+venv/
+.vscode/
+.idea/
+*.log
+*.tmp
+.DS_Store
+Thumbs.db
