@@ -11,6 +11,31 @@
 
 > **Meta comunitaria V3.4 alcanzada (20+ estrellas):** gracias al feedback de la comunidad ajustamos la meta inicial a 20 estrellas y liberamos **TREMEND Toolkit v3.4** de forma 100 % abierta y sin bloqueos.
 
+---
+
+<div align="center">
+
+# ⭐ META COMUNITARIA: 50 ESTRELLAS PARA LIBERAR LA v3.5 ⭐
+### 🚀 COMMUNITY GOAL: 50 STARS TO UNLOCK TREMEND TOOLKIT v3.5 🚀
+
+[![Estrellas Actuales](https://img.shields.io/github/stars/LennesVP/TREMEND?style=for-the-badge&logo=github&color=F59E0B&label=ESTRELLAS%20ACTUALES)](https://github.com/LennesVP/TREMEND/stargazers)
+[![Meta v3.5](https://img.shields.io/badge/META%20v3.5-50%20ESTRELLAS%20%E2%AD%90-2563EB?style=for-the-badge)](https://github.com/LennesVP/TREMEND/stargazers)
+[![Estado v3.5](https://img.shields.io/badge/ESTADO%20v3.5-LISTA%20PARA%20LIBERAR-10B981?style=for-the-badge)](https://github.com/LennesVP/TREMEND/releases)
+
+</div>
+
+> [!IMPORTANT]
+> **¿Cuándo se libera TREMEND Toolkit v3.5?** **En el instante exacto en que este repositorio alcance las 50 estrellas ⭐ en GitHub.**
+> *When does v3.5 drop? The exact moment this repository reaches **50 GitHub Stars ⭐** — hit the **Star** button at the top-right to unlock it faster!*
+>
+> **Lo que se desbloquea en la v3.5 (ya desarrollado y en pruebas finales):**
+> - **🔎 TREMEND Lens (Buscador Inverso Universal & Visión IA):** recorte directo de pantalla (congela fotogramas de video, inmune a DPI) y `Ctrl+V` → consulta `trace.moe` (con `cutBorders`, episodio, minuto exacto y soporte general/+18) + `SauceNAO` + 7 motores web (`Yandex`, `Google Lens`, `Bing`, `TinEye`, `IQDB`, `ASCII2D`) + **Visión IA** (`Ollama` local / `Gemini` / `OpenRouter` / `Groq`) + lector forense **EXIF / GPS / ADN IA**.
+> - **📷 Cámaras IP Cloud-Free (Android Termux → Google Drive):** convierte un celular Android viejo en grabador 24/7 por detección de movimiento hacia tu Google Drive sin pagar suscripciones mensuales ni dejar tu PC encendido (Cinnado D1, Tapo, Imou, EZVIZ, Reolink, ONVIF) + **Inyector USB/ADB con Escudo Anti-Signal 9**.
+> - **🎬 Compresor Pro de Video (H.264 / H.265 2-Pass VBR):** comprime videos pesados (ej. 100 MB → 20 MB o 8 MB Discord) a tamaño exacto conservando excelente calidad.
+> - **🔕 Centro de Blindaje e Higiene de Navegadores (Anti-Spam Push):** bloqueo definitivo de spam Push y pop-ups vía Políticas del Registro con lista blanca editable y exportación `.PS1`.
+
+---
+
 **TREMEND Toolkit** es una suite de escritorio portátil y de código abierto en Python (`CustomTkinter`) diseñada para técnicos de soporte, administradores de sistemas y entusiastas de diagnóstico en Windows (con módulos y catálogos dedicados para Linux, macOS, Android e iOS). Reúne diagnósticos nativos, reparación de red, gestión profunda de RAM/procesos, auditoría de privacidad y utilidades forenses en una sola interfaz para no depender de decenas de scripts sueltos en una USB.
 
 ---
