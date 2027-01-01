@@ -159,15 +159,46 @@ TREMEND Toolkit reconoce y agradece a los desarrolladores y creadores cuyos proy
 
 ---
 
-## Apoya el Proyecto
+## 💖 Apoya el Desarrollo de TREMEND Toolkit
 
-TREMEND Toolkit es gratuito y de código abierto. Si esta herramienta te ahorra horas de trabajo técnico, puedes apoyar su desarrollo continuo:
+**TREMEND Toolkit** es 100 % gratuito y de código abierto (*GPL-3.0*). Si esta suite te ha ahorrado horas de diagnóstico o soporte técnico, puedes impulsar nuevas versiones gratis dando una **⭐ Estrella en GitHub** (nos acerca a la **Meta 50 ⭐ v3.5**) o invitando un café desde cualquier país:
 
-- **GitHub Sponsors:** [github.com/sponsors/LennesVP](https://github.com/sponsors/LennesVP)
-- **Ko-fi:** [ko-fi.com/ldvp55](https://ko-fi.com/ldvp55)
-- **PayPal:** [paypal.me/LDVP472](https://paypal.me/LDVP472)
-- **MercadoPago (Colombia / LATAM):** [link.mercadopago.com.co/tremend](https://link.mercadopago.com.co/tremend)
-- **Bre-B / Nequi (Colombia):** `@LVP671`
-- **Amazon Hardware Wishlist:** [Ver lista de hardware para laboratorio](https://www.amazon.com/hz/wishlist/ls/3129WX8TBY0J6?ref_=wl_share)
+<div align="center">
+
+[![GitHub Sponsors](https://img.shields.io/badge/GitHub%20Sponsors-Patrocinar-EA4AAA?style=for-the-badge&logo=githubsponsors&logoColor=white)](https://github.com/sponsors/LennesVP)
+[![Ko-fi](https://img.shields.io/badge/Ko--fi-Invitar%20un%20Caf%C3%A9-FF5E5B?style=for-the-badge&logo=ko-fi&logoColor=white)](https://ko-fi.com/ldvp55)
+[![PayPal](https://img.shields.io/badge/PayPal-Donar%20Global-0070BA?style=for-the-badge&logo=paypal&logoColor=white)](https://paypal.me/LDVP472)
+[![Mercado Pago](https://img.shields.io/badge/Mercado%20Pago-LATAM-009EE3?style=for-the-badge&logo=mercadopago&logoColor=white)](https://link.mercadopago.com.co/tremend)
+[![Bre-B / Nequi](https://img.shields.io/badge/Bre--B%20%2F%20Nequi-%40LVP671-2563EB?style=for-the-badge&logo=contactlesspayment&logoColor=white)](#-datos-r%C3%A1pidos-bre-b--nequi-colombia)
+[![Amazon Wishlist](https://img.shields.io/badge/Amazon-Hardware%20Lab-FF9900?style=for-the-badge&logo=amazon&logoColor=black)](https://www.amazon.com/hz/wishlist/ls/3129WX8TBY0J6?ref_=wl_share)
+
+</div>
+
+<br>
+
+| Canal | Alcance | Ideal para… | Acceso directo |
+| :--- | :---: | :--- | :---: |
+| **💜 GitHub Sponsors** | 🌐 Internacional | Patrocinio mensual o único directo dentro de GitHub | [Patrocinar →](https://github.com/sponsors/LennesVP) |
+| **☕ Ko-fi** | 🌐 Internacional | Invitar un café en segundos sin suscripción | [Invitar café →](https://ko-fi.com/ldvp55) |
+| **💳 PayPal** | 🌐 Internacional | Aportes directos en USD / EUR desde cualquier país | [Donar →](https://paypal.me/LDVP472) |
+| **🤝 Mercado Pago** | 🌎 LATAM | Tarjeta o saldo regional con protección de pago | [Aportar →](https://link.mercadopago.com.co/tremend) |
+| **⚡ Bre-B / Nequi** | 🇨🇴 Colombia | Transferencia inmediata sin comisiones con llave `@LVP671` | Ver clave abajo ↓ |
+| **🛠️ Amazon Wishlist** | 📦 Global | Equipos y componentes reales para pruebas de laboratorio | [Ver lista →](https://www.amazon.com/hz/wishlist/ls/3129WX8TBY0J6?ref_=wl_share) |
+
+<details id="datos-rápidos-bre-b--nequi-colombia">
+<summary><b>⚡ Datos rápidos Bre-B / Nequi (Colombia · 0 % comisiones)</b></summary>
+
+```text
+Llave Bre-B / Nequi: @LVP671
+Titular: Lennes Daniel Varela Poveda
+```
+
+</details>
+
+<br>
+
+<div align="center">
 
 [![Flag Counter](https://s01.flagcounter.com/map/9OEc/size_l/txt_000000/border_CCCCCC/pageviews_1/viewers_0/flags_0/)](https://info.flagcounter.com/9OEc)
+
+</div>

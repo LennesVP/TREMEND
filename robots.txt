@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://lennesvp.github.io/TREMEND/sitemap.xml

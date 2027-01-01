@@ -3,12 +3,46 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="Content-Security-Policy" content="upgrade-insecure-requests">
 
-    <title>TREMEND Toolkit v3.4 | IT Operations, Diagnostics & Systems Suite</title>
-    <meta name="description" content="TREMEND Toolkit v3.4: suite portátil open-source en Python con 48 súper-módulos de diagnóstico, redes, Stacer Pro Kernel RAM, Entropy Privacy Shield y soporte técnico.">
-    <meta name="keywords" content="soporte técnico, reparar windows, optimizar ram kernel, auditoría redes, TREMEND Toolkit v3.4, open source">
+    <title>TREMEND Toolkit v3.4 | Open-Source IT Operations, Diagnostics &amp; Systems Suite</title>
+    <meta name="description" content="TREMEND Toolkit v3.4: suite portátil open-source en Python con 48 súper-módulos unificados de soporte técnico, diagnóstico nativo, redes, motor Kernel RAM, Entropy Privacy Shield y SOC defensivo.">
+    <meta name="keywords" content="TREMEND Toolkit, open source IT support, Windows diagnostics, kernel RAM cleaner, Entropy Privacy Shield, network repair, SOC forensic tool, sysadmin suite">
+    <meta name="author" content="Lennes Daniel Varela Poveda">
+    <meta name="robots" content="index, follow">
+    <meta name="theme-color" content="#0B111B">
 
-    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='%230F1724'/><text x='50%' y='66%' text-anchor='middle' font-family='Segoe UI,Arial' font-weight='900' font-size='56' fill='%2338BDF8'>T</text></svg>">
+    <link rel="canonical" href="https://lennesvp.github.io/TREMEND/">
+    <link rel="alternate" hreflang="es" href="https://lennesvp.github.io/TREMEND/">
+    <link rel="alternate" hreflang="en" href="https://lennesvp.github.io/TREMEND/">
+    <link rel="alternate" hreflang="x-default" href="https://lennesvp.github.io/TREMEND/">
+
+    <!-- Open Graph / Social Preview (1200x630) -->
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="TREMEND Toolkit">
+    <meta property="og:title" content="TREMEND Toolkit v3.4 — Open-Source IT Diagnostics &amp; Systems Suite">
+    <meta property="og:description" content="48 unified super-modules for Windows IT support, network rescue, Kernel RAM optimization, Privacy Shield and SOC diagnostics. 100% Free &amp; Open-Source (GPL-3.0).">
+    <meta property="og:url" content="https://lennesvp.github.io/TREMEND/">
+    <meta property="og:image" content="https://lennesvp.github.io/TREMEND/assets/og-tremend.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="TREMEND Toolkit v3.4 Precision Slate &amp; Cobalt Open-Source IT Suite">
+
+    <!-- Twitter / X Cards -->
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="TREMEND Toolkit v3.4 — Open-Source IT Diagnostics &amp; Systems Suite">
+    <meta name="twitter:description" content="48 unified super-modules for IT support, Kernel RAM cleanup, Privacy Shield and SOC diagnostics. Free &amp; GPL-3.0.">
+    <meta name="twitter:image" content="https://lennesvp.github.io/TREMEND/assets/og-tremend.png">
+
+    <!-- Favicons -->
+    <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+    <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png">
+
+    <!-- Performance: Preconnect & Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="preconnect" href="https://raw.githubusercontent.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap">
 
     <script type="application/ld+json">
     {
@@ -16,9 +50,13 @@
       "@type": "SoftwareApplication",
       "name": "TREMEND Toolkit",
       "softwareVersion": "3.4",
+      "url": "https://lennesvp.github.io/TREMEND/",
+      "image": "https://lennesvp.github.io/TREMEND/assets/og-tremend.png",
+      "license": "https://www.gnu.org/licenses/gpl-3.0.html",
+      "inLanguage": ["es", "en"],
       "operatingSystem": "Windows, Linux, macOS, Android, iOS",
       "applicationCategory": "UtilitiesApplication",
-      "description": "Suite portátil open-source con 48 módulos unificados de soporte técnico, diagnóstico nativo, redes, optimización Kernel RAM y auditoría de privacidad.",
+      "description": "Free open-source portable suite with 48 unified modules for IT support, native diagnostics, networking, Kernel RAM optimization and privacy auditing.",
       "offers": {
         "@type": "Offer",
         "price": "0",
@@ -26,14 +64,14 @@
       },
       "author": {
         "@type": "Person",
-        "name": "Lennes Daniel Varela Poveda"
+        "name": "Lennes Daniel Varela Poveda",
+        "url": "https://github.com/LennesVP"
       }
     }
     </script>
 
     <script src="https://cdn.tailwindcss.com"></script>
     <style>
-        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap');
         body { font-family: 'Inter', 'Segoe UI', sans-serif; background-color: #0B111B; color: #F1F5F9; }
         .font-mono-tech { font-family: 'JetBrains Mono', Consolas, monospace; }
         .surface-card {
@@ -50,265 +88,662 @@
 </head>
 <body class="min-h-screen flex flex-col selection:bg-blue-600 selection:text-white">
 
-    <nav class="border-b border-[#1E2D42] bg-[#0B111B]/90 sticky top-0 z-50 backdrop-blur-md">
+    <a href="#contenido-principal" class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:bg-blue-600 focus:text-white focus:px-4 focus:py-2 focus:rounded-lg text-sm font-semibold" data-i18n="skip_link">Saltar al contenido principal</a>
+
+    <nav class="border-b border-[#1E2D42] bg-[#0B111B]/95 sticky top-0 z-50 backdrop-blur-md" aria-label="Navegación principal">
         <div class="container mx-auto px-6 py-4 flex justify-between items-center relative">
             <a href="#inicio" class="flex items-center gap-3">
+                <img src="assets/favicon.svg" alt="Logo TREMEND Toolkit" width="28" height="28" class="rounded-md">
                 <span class="text-xl font-extrabold tracking-tight text-slate-100">TREMEND</span>
                 <span class="font-mono-tech text-xs font-bold px-2 py-0.5 rounded bg-[#172554] text-[#60A5FA] border border-blue-500/30">v3.4</span>
             </a>
 
-            <button id="menu-btn" class="md:hidden text-slate-300 hover:text-white focus:outline-none p-2" aria-label="Abrir menú">
-                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path></svg>
-            </button>
+            <div class="flex items-center gap-3 md:order-2">
+                <button id="lang-toggle" type="button" class="px-3 py-1.5 rounded-lg border border-[#2E476B] bg-[#111A29] hover:border-sky-400 text-xs font-mono-tech font-bold text-sky-300 transition" aria-label="Cambiar idioma Español / English">🌐 EN</button>
+                <button id="menu-btn" type="button" class="md:hidden text-slate-200 hover:text-white focus:outline-none focus:ring-2 focus:ring-sky-400 rounded-lg p-2" aria-label="Abrir menú" aria-expanded="false" aria-controls="menu-links">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path></svg>
+                </button>
+            </div>
 
-            <div id="menu-links" class="hidden absolute top-full left-0 w-full bg-[#0F1724] border-b border-[#1E2D42] md:static md:w-auto md:bg-transparent md:border-none md:flex flex-col md:flex-row space-y-4 md:space-y-0 md:space-x-7 text-sm font-semibold text-slate-300 p-6 md:p-0">
-                <a href="#inicio" class="hover:text-sky-400 transition block">Inicio</a>
-                <a href="#novedades" class="hover:text-sky-400 transition block">Novedades v3.4</a>
-                <a href="#enciclopedia" class="hover:text-sky-400 transition block">Apps</a>
-                <a href="#manuales" class="hover:text-sky-400 transition block">Manuales</a>
-                <a href="#tienda" class="hover:text-sky-400 transition block">Licencias</a>
-                <a href="#apoyo" class="hover:text-sky-400 transition block">Apoyar</a>
+            <div id="menu-links" class="hidden absolute top-full left-0 w-full bg-[#0F1724] border-b border-[#1E2D42] md:static md:w-auto md:bg-transparent md:border-none md:flex flex-col md:flex-row space-y-4 md:space-y-0 md:space-x-6 text-sm font-semibold text-slate-200 p-6 md:p-0 md:order-1">
+                <a href="#inicio" class="hover:text-sky-400 transition block" data-i18n="nav_home">Inicio</a>
+                <a href="#novedades" class="hover:text-sky-400 transition block" data-i18n="nav_features">Novedades</a>
+                <a href="#v35" class="hover:text-sky-400 transition block" data-i18n="nav_v35">Meta v3.5</a>
+                <a href="#enciclopedia" class="hover:text-sky-400 transition block" data-i18n="nav_apps">Apps</a>
+                <a href="#manuales" class="hover:text-sky-400 transition block" data-i18n="nav_manuals">Manuales</a>
+                <a href="#apoyo" class="hover:text-sky-400 transition block" data-i18n="nav_support">Apoyar</a>
+                <a href="#contacto" class="hover:text-sky-400 transition block" data-i18n="nav_contact">Contacto</a>
             </div>
         </div>
     </nav>
 
-    <main id="inicio" class="container mx-auto px-6 pt-20 pb-14 flex flex-col items-center text-center">
-        <div class="inline-flex items-center gap-2 mb-6 px-3.5 py-1.5 rounded-full border border-blue-500/30 bg-[#111A29] text-sky-400 text-xs font-semibold tracking-wide font-mono-tech">
-            <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
-            TREMEND TOOLKIT v3.4 — PRECISION SLATE &amp; COBALT
-        </div>
-
-        <h1 class="text-4xl md:text-6xl font-extrabold mb-6 leading-tight tracking-tight text-slate-50 max-w-4xl">
-            Suite Open-Source de <span class="text-sky-400">Soporte Técnico</span> y Diagnóstico Nativo
-        </h1>
-
-        <p class="text-base md:text-lg text-slate-400 max-w-2xl mb-10 leading-relaxed">
-            De 100 herramientas sueltas a <strong class="text-slate-200">48 súper-módulos unificados</strong> en una interfaz profesional: reparación de red, motor Kernel RAM estilo RAMMap, bloqueo persistente anti-reinicio, Entropy Privacy Shield y telemetría en vivo sin librerías innecesarias.
-        </p>
-
-        <div class="flex flex-col sm:flex-row items-center gap-4 w-full sm:w-auto">
-            <a href="https://github.com/LennesVP/TREMEND/releases/latest/download/TREMEND.exe" class="w-full sm:w-auto bg-blue-600 hover:bg-blue-500 text-white font-semibold py-3.5 px-7 rounded-lg transition flex items-center justify-center text-base shadow-lg shadow-blue-950/50">
-                <svg class="w-5 h-5 mr-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
-                Descargar TREMEND v3.4 (Gratis)
-            </a>
-            <a href="https://github.com/LennesVP/TREMEND" target="_blank" class="w-full sm:w-auto surface-card text-slate-200 font-semibold py-3.5 px-7 rounded-lg transition flex items-center justify-center text-base">
-                Ver Código en GitHub
-            </a>
-        </div>
-
-        <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mt-14 w-full max-w-3xl">
-            <div class="surface-card rounded-lg p-4">
-                <div class="font-mono-tech text-2xl font-bold text-sky-400">48</div>
-                <div class="text-xs text-slate-400 mt-1">Súper-Módulos Windows</div>
+    <main id="contenido-principal">
+        <section id="inicio" class="container mx-auto px-6 pt-16 pb-14 flex flex-col items-center text-center">
+            <div class="inline-flex items-center gap-2 mb-6 px-3.5 py-1.5 rounded-full border border-blue-500/30 bg-[#111A29] text-sky-300 text-xs font-semibold tracking-wide font-mono-tech">
+                <span class="w-2 h-2 rounded-full bg-emerald-400" aria-hidden="true"></span>
+                <span data-i18n="hero_pill">OPEN-SOURCE GLOBAL · WINDOWS · LINUX · MACOS · ANDROID · IOS</span>
             </div>
-            <div class="surface-card rounded-lg p-4">
-                <div class="font-mono-tech text-2xl font-bold text-emerald-400">5 OS</div>
-                <div class="text-xs text-slate-400 mt-1">Win · Linux · Mac · Android · iOS</div>
+
+            <h1 class="text-4xl md:text-6xl font-extrabold mb-6 leading-tight tracking-tight text-slate-50 max-w-4xl" data-i18n="hero_h1">
+                Suite Open-Source de <span class="text-sky-400">Soporte Técnico</span> y Diagnóstico Nativo
+            </h1>
+
+            <p class="text-base md:text-lg text-slate-300 max-w-2xl mb-9 leading-relaxed" data-i18n="hero_desc">
+                De 100 scripts sueltos a <strong class="text-slate-100">48 súper-módulos unificados</strong> en una interfaz profesional: reparación de red, motor Kernel RAM estilo RAMMap, bloqueo persistente anti-reinicio, Entropy Privacy Shield y telemetría en vivo sin dependencias innecesarias.
+            </p>
+
+            <!-- 1 CTA PRINCIPAL DOMINANTE -->
+            <div class="flex flex-col items-center gap-3 w-full sm:w-auto">
+                <a href="https://github.com/LennesVP/TREMEND/releases/latest/download/TREMEND.exe" class="w-full sm:w-auto bg-blue-600 hover:bg-blue-500 text-white font-bold py-4 px-9 rounded-xl transition flex items-center justify-center text-base md:text-lg shadow-xl shadow-blue-950/70 ring-1 ring-blue-400/40">
+                    <svg class="w-5 h-5 mr-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+                    <span data-i18n="cta_main">Descargar TREMEND v3.4 (Gratis)</span>
+                </a>
+                <a href="https://github.com/LennesVP/TREMEND" target="_blank" rel="noopener noreferrer" class="text-sm font-semibold text-sky-300 hover:text-sky-200 underline underline-offset-4 transition" data-i18n="cta_sub">
+                    Ver código fuente y documentación en GitHub →
+                </a>
             </div>
-            <div class="surface-card rounded-lg p-4">
-                <div class="font-mono-tech text-2xl font-bold text-blue-400">Kernel</div>
-                <div class="text-xs text-slate-400 mt-1">RAMMap + Anti-Reinicio</div>
+
+            <!-- Barra en vivo Meta 50 Estrellas (v3.5) -->
+            <div id="v35" class="mt-10 w-full max-w-2xl surface-card rounded-xl p-5 text-left border-l-4 border-l-amber-400">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                    <span class="font-mono-tech text-xs font-bold text-amber-300 uppercase tracking-wider" data-i18n="v35_badge">⭐ Meta Comunitaria v3.5 · 50 Estrellas</span>
+                    <span id="star-count-label" class="font-mono-tech text-xs font-bold text-slate-200">GitHub Stars · Objetivo 50 ⭐</span>
+                </div>
+                <div class="w-full h-2.5 rounded-full bg-[#0B111B] border border-[#1E2D42] overflow-hidden mb-3" role="progressbar" aria-label="Progreso hacia 50 estrellas para v3.5" aria-valuemin="0" aria-valuemax="50" aria-valuenow="20" id="star-progress-wrap">
+                    <div id="star-progress-bar" class="h-full bg-gradient-to-r from-blue-500 to-amber-400 rounded-full transition-all duration-500" style="width: 40%;"></div>
+                </div>
+                <p class="text-xs text-slate-300 leading-relaxed" data-i18n="v35_desc">
+                    En cuanto el repositorio llegue a <strong class="text-slate-100">50 ⭐ en GitHub</strong> se desbloquea <strong class="text-sky-300">v3.5</strong> (ya desarrollada en local): SOC 9 Señales DFIR 03:02 AM + Linux SSH, Centro Anti-Ransomware &amp; Shadow Copies VSS, TREMEND Lens (Video/GIF/IA), Cámaras IP Cloud-Free Termux, Wake-on-LAN Pro y John the Ripper Pro.
+                </p>
             </div>
-            <div class="surface-card rounded-lg p-4">
-                <div class="font-mono-tech text-2xl font-bold text-slate-100">100%</div>
-                <div class="text-xs text-slate-400 mt-1">Open Source (GPL-3.0)</div>
+
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mt-10 w-full max-w-3xl">
+                <div class="surface-card rounded-lg p-4">
+                    <div class="font-mono-tech text-2xl font-bold text-sky-400">48</div>
+                    <div class="text-xs text-slate-300 mt-1" data-i18n="stat_1">Súper-Módulos Windows</div>
+                </div>
+                <div class="surface-card rounded-lg p-4">
+                    <div class="font-mono-tech text-2xl font-bold text-emerald-400">5 OS</div>
+                    <div class="text-xs text-slate-300 mt-1">Win · Linux · Mac · Android · iOS</div>
+                </div>
+                <div class="surface-card rounded-lg p-4">
+                    <div class="font-mono-tech text-2xl font-bold text-blue-400">Kernel</div>
+                    <div class="text-xs text-slate-300 mt-1" data-i18n="stat_3">RAMMap + Anti-Reinicio</div>
+                </div>
+                <div class="surface-card rounded-lg p-4">
+                    <div class="font-mono-tech text-2xl font-bold text-slate-100">100%</div>
+                    <div class="text-xs text-slate-300 mt-1">Open Source (GPL-3.0)</div>
+                </div>
             </div>
-        </div>
+        </section>
+
+        <section id="novedades" class="container mx-auto px-6 py-14 border-t border-[#1E2D42]">
+            <div class="mb-10">
+                <span class="font-mono-tech text-xs uppercase tracking-wider text-sky-400" data-i18n="feat_kicker">Arquitectura v3.4</span>
+                <h2 class="text-3xl font-bold text-slate-100 mt-1" data-i18n="feat_title">Qué trae de nuevo el Reboot v3.4</h2>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 text-left">
+                <article class="surface-card p-6 rounded-xl border-l-4 border-l-blue-500">
+                    <h3 class="text-lg font-bold text-slate-100 mb-2" data-i18n="f1_t">Interfaz Precision Slate &amp; Cobalt</h3>
+                    <p class="text-slate-300 text-sm leading-relaxed" data-i18n="f1_p">Rediseño profesional con paleta azul-pizarra, tipografía Segoe UI / Consolas, estado activo en navegación, tarjetas con hover real y HUD modular en vivo.</p>
+                </article>
+                <article class="surface-card p-6 rounded-xl border-l-4 border-l-emerald-500">
+                    <h3 class="text-lg font-bold text-slate-100 mb-2" data-i18n="f2_t">Stacer Pro + Motor Kernel RAM</h3>
+                    <p class="text-slate-300 text-sm leading-relaxed" data-i18n="f2_p">Purga real de RAM a nivel de Kernel (Working Sets, Modified, Standby List, System File Cache y deduplicación) más bloqueo persistente anti-reinicio de servicios y tareas.</p>
+                </article>
+                <article class="surface-card p-6 rounded-xl border-l-4 border-l-sky-400">
+                    <h3 class="text-lg font-bold text-slate-100 mb-2" data-i18n="f3_t">Entropy Privacy Shield &amp; Onion Drop</h3>
+                    <p class="text-slate-300 text-sm leading-relaxed" data-i18n="f3_p">11 perfiles DNS/DoH, Cloudflare WARP, Tor/I2P aislado, Auditoría Wi-Fi/VPN (0–100 pts + Anti-MITM ARP), consulta de caché DNS y compartición efímera .onion v3.</p>
+                </article>
+                <article class="surface-card p-6 rounded-xl border-l-4 border-l-indigo-400">
+                    <h3 class="text-lg font-bold text-slate-100 mb-2" data-i18n="f4_t">Modo Streamer con Censura Retroactiva</h3>
+                    <p class="text-slate-300 text-sm leading-relaxed" data-i18n="f4_p">Graba demostraciones seleccionando con el cursor qué zonas difuminar (IPs, MACs, claves) con barras fantasma excluidas de captura y seguimiento retroactivo en MP4.</p>
+                </article>
+                <article class="surface-card p-6 rounded-xl border-l-4 border-l-amber-500">
+                    <h3 class="text-lg font-bold text-slate-100 mb-2" data-i18n="f5_t">Centro de Arranque y Rescate Seguro</h3>
+                    <p class="text-slate-300 text-sm leading-relaxed" data-i18n="f5_p">Chequeo previo de BitLocker antes de reiniciar, Modo Seguro de una sola vez sin bucles, salto directo a BIOS UEFI, WinRE y exportación de script .BAT de rescate.</p>
+                </article>
+                <article class="surface-card p-6 rounded-xl border-l-4 border-l-rose-500">
+                    <h3 class="text-lg font-bold text-slate-100 mb-2" data-i18n="f6_t">Cyber Kill Chain, DirBuster y Voz v4.1</h3>
+                    <p class="text-slate-300 text-sm leading-relaxed" data-i18n="f6_p">Laboratorio defensivo con mapa de 7 fases de la Cyber Kill Chain, auditoría real de defensas del equipo, Cotizador ROI por valor y Guía de Voz clicable sincronizada.</p>
+                </article>
+            </div>
+        </section>
+
+        <section id="enciclopedia" class="container mx-auto px-6 py-16 border-t border-[#1E2D42]">
+            <div class="mb-8">
+                <span class="font-mono-tech text-xs uppercase tracking-wider text-sky-400" data-i18n="enc_kicker">Catálogo Cloud</span>
+                <h2 class="text-3xl font-bold text-slate-100 mt-1" data-i18n="enc_title">Enciclopedia de Apps</h2>
+            </div>
+            <div id="grid-enciclopedia" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                <p class="text-slate-300" data-i18n="loading_gh">Cargando base de datos desde GitHub...</p>
+            </div>
+        </section>
+
+        <section id="manuales" class="container mx-auto px-6 py-16 bg-[#0F1724]/60 border-t border-[#1E2D42]">
+            <div class="mb-8">
+                <span class="font-mono-tech text-xs uppercase tracking-wider text-emerald-400" data-i18n="man_kicker">Documentación Técnica</span>
+                <h2 class="text-3xl font-bold text-slate-100 mt-1" data-i18n="man_title">Manuales y Trucos</h2>
+            </div>
+            <div id="grid-manuales" class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <p class="text-slate-300" data-i18n="loading_gh">Cargando base de datos desde GitHub...</p>
+            </div>
+        </section>
+
+        <section id="tienda" class="container mx-auto px-6 py-16 border-t border-[#1E2D42]">
+            <div class="mb-8">
+                <span class="font-mono-tech text-xs uppercase tracking-wider text-amber-400" data-i18n="shop_kicker">Servicios y Licenciamiento</span>
+                <h2 class="text-3xl font-bold text-slate-100 mt-1" data-i18n="shop_title">Licencias Oficiales</h2>
+            </div>
+            <div id="grid-tienda" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                <p class="text-slate-300" data-i18n="loading_gh">Cargando base de datos desde GitHub...</p>
+            </div>
+        </section>
+
+        <section id="apoyo" class="container mx-auto px-6 py-16 bg-[#0F1724]/60 border-t border-[#1E2D42]">
+            <div class="mb-6">
+                <span class="font-mono-tech text-xs uppercase tracking-wider text-sky-400" data-i18n="sup_kicker">Open Source Sostenible · Global</span>
+                <h2 class="text-3xl font-bold text-slate-100 mt-1" data-i18n="sup_title">Apoya el Desarrollo</h2>
+            </div>
+            <p class="text-slate-300 mb-10 max-w-3xl text-base leading-relaxed" data-i18n="sup_desc">
+                TREMEND Toolkit es gratuito y de código abierto. Si esta suite te ha ahorrado horas de trabajo técnico, puedes apoyarnos gratis con una ⭐ estrella en GitHub o invitando un café desde cualquier país.
+            </p>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                <div class="surface-card p-6 rounded-xl flex flex-col h-full">
+                    <div class="flex items-center justify-between mb-3">
+                        <div class="flex items-center gap-2.5">
+                            <span class="w-9 h-9 rounded-lg bg-pink-500/15 border border-pink-500/30 flex items-center justify-center text-pink-400" aria-hidden="true">
+                                <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
+                            </span>
+                            <h3 class="text-lg font-bold text-slate-100">GitHub Sponsors</h3>
+                        </div>
+                        <span class="font-mono-tech text-[11px] px-2 py-0.5 rounded bg-slate-800 text-sky-300">Global</span>
+                    </div>
+                    <p class="text-sm text-slate-300 mb-5 flex-grow" data-i18n="sup_gh_p">Patrocinio directo en GitHub (mensual o único) para respaldar el desarrollo open-source.</p>
+                    <a href="https://github.com/sponsors/LennesVP" target="_blank" rel="noopener noreferrer" class="w-full text-center bg-slate-100 hover:bg-white text-slate-950 font-bold py-2.5 rounded-lg transition" data-i18n="sup_gh_b">Patrocinar en GitHub</a>
+                </div>
+
+                <div class="surface-card p-6 rounded-xl flex flex-col h-full">
+                    <div class="flex items-center justify-between mb-3">
+                        <div class="flex items-center gap-2.5">
+                            <span class="w-9 h-9 rounded-lg bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-amber-400" aria-hidden="true">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18 8h1a4 4 0 010 8h-1M2 8h16v9a4 4 0 01-4 4H6a4 4 0 01-4-4V8zm4-4h2m4 0h2"/></svg>
+                            </span>
+                            <h3 class="text-lg font-bold text-slate-100">Ko-fi</h3>
+                        </div>
+                        <span class="font-mono-tech text-[11px] px-2 py-0.5 rounded bg-slate-800 text-sky-300">Global</span>
+                    </div>
+                    <p class="text-sm text-slate-300 mb-5 flex-grow" data-i18n="sup_kofi_p">La forma más rápida de invitar un café y apoyar nuevas versiones sin suscripción.</p>
+                    <a href="https://ko-fi.com/ldvp55" target="_blank" rel="noopener noreferrer" class="w-full text-center bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold py-2.5 rounded-lg transition" data-i18n="sup_kofi_b">Apoyar en Ko-fi</a>
+                </div>
+
+                <div class="surface-card p-6 rounded-xl flex flex-col h-full">
+                    <div class="flex items-center justify-between mb-3">
+                        <div class="flex items-center gap-2.5">
+                            <span class="w-9 h-9 rounded-lg bg-blue-500/15 border border-blue-500/30 flex items-center justify-center text-sky-400" aria-hidden="true">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"/></svg>
+                            </span>
+                            <h3 class="text-lg font-bold text-slate-100">PayPal</h3>
+                        </div>
+                        <span class="font-mono-tech text-[11px] px-2 py-0.5 rounded bg-slate-800 text-sky-300">Global</span>
+                    </div>
+                    <p class="text-sm text-slate-300 mb-5 flex-grow" data-i18n="sup_pp_p">Aportes internacionales directos en USD / EUR desde cualquier país del mundo.</p>
+                    <a href="https://paypal.me/LDVP472" target="_blank" rel="noopener noreferrer" class="w-full text-center bg-[#0070BA] hover:bg-[#005EA6] text-white font-semibold py-2.5 rounded-lg transition" data-i18n="sup_pp_b">Donar vía PayPal</a>
+                </div>
+
+                <div class="surface-card p-6 rounded-xl flex flex-col h-full">
+                    <div class="flex items-center justify-between mb-3">
+                        <div class="flex items-center gap-2.5">
+                            <span class="w-9 h-9 rounded-lg bg-sky-500/15 border border-sky-500/30 flex items-center justify-center text-sky-400" aria-hidden="true">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1"/></svg>
+                            </span>
+                            <h3 class="text-lg font-bold text-slate-100">Mercado Pago</h3>
+                        </div>
+                        <span class="font-mono-tech text-[11px] px-2 py-0.5 rounded bg-slate-800 text-emerald-300">LATAM</span>
+                    </div>
+                    <p class="text-sm text-slate-300 mb-5 flex-grow" data-i18n="sup_mp_p">Aportes seguros con tarjeta o saldo regional para toda Latinoamérica.</p>
+                    <a href="https://link.mercadopago.com.co/tremend" target="_blank" rel="noopener noreferrer" class="w-full text-center bg-sky-400 hover:bg-sky-300 text-slate-950 font-bold py-2.5 rounded-lg transition" data-i18n="sup_mp_b">Aportar con Mercado Pago</a>
+                </div>
+
+                <div class="surface-card p-6 rounded-xl flex flex-col h-full">
+                    <div class="flex items-center justify-between mb-3">
+                        <div class="flex items-center gap-2.5">
+                            <span class="w-9 h-9 rounded-lg bg-indigo-500/15 border border-indigo-500/30 flex items-center justify-center text-indigo-300" aria-hidden="true">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+                            </span>
+                            <h3 class="text-lg font-bold text-slate-100">Bre-B / Nequi</h3>
+                        </div>
+                        <span class="font-mono-tech text-[11px] px-2 py-0.5 rounded bg-slate-800 text-amber-300">Colombia</span>
+                    </div>
+                    <p class="text-sm text-slate-300 mb-5 flex-grow" data-i18n="sup_breb_p">Transferencias inmediatas en Colombia sin comisiones usando la llave <span class="font-mono-tech text-sky-300">@LVP671</span>.</p>
+                    <button id="btn-copy-breb" type="button" class="w-full text-center bg-blue-600 hover:bg-blue-500 text-white font-semibold py-2.5 rounded-lg transition" data-i18n="sup_breb_b">Copiar llave @LVP671</button>
+                </div>
+
+                <div class="surface-card p-6 rounded-xl flex flex-col h-full">
+                    <div class="flex items-center justify-between mb-3">
+                        <div class="flex items-center gap-2.5">
+                            <span class="w-9 h-9 rounded-lg bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-400" aria-hidden="true">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 3v2m6-2v2M9 19v2m6-2v2M5 9H3m2 6H3m18-6h-2m2 6h-2M7 19h10a2 2 0 002-2V7a2 2 0 00-2-2H7a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
+                            </span>
+                            <h3 class="text-lg font-bold text-slate-100">Amazon Hardware Lab</h3>
+                        </div>
+                        <span class="font-mono-tech text-[11px] px-2 py-0.5 rounded bg-slate-800 text-sky-300">Global</span>
+                    </div>
+                    <p class="text-sm text-slate-300 mb-5 flex-grow" data-i18n="sup_amz_p">Componentes y equipo de laboratorio para probar diagnósticos sobre hardware real.</p>
+                    <a href="https://www.amazon.com/hz/wishlist/ls/3129WX8TBY0J6?ref_=wl_share" target="_blank" rel="noopener noreferrer" class="w-full text-center bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-100 font-semibold py-2.5 rounded-lg transition" data-i18n="sup_amz_b">Ver Lista de Amazon</a>
+                </div>
+            </div>
+        </section>
+
+        <!-- Formulario de Contacto Internacional Validado + Antispam (Honeypot + Temporizador + Cooldown) -->
+        <section id="contacto" class="container mx-auto px-6 py-16 border-t border-[#1E2D42]">
+            <div class="max-w-3xl mx-auto">
+                <div class="mb-8 text-center">
+                    <span class="font-mono-tech text-xs uppercase tracking-wider text-sky-400" data-i18n="cnt_kicker">Soporte y Feedback Global</span>
+                    <h2 class="text-3xl font-bold text-slate-100 mt-1" data-i18n="cnt_title">Contacto y Reportes Técnicos</h2>
+                    <p class="text-sm text-slate-300 mt-2" data-i18n="cnt_desc">Formulario 100 % privado sin base de datos invasiva: valida tu mensaje y lo prepara listo para enviar por correo o copiar.</p>
+                </div>
+
+                <form id="contact-form" class="surface-card rounded-2xl p-6 md:p-8 space-y-5" novalidate>
+                    <!-- Campo Honeypot invisible anti-bots -->
+                    <div class="hidden" aria-hidden="true">
+                        <label for="website">Website</label>
+                        <input type="text" id="website" name="website" tabindex="-1" autocomplete="off">
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                        <div>
+                            <label for="cnt-name" class="block text-xs font-semibold text-slate-200 mb-1.5" data-i18n="f_name">Nombre / Alias *</label>
+                            <input id="cnt-name" name="name" type="text" required minlength="2" maxlength="80" placeholder="Ej. Alex / TechSupport" class="w-full px-4 py-2.5 rounded-lg bg-[#0B111B] border border-[#2E476B] text-slate-100 placeholder-slate-400 text-sm focus:outline-none focus:border-sky-400">
+                        </div>
+                        <div>
+                            <label for="cnt-email" class="block text-xs font-semibold text-slate-200 mb-1.5" data-i18n="f_email">Correo de contacto *</label>
+                            <input id="cnt-email" name="email" type="email" required maxlength="120" placeholder="you@domain.com" class="w-full px-4 py-2.5 rounded-lg bg-[#0B111B] border border-[#2E476B] text-slate-100 placeholder-slate-400 text-sm focus:outline-none focus:border-sky-400">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label for="cnt-topic" class="block text-xs font-semibold text-slate-200 mb-1.5" data-i18n="f_topic">Motivo</label>
+                        <select id="cnt-topic" name="topic" class="w-full px-4 py-2.5 rounded-lg bg-[#0B111B] border border-[#2E476B] text-slate-100 text-sm focus:outline-none focus:border-sky-400">
+                            <option value="Soporte Técnico / Technical Support">Soporte Técnico / Technical Support</option>
+                            <option value="Reporte de Bug / Bug Report">Reporte de Bug / Bug Report</option>
+                            <option value="Sugerencia de Función / Feature Idea">Sugerencia de Función / Feature Idea</option>
+                            <option value="Seguridad / Security Report">Seguridad / Security Report</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label for="cnt-msg" class="block text-xs font-semibold text-slate-200 mb-1.5" data-i18n="f_msg">Mensaje (mínimo 15 caracteres) *</label>
+                        <textarea id="cnt-msg" name="message" rows="4" required minlength="15" maxlength="1500" placeholder="Describe tu consulta, sistema operativo o sugerencia..." class="w-full px-4 py-2.5 rounded-lg bg-[#0B111B] border border-[#2E476B] text-slate-100 placeholder-slate-400 text-sm focus:outline-none focus:border-sky-400"></textarea>
+                    </div>
+
+                    <div class="flex items-start gap-2.5">
+                        <input id="cnt-consent" type="checkbox" required class="mt-1 rounded border-[#2E476B] bg-[#0B111B] text-blue-600 focus:ring-sky-400">
+                        <label for="cnt-consent" class="text-xs text-slate-300 leading-relaxed" data-i18n="f_consent">
+                            Entiendo que este mensaje se enviará desde mi propio cliente de correo o portapapeles conforme a la <a href="privacidad.html" class="text-sky-400 hover:underline">Política de Privacidad Internacional</a>.
+                        </label>
+                    </div>
+
+                    <div id="cnt-feedback" role="status" aria-live="polite" class="hidden text-xs font-semibold p-3 rounded-lg"></div>
+
+                    <div class="flex flex-col sm:flex-row gap-3">
+                        <button type="submit" class="flex-1 bg-blue-600 hover:bg-blue-500 text-white font-bold py-3 px-6 rounded-lg transition text-sm" data-i18n="f_submit">Enviar por Correo (tremend67@gmail.com)</button>
+                        <button id="btn-copy-msg" type="button" class="sm:w-auto bg-[#0F1724] hover:bg-[#141F30] border border-[#2E476B] text-slate-200 font-semibold py-3 px-5 rounded-lg transition text-sm" data-i18n="f_copy">Copiar Mensaje</button>
+                    </div>
+                </form>
+            </div>
+        </section>
     </main>
 
-    <section id="novedades" class="container mx-auto px-6 py-14">
-        <div class="mb-10">
-            <span class="font-mono-tech text-xs uppercase tracking-wider text-sky-400">Arquitectura v3.4</span>
-            <h2 class="text-3xl font-bold text-slate-100 mt-1">Qué trae de nuevo el Reboot v3.4</h2>
-        </div>
-
-        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 text-left">
-            <div class="surface-card p-6 rounded-xl border-l-4 border-l-blue-500">
-                <h3 class="text-lg font-bold text-slate-100 mb-2">Interfaz Precision Slate &amp; Cobalt</h3>
-                <p class="text-slate-400 text-sm leading-relaxed">Rediseño profesional con paleta azul-pizarra, tipografía Segoe UI / Consolas, estado activo en navegación, tarjetas con hover real y HUD modular en vivo.</p>
-            </div>
-            <div class="surface-card p-6 rounded-xl border-l-4 border-l-emerald-500">
-                <h3 class="text-lg font-bold text-slate-100 mb-2">Stacer Pro + Motor Kernel RAM</h3>
-                <p class="text-slate-400 text-sm leading-relaxed">Purga real de RAM a nivel de Kernel (Working Sets, Modified, Standby List, System File Cache y deduplicación) más bloqueo persistente anti-reinicio de servicios y tareas.</p>
-            </div>
-            <div class="surface-card p-6 rounded-xl border-l-4 border-l-sky-400">
-                <h3 class="text-lg font-bold text-slate-100 mb-2">Entropy Privacy Shield &amp; Onion Drop</h3>
-                <p class="text-slate-400 text-sm leading-relaxed">11 perfiles DNS/DoH, Cloudflare WARP, Tor/I2P aislado, Auditoría Wi-Fi/VPN (0–100 pts + Anti-MITM ARP), consulta de caché DNS y compartición efímera .onion v3.</p>
-            </div>
-            <div class="surface-card p-6 rounded-xl border-l-4 border-l-indigo-400">
-                <h3 class="text-lg font-bold text-slate-100 mb-2">Modo Streamer con Censura Retroactiva</h3>
-                <p class="text-slate-400 text-sm leading-relaxed">Graba demostraciones seleccionando con el cursor qué zonas difuminar (IPs, MACs, claves) con barras fantasma excluidas de captura y seguimiento retroactivo en MP4.</p>
-            </div>
-            <div class="surface-card p-6 rounded-xl border-l-4 border-l-amber-500">
-                <h3 class="text-lg font-bold text-slate-100 mb-2">Centro de Arranque y Rescate Seguro</h3>
-                <p class="text-slate-400 text-sm leading-relaxed">Chequeo previo de BitLocker antes de reiniciar, Modo Seguro de una sola vez sin bucles, salto directo a BIOS UEFI, WinRE y exportación de script .BAT de rescate.</p>
-            </div>
-            <div class="surface-card p-6 rounded-xl border-l-4 border-l-rose-500">
-                <h3 class="text-lg font-bold text-slate-100 mb-2">Cyber Kill Chain, DirBuster y Voz v4.1</h3>
-                <p class="text-slate-400 text-sm leading-relaxed">Laboratorio defensivo con mapa de 7 fases de la Cyber Kill Chain, auditoría real de defensas del equipo, Cotizador ROI por valor y Guía de Voz clicable sincronizada.</p>
-            </div>
-        </div>
-    </section>
-
-    <section id="enciclopedia" class="container mx-auto px-6 py-16 border-t border-[#1E2D42]">
-        <div class="mb-8">
-            <span class="font-mono-tech text-xs uppercase tracking-wider text-sky-400">Catálogo Cloud</span>
-            <h2 class="text-3xl font-bold text-slate-100 mt-1">Enciclopedia de Apps</h2>
-        </div>
-        <div id="grid-enciclopedia" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            <p class="text-slate-500">Cargando base de datos desde GitHub...</p>
-        </div>
-    </section>
-
-    <section id="manuales" class="container mx-auto px-6 py-16 bg-[#0F1724]/60 border-t border-[#1E2D42]">
-        <div class="mb-8">
-            <span class="font-mono-tech text-xs uppercase tracking-wider text-emerald-400">Documentación Técnica</span>
-            <h2 class="text-3xl font-bold text-slate-100 mt-1">Manuales y Trucos</h2>
-        </div>
-        <div id="grid-manuales" class="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <p class="text-slate-500">Cargando base de datos desde GitHub...</p>
-        </div>
-    </section>
-
-    <section id="tienda" class="container mx-auto px-6 py-16 border-t border-[#1E2D42]">
-        <div class="mb-8">
-            <span class="font-mono-tech text-xs uppercase tracking-wider text-amber-400">Servicios y Licenciamiento</span>
-            <h2 class="text-3xl font-bold text-slate-100 mt-1">Licencias Oficiales</h2>
-        </div>
-        <div id="grid-tienda" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            <p class="text-slate-500">Cargando base de datos desde GitHub...</p>
-        </div>
-    </section>
-
-    <section id="apoyo" class="container mx-auto px-6 py-16 bg-[#0F1724]/60 border-t border-[#1E2D42]">
-        <div class="mb-6">
-            <span class="font-mono-tech text-xs uppercase tracking-wider text-blue-400">Open Source Sostenible</span>
-            <h2 class="text-3xl font-bold text-slate-100 mt-1">Apoya el Desarrollo</h2>
-        </div>
-        <p class="text-slate-400 mb-10 max-w-3xl text-base leading-relaxed">
-            TREMEND Toolkit es gratuito y de código abierto. Si esta suite te ha ahorrado horas de trabajo técnico, puedes apoyar el proyecto con una estrella en GitHub o invitando un café.
-        </p>
-
-        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            <div class="surface-card p-6 rounded-xl flex flex-col h-full">
-                <h3 class="text-lg font-bold text-slate-100 mb-2">Ko-fi</h3>
-                <p class="text-sm text-slate-400 mb-5 flex-grow">La forma más rápida de apoyar el mantenimiento del proyecto y nuevas versiones.</p>
-                <a href="https://ko-fi.com/ldvp55" target="_blank" class="w-full text-center bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold py-2.5 rounded-lg transition">Apoyar en Ko-fi</a>
-            </div>
-            <div class="surface-card p-6 rounded-xl flex flex-col h-full">
-                <h3 class="text-lg font-bold text-slate-100 mb-2">Bre-B / Nequi (Colombia)</h3>
-                <p class="text-sm text-slate-400 mb-5 flex-grow">Transferencias directas en Colombia sin comisiones usando la llave <span class="font-mono-tech text-sky-400">@LVP671</span>.</p>
-                <button id="btn-copy-breb" type="button" class="w-full text-center bg-blue-600 hover:bg-blue-500 text-white font-semibold py-2.5 rounded-lg transition">Copiar llave @LVP671</button>
-            </div>
-            <div class="surface-card p-6 rounded-xl flex flex-col h-full">
-                <h3 class="text-lg font-bold text-slate-100 mb-2">Mercado Pago</h3>
-                <p class="text-sm text-slate-400 mb-5 flex-grow">Aportes seguros con tarjeta o saldo para toda Latinoamérica.</p>
-                <a href="https://link.mercadopago.com.co/tremend" target="_blank" class="w-full text-center bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold py-2.5 rounded-lg transition">Aportar con Mercado Pago</a>
-            </div>
-            <div class="surface-card p-6 rounded-xl flex flex-col h-full">
-                <h3 class="text-lg font-bold text-slate-100 mb-2">GitHub Sponsors</h3>
-                <p class="text-sm text-slate-400 mb-5 flex-grow">Patrocinio directo desde GitHub para respaldar el desarrollo open-source.</p>
-                <a href="https://github.com/sponsors/LennesVP" target="_blank" class="w-full text-center bg-slate-100 hover:bg-white text-slate-950 font-bold py-2.5 rounded-lg transition">Patrocinar en GitHub</a>
-            </div>
-            <div class="surface-card p-6 rounded-xl flex flex-col h-full">
-                <h3 class="text-lg font-bold text-slate-100 mb-2">PayPal Internacional</h3>
-                <p class="text-sm text-slate-400 mb-5 flex-grow">Aportes directos internacionales desde cualquier país.</p>
-                <a href="https://paypal.me/LDVP472" target="_blank" class="w-full text-center bg-[#0070BA] hover:bg-[#005EA6] text-white font-semibold py-2.5 rounded-lg transition">Donar vía PayPal</a>
-            </div>
-            <div class="surface-card p-6 rounded-xl flex flex-col h-full">
-                <h3 class="text-lg font-bold text-slate-100 mb-2">Amazon Hardware Wishlist</h3>
-                <p class="text-sm text-slate-400 mb-5 flex-grow">Componentes y equipo de laboratorio para seguir probando hardware real.</p>
-                <a href="https://www.amazon.com/hz/wishlist/ls/3129WX8TBY0J6?ref_=wl_share" target="_blank" class="w-full text-center bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-100 font-semibold py-2.5 rounded-lg transition">Ver Lista de Amazon</a>
-            </div>
-        </div>
-    </section>
-
-    <a href="https://wa.me/573028384292" target="_blank" class="fixed bottom-6 right-6 bg-emerald-600 hover:bg-emerald-500 text-white p-3.5 rounded-full shadow-xl transition-transform hover:scale-105 z-50 flex items-center justify-center group" aria-label="Contactar por WhatsApp">
-        <svg class="w-7 h-7" fill="currentColor" viewBox="0 0 24 24"><path d="M.057 24l1.687-6.163c-1.041-1.804-1.588-3.849-1.587-5.946.003-6.556 5.338-11.891 11.893-11.891 3.181.001 6.167 1.24 8.413 3.488 2.245 2.248 3.481 5.236 3.48 8.414-.003 6.557-5.338 11.892-11.893 11.892-1.99-.001-3.951-.5-5.688-1.448l-6.305 1.654zm6.597-3.807c1.676.995 3.276 1.591 5.392 1.592 5.448 0 9.886-4.434 9.889-9.885.002-5.462-4.415-9.89-9.881-9.892-5.452 0-9.887 4.434-9.889 9.884-.001 2.225.651 3.891 1.746 5.634l-.999 3.648 3.742-.981zm11.387-5.464c-.074-.124-.272-.198-.57-.347-.297-.149-1.758-.868-2.031-.967-.272-.099-.47-.149-.669.149-.198.297-.768.967-.941 1.165-.173.198-.347.223-.644.074-.297-.149-1.255-.462-2.39-1.475-.88-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.297-.347.446-.521.151-.172.2-.296.3-.495.099-.198.05-.372-.025-.521-.075-.148-.669-1.611-.916-2.206-.242-.579-.487-.501-.669-.51l-.57-.01c-.198 0-.52.074-.792.347-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.876 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.263.489 1.694.626.712.226 1.36.194 1.872.118.571-.085 1.758-.719 2.006-1.413.248-.695.248-1.291.173-1.414z"/></svg>
-        <span class="absolute right-14 bg-[#0F1724] text-slate-100 text-xs px-3 py-1.5 rounded-md shadow-lg opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap pointer-events-none border border-[#1E2D42]">Soporte por WhatsApp</span>
+    <a href="https://wa.me/573028384292" target="_blank" rel="noopener noreferrer" class="fixed bottom-20 sm:bottom-6 right-5 bg-emerald-600 hover:bg-emerald-500 text-white p-3.5 rounded-full shadow-xl transition-transform hover:scale-105 z-40 flex items-center justify-center group" aria-label="Contactar por WhatsApp">
+        <svg class="w-6 h-6" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path d="M.057 24l1.687-6.163c-1.041-1.804-1.588-3.849-1.587-5.946.003-6.556 5.338-11.891 11.893-11.891 3.181.001 6.167 1.24 8.413 3.488 2.245 2.248 3.481 5.236 3.48 8.414-.003 6.557-5.338 11.892-11.893 11.892-1.99-.001-3.951-.5-5.688-1.448l-6.305 1.654zm6.597-3.807c1.676.995 3.276 1.591 5.392 1.592 5.448 0 9.886-4.434 9.889-9.885.002-5.462-4.415-9.89-9.881-9.892-5.452 0-9.887 4.434-9.889 9.884-.001 2.225.651 3.891 1.746 5.634l-.999 3.648 3.742-.981zm11.387-5.464c-.074-.124-.272-.198-.57-.347-.297-.149-1.758-.868-2.031-.967-.272-.099-.47-.149-.669.149-.198.297-.768.967-.941 1.165-.173.198-.347.223-.644.074-.297-.149-1.255-.462-2.39-1.475-.88-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.297-.347.446-.521.151-.172.2-.296.3-.495.099-.198.05-.372-.025-.521-.075-.148-.669-1.611-.916-2.206-.242-.579-.487-.501-.669-.51l-.57-.01c-.198 0-.52.074-.792.347-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.876 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.263.489 1.694.626.712.226 1.36.194 1.872.118.571-.085 1.758-.719 2.006-1.413.248-.695.248-1.291.173-1.414z"/></svg>
+        <span class="absolute right-14 bg-[#0F1724] text-slate-100 text-xs px-3 py-1.5 rounded-md shadow-lg opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap pointer-events-none border border-[#1E2D42]" data-i18n="wa_tip">Soporte por WhatsApp</span>
     </a>
 
-    <footer class="border-t border-[#1E2D42] py-10 px-6 text-center text-slate-500 mt-auto bg-[#080D15]">
-        <h2 class="text-lg font-bold text-slate-200 mb-1">TREMEND Toolkit v3.4</h2>
-        <p class="text-sm mb-4">Soporte Técnico Especializado · Candelaria, Valle del Cauca, Colombia</p>
+    <!-- Banner Internacional de Privacidad y Cookies (GDPR / CCPA / LATAM) -->
+    <aside id="privacy-banner" class="hidden fixed bottom-4 left-4 right-4 md:left-6 md:right-auto md:max-w-xl z-50 bg-[#0F1724] border border-[#2E476B] rounded-xl p-4 shadow-2xl" role="dialog" aria-label="Aviso de privacidad y cookies">
+        <p class="text-xs text-slate-200 leading-relaxed mb-3" data-i18n="cookie_text">
+            Esta web open-source no usa cookies publicitarias ni rastreo invasivo. Solo guardamos tu idioma en el navegador y, si lo permites, analítica agregada sin cookies. Lee nuestra <a href="privacidad.html" class="text-sky-400 hover:underline font-semibold">Política de Privacidad Internacional</a>.
+        </p>
+        <div class="flex flex-wrap gap-2 justify-end">
+            <button id="cookie-essential" type="button" class="px-3.5 py-1.5 rounded-lg border border-[#2E476B] text-slate-200 hover:bg-[#141F30] text-xs font-semibold transition" data-i18n="cookie_ess">Solo esenciales</button>
+            <button id="cookie-accept" type="button" class="px-3.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold transition" data-i18n="cookie_ok">Aceptar</button>
+        </div>
+    </aside>
 
-        <div class="flex justify-center space-x-6 mb-5 text-xs font-medium text-slate-400">
-            <a href="https://github.com/LennesVP/TREMEND/blob/main/LICENSE" target="_blank" class="hover:text-sky-400 transition">Licencia GPL-3.0</a>
-            <a href="https://github.com/LennesVP/TREMEND/blob/main/SECURITY.md" target="_blank" class="hover:text-sky-400 transition">Política de Seguridad</a>
-            <a href="https://github.com/LennesVP/TREMEND/blob/main/CONTRIBUTING.md" target="_blank" class="hover:text-sky-400 transition">Contribuir</a>
+    <footer class="border-t border-[#1E2D42] py-10 px-6 text-center text-slate-300 mt-auto bg-[#080D15]">
+        <h2 class="text-lg font-bold text-slate-100 mb-1">TREMEND Toolkit v3.4</h2>
+        <p class="text-sm text-slate-300 mb-4" data-i18n="foot_sub">Open-Source IT Operations &amp; Diagnostics · Comunidad Internacional (ES / EN)</p>
+
+        <div class="flex flex-wrap justify-center gap-x-6 gap-y-2 mb-5 text-xs font-medium text-slate-300">
+            <a href="privacidad.html" class="hover:text-sky-400 transition" data-i18n="foot_priv">Política de Privacidad</a>
+            <a href="terminos.html" class="hover:text-sky-400 transition" data-i18n="foot_terms">Términos y Condiciones</a>
+            <a href="https://github.com/LennesVP/TREMEND/blob/main/LICENSE" target="_blank" rel="noopener noreferrer" class="hover:text-sky-400 transition">Licencia GPL-3.0</a>
+            <a href="https://github.com/LennesVP/TREMEND/blob/main/SECURITY.md" target="_blank" rel="noopener noreferrer" class="hover:text-sky-400 transition" data-i18n="foot_sec">Política de Seguridad</a>
+            <a href="https://github.com/LennesVP/TREMEND/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener noreferrer" class="hover:text-sky-400 transition" data-i18n="foot_contrib">Contribuir</a>
         </div>
 
-        <p class="text-xs text-slate-600">&copy; 2026 Lennes Daniel Varela Poveda. Proyecto de código abierto.</p>
+        <p class="text-xs text-slate-400">&copy; 2026 Lennes Daniel Varela Poveda · Open-Source Software (GPL-3.0).</p>
     </footer>
 
     <script>
+        // 1. Forzar HTTPS solo en producción (no rompe localhost ni file://)
+        if (window.location.protocol === 'http:' && !['localhost', '127.0.0.1', ''].includes(window.location.hostname)) {
+            window.location.replace(window.location.href.replace(/^http:/, 'https:'));
+        }
+
+        // 2. Analítica Sin Cookies (Cloudflare Web Analytics)
+        const CF_WEB_ANALYTICS_TOKEN = "52be9a907e9b4d7e98b5654cc649d82e";
+
+        function activarCloudflareAnalytics() {
+            if (!CF_WEB_ANALYTICS_TOKEN || document.getElementById('cf-beacon-script')) return;
+            if (navigator.doNotTrack === '1' || window.doNotTrack === '1') return;
+            const s = document.createElement('script');
+            s.id = 'cf-beacon-script';
+            s.type = 'module';
+            s.src = 'https://static.cloudflareinsights.com/beacon.min.js';
+            s.setAttribute('data-cf-beacon', JSON.stringify({ token: CF_WEB_ANALYTICS_TOKEN }));
+            document.head.appendChild(s);
+        }
+
+        // 3. Banner de Privacidad y Cookies Internacional
+        const privacyBanner = document.getElementById('privacy-banner');
+        const savedConsent = localStorage.getItem('tremend_privacy_choice');
+        if (!savedConsent) {
+            privacyBanner.classList.remove('hidden');
+        } else if (savedConsent === 'all') {
+            activarCloudflareAnalytics();
+        }
+        document.getElementById('cookie-essential').addEventListener('click', () => {
+            localStorage.setItem('tremend_privacy_choice', 'essential');
+            privacyBanner.classList.add('hidden');
+        });
+        document.getElementById('cookie-accept').addEventListener('click', () => {
+            localStorage.setItem('tremend_privacy_choice', 'all');
+            privacyBanner.classList.add('hidden');
+            activarCloudflareAnalytics();
+        });
+
+        // 4. Sanitización XSS obligatoria para JSON externos
+        function escapeHtml(str) {
+            return String(str ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        // 5. Internacionalización ES / EN
+        const I18N = {
+            es: {
+                skip_link: "Saltar al contenido principal",
+                nav_home: "Inicio", nav_features: "Novedades", nav_v35: "Meta v3.5", nav_apps: "Apps", nav_manuals: "Manuales", nav_support: "Apoyar", nav_contact: "Contacto",
+                hero_pill: "OPEN-SOURCE GLOBAL · WINDOWS · LINUX · MACOS · ANDROID · IOS",
+                hero_h1: "Suite Open-Source de <span class='text-sky-400'>Soporte Técnico</span> y Diagnóstico Nativo",
+                hero_desc: "De 100 scripts sueltos a <strong class='text-slate-100'>48 súper-módulos unificados</strong> en una interfaz profesional: reparación de red, motor Kernel RAM estilo RAMMap, bloqueo persistente anti-reinicio, Entropy Privacy Shield y telemetría en vivo sin dependencias innecesarias.",
+                cta_main: "Descargar TREMEND v3.4 (Gratis)",
+                cta_sub: "Ver código fuente y documentación en GitHub →",
+                v35_badge: "⭐ Meta Comunitaria v3.5 · 50 Estrellas",
+                v35_desc: "En cuanto el repositorio llegue a <strong class='text-slate-100'>50 ⭐ en GitHub</strong> se desbloquea <strong class='text-sky-300'>v3.5</strong> (ya desarrollada en local): SOC 9 Señales DFIR 03:02 AM + Linux SSH, Centro Anti-Ransomware &amp; Shadow Copies VSS, TREMEND Lens (Video/GIF/IA), Cámaras IP Cloud-Free Termux, Wake-on-LAN Pro y John the Ripper Pro.",
+                stat_1: "Súper-Módulos Windows", stat_3: "RAMMap + Anti-Reinicio",
+                feat_kicker: "Arquitectura v3.4", feat_title: "Qué trae de nuevo el Reboot v3.4",
+                f1_t: "Interfaz Precision Slate &amp; Cobalt", f1_p: "Rediseño profesional con paleta azul-pizarra, tipografía Segoe UI / Consolas, estado activo en navegación, tarjetas con hover real y HUD modular en vivo.",
+                f2_t: "Stacer Pro + Motor Kernel RAM", f2_p: "Purga real de RAM a nivel de Kernel (Working Sets, Modified, Standby List, System File Cache y deduplicación) más bloqueo persistente anti-reinicio de servicios y tareas.",
+                f3_t: "Entropy Privacy Shield &amp; Onion Drop", f3_p: "11 perfiles DNS/DoH, Cloudflare WARP, Tor/I2P aislado, Auditoría Wi-Fi/VPN (0–100 pts + Anti-MITM ARP), consulta de caché DNS y compartición efímera .onion v3.",
+                f4_t: "Modo Streamer con Censura Retroactiva", f4_p: "Graba demostraciones seleccionando con el cursor qué zonas difuminar (IPs, MACs, claves) con barras fantasma excluidas de captura y seguimiento retroactivo en MP4.",
+                f5_t: "Centro de Arranque y Rescate Seguro", f5_p: "Chequeo previo de BitLocker antes de reiniciar, Modo Seguro de una sola vez sin bucles, salto directo a BIOS UEFI, WinRE y exportación de script .BAT de rescate.",
+                f6_t: "Cyber Kill Chain, DirBuster y Voz v4.1", f6_p: "Laboratorio defensivo con mapa de 7 fases de la Cyber Kill Chain, auditoría real de defensas del equipo, Cotizador ROI por valor y Guía de Voz clicable sincronizada.",
+                enc_kicker: "Catálogo Cloud", enc_title: "Enciclopedia de Apps",
+                man_kicker: "Documentación Técnica", man_title: "Manuales y Trucos",
+                shop_kicker: "Servicios y Licenciamiento", shop_title: "Licencias Oficiales",
+                loading_gh: "Cargando base de datos desde GitHub...",
+                sup_kicker: "Open Source Sostenible · Global", sup_title: "Apoya el Desarrollo",
+                sup_desc: "TREMEND Toolkit es gratuito y de código abierto. Si esta suite te ha ahorrado horas de trabajo técnico, puedes apoyarnos gratis con una ⭐ estrella en GitHub o invitando un café desde cualquier país.",
+                sup_gh_p: "Patrocinio directo en GitHub (mensual o único) para respaldar el desarrollo open-source.", sup_gh_b: "Patrocinar en GitHub",
+                sup_kofi_p: "La forma más rápida de invitar un café y apoyar nuevas versiones sin suscripción.", sup_kofi_b: "Apoyar en Ko-fi",
+                sup_pp_p: "Aportes internacionales directos en USD / EUR desde cualquier país del mundo.", sup_pp_b: "Donar vía PayPal",
+                sup_mp_p: "Aportes seguros con tarjeta o saldo regional para toda Latinoamérica.", sup_mp_b: "Aportar con Mercado Pago",
+                sup_breb_p: "Transferencias inmediatas en Colombia sin comisiones usando la llave <span class='font-mono-tech text-sky-300'>@LVP671</span>.", sup_breb_b: "Copiar llave @LVP671",
+                sup_amz_p: "Componentes y equipo de laboratorio para probar diagnósticos sobre hardware real.", sup_amz_b: "Ver Lista de Amazon",
+                cnt_kicker: "Soporte y Feedback Global", cnt_title: "Contacto y Reportes Técnicos",
+                cnt_desc: "Formulario 100 % privado sin base de datos invasiva: valida tu mensaje y lo prepara listo para enviar por correo o copiar.",
+                f_name: "Nombre / Alias *", f_email: "Correo de contacto *", f_topic: "Motivo", f_msg: "Mensaje (mínimo 15 caracteres) *",
+                f_consent: "Entiendo que este mensaje se enviará desde mi propio cliente de correo o portapapeles conforme a la <a href='privacidad.html' class='text-sky-400 hover:underline'>Política de Privacidad Internacional</a>.",
+                f_submit: "Enviar por Correo (tremend67@gmail.com)", f_copy: "Copiar Mensaje",
+                wa_tip: "Soporte por WhatsApp",
+                cookie_text: "Esta web open-source no usa cookies publicitarias ni rastreo invasivo. Solo guardamos tu idioma en el navegador y, si lo permites, analítica agregada sin cookies. Lee nuestra <a href='privacidad.html' class='text-sky-400 hover:underline font-semibold'>Política de Privacidad Internacional</a>.",
+                cookie_ess: "Solo esenciales", cookie_ok: "Aceptar",
+                foot_sub: "Open-Source IT Operations &amp; Diagnostics · Comunidad Internacional (ES / EN)",
+                foot_priv: "Política de Privacidad", foot_terms: "Términos y Condiciones", foot_sec: "Política de Seguridad", foot_contrib: "Contribuir"
+            },
+            en: {
+                skip_link: "Skip to main content",
+                nav_home: "Home", nav_features: "Features", nav_v35: "v3.5 Goal", nav_apps: "Apps", nav_manuals: "Guides", nav_support: "Support", nav_contact: "Contact",
+                hero_pill: "GLOBAL OPEN-SOURCE · WINDOWS · LINUX · MACOS · ANDROID · IOS",
+                hero_h1: "Open-Source <span class='text-sky-400'>IT Support</span> &amp; Native Diagnostics Suite",
+                hero_desc: "Consolidated from 100 scattered scripts into <strong class='text-slate-100'>48 unified super-modules</strong> in one portable interface: network repair, RAMMap-style Kernel RAM engine, persistent startup blocker, Entropy Privacy Shield, and live telemetry.",
+                cta_main: "Download TREMEND v3.4 (Free)",
+                cta_sub: "Browse source code &amp; documentation on GitHub →",
+                v35_badge: "⭐ Community Goal v3.5 · 50 Stars",
+                v35_desc: "The moment the repository hits <strong class='text-slate-100'>50 ⭐ on GitHub</strong>, <strong class='text-sky-300'>v3.5</strong> unlocks: 9-Signal SOC DFIR 03:02 AM + Linux SSH, Anti-Ransomware &amp; VSS Shadow Copies Center, TREMEND Lens (Video/GIF/AI), Cloud-Free Termux IP Cameras, Wake-on-LAN Pro, and John the Ripper Pro.",
+                stat_1: "Windows Super-Modules", stat_3: "RAMMap + Anti-Reboot",
+                feat_kicker: "v3.4 Architecture", feat_title: "What's New in the v3.4 Reboot",
+                f1_t: "Precision Slate &amp; Cobalt UI", f1_p: "Clean engineering dark theme with Segoe UI / Consolas typography, active navigation rail, interactive hover cards, and live modular telemetry HUD.",
+                f2_t: "Stacer Pro + Kernel RAM Engine", f2_p: "True kernel-level RAM purge (Working Sets, Modified, Standby List, System File Cache, page combining) plus persistent anti-reboot service/task neutralization.",
+                f3_t: "Entropy Privacy Shield &amp; Onion Drop", f3_p: "11 DoH DNS profiles, Cloudflare WARP, isolated Tor/I2P, Wi-Fi/VPN Audit (0–100 score + Anti-MITM ARP), local DNS cache viewer, and ephemeral .onion v3 file sharing.",
+                f4_t: "Streamer Mode with Retroactive Blur", f4_p: "Record technical demos while dragging to blur sensitive data (IPs, MACs, keys) using capture-excluded overlays and retroactive MP4 tracking.",
+                f5_t: "Advanced Boot &amp; Safe Rescue Center", f5_p: "Pre-reboot BitLocker verification, loop-free one-time Safe Mode, direct jump to UEFI BIOS, WinRE, and portable .BAT rescue script export.",
+                f6_t: "Cyber Kill Chain, DirBuster &amp; Voice v4.1", f6_p: "Defensive lab with interactive 7-phase Cyber Kill Chain audit, value-based ROI pricing calculator, and synced clickable Voice Guide.",
+                enc_kicker: "Cloud Catalog", enc_title: "Apps Encyclopedia",
+                man_kicker: "Technical Documentation", man_title: "Guides &amp; Playbooks",
+                shop_kicker: "Services &amp; Licensing", shop_title: "Official Licenses",
+                loading_gh: "Loading catalog from GitHub...",
+                sup_kicker: "Sustainable Open Source · Worldwide", sup_title: "Support Development",
+                sup_desc: "TREMEND Toolkit is free and open-source. If it saves you hours of technical work, you can support us for free with a ⭐ GitHub Star or buy us a coffee from anywhere in the world.",
+                sup_gh_p: "Direct monthly or one-time open-source sponsorship inside GitHub.", sup_gh_b: "Sponsor on GitHub",
+                sup_kofi_p: "Fastest way to buy a coffee and fuel upcoming releases without subscriptions.", sup_kofi_b: "Support on Ko-fi",
+                sup_pp_p: "Direct international contributions in USD / EUR from any country.", sup_pp_b: "Donate via PayPal",
+                sup_mp_p: "Secure regional card or balance contributions across Latin America.", sup_mp_b: "Support with Mercado Pago",
+                sup_breb_p: "Instant zero-fee transfers in Colombia using key <span class='font-mono-tech text-sky-300'>@LVP671</span>.", sup_breb_b: "Copy key @LVP671",
+                sup_amz_p: "Lab hardware and components for real-device diagnostics testing.", sup_amz_b: "View Amazon Wishlist",
+                cnt_kicker: "Global Support &amp; Feedback", cnt_title: "Contact &amp; Technical Reports",
+                cnt_desc: "100% privacy-first client-side form: validates your message and opens a formatted email draft or copies it to your clipboard.",
+                f_name: "Name / Handle *", f_email: "Contact Email *", f_topic: "Topic", f_msg: "Message (minimum 15 characters) *",
+                f_consent: "I understand this message is sent via my own email client or clipboard under the <a href='privacidad.html' class='text-sky-400 hover:underline'>International Privacy Policy</a>.",
+                f_submit: "Send via Email (tremend67@gmail.com)", f_copy: "Copy Message",
+                wa_tip: "WhatsApp Support",
+                cookie_text: "This open-source site uses zero ad cookies or invasive tracking. We only store your language choice locally and optional cookie-free aggregate analytics if accepted. Read our <a href='privacidad.html' class='text-sky-400 hover:underline font-semibold'>International Privacy Policy</a>.",
+                cookie_ess: "Essential only", cookie_ok: "Accept",
+                foot_sub: "Open-Source IT Operations &amp; Diagnostics · Global Community (ES / EN)",
+                foot_priv: "Privacy Policy", foot_terms: "Terms &amp; Conditions", foot_sec: "Security Policy", foot_contrib: "Contribute"
+            }
+        };
+
+        let currentLang = localStorage.getItem('tremend_lang') || ((navigator.language || '').toLowerCase().startsWith('en') ? 'en' : 'es');
+        function applyLang(l) {
+            currentLang = l === 'en' ? 'en' : 'es';
+            document.documentElement.lang = currentLang;
+            localStorage.setItem('tremend_lang', currentLang);
+            document.querySelectorAll('[data-i18n]').forEach(el => {
+                const k = el.getAttribute('data-i18n');
+                if (I18N[currentLang][k]) el.innerHTML = I18N[currentLang][k];
+            });
+            document.getElementById('lang-toggle').textContent = currentLang === 'es' ? '🌐 EN' : '🌐 ES';
+        }
+        document.getElementById('lang-toggle').addEventListener('click', () => applyLang(currentLang === 'es' ? 'en' : 'es'));
+        applyLang(currentLang);
+
+        // 6. Menú móvil accesible (auto-cierra al pulsar enlace o Escape)
         const menuBtn = document.getElementById('menu-btn');
         const menuLinks = document.getElementById('menu-links');
-        menuBtn.addEventListener('click', () => menuLinks.classList.toggle('hidden'));
+        function closeMobileMenu() {
+            menuLinks.classList.add('hidden');
+            menuBtn.setAttribute('aria-expanded', 'false');
+        }
+        menuBtn.addEventListener('click', () => {
+            const isHidden = menuLinks.classList.toggle('hidden');
+            menuBtn.setAttribute('aria-expanded', String(!isHidden));
+        });
+        menuLinks.querySelectorAll('a').forEach(a => a.addEventListener('click', closeMobileMenu));
+        document.addEventListener('keydown', e => { if (e.key === 'Escape') closeMobileMenu(); });
 
+        // 7. Copiar llave Bre-B / Nequi
         const btnCopyBreb = document.getElementById('btn-copy-breb');
         if (btnCopyBreb) {
             btnCopyBreb.addEventListener('click', () => {
                 navigator.clipboard?.writeText('@LVP671');
                 const orig = btnCopyBreb.textContent;
-                btnCopyBreb.textContent = 'Llave @LVP671 copiada';
+                btnCopyBreb.textContent = currentLang === 'en' ? 'Copied @LVP671!' : 'Llave @LVP671 copiada';
                 setTimeout(() => { btnCopyBreb.textContent = orig; }, 2200);
             });
         }
 
-        const timestamp = new Date().getTime();
+        // 8. Barra en vivo de Estrellas GitHub hacia Meta 50 (caché 15 min)
+        (function cargarEstrellas() {
+            const lbl = document.getElementById('star-count-label');
+            const bar = document.getElementById('star-progress-bar');
+            const wrap = document.getElementById('star-progress-wrap');
+            const pintar = (stars) => {
+                const n = Math.max(0, Number(stars) || 0);
+                const pct = Math.min(100, Math.round((n / 50) * 100));
+                bar.style.width = pct + '%';
+                wrap.setAttribute('aria-valuenow', String(Math.min(50, n)));
+                lbl.textContent = `${n} / 50 ⭐ (${pct}%)`;
+            };
+            try {
+                const cached = JSON.parse(sessionStorage.getItem('tremend_stars_cache') || 'null');
+                if (cached && (Date.now() - cached.ts) < 900000) {
+                    pintar(cached.stars);
+                    return;
+                }
+            } catch (_) {}
+            fetch('https://api.github.com/repos/LennesVP/TREMEND')
+                .then(r => r.ok ? r.json() : null)
+                .then(d => {
+                    if (d && typeof d.stargazers_count === 'number') {
+                        pintar(d.stargazers_count);
+                        try { sessionStorage.setItem('tremend_stars_cache', JSON.stringify({ stars: d.stargazers_count, ts: Date.now() })); } catch (_) {}
+                    }
+                })
+                .catch(() => {});
+        })();
 
-        fetch(`https://raw.githubusercontent.com/LennesVP/Encyclopedia-of-Tools/main/enciclopedia.json?t=${timestamp}`)
-            .then(res => res.json())
+        // 9. Formulario Validado + Antispam (Honeypot + Temporizador >=3s + Cooldown 30s)
+        const formLoadedAt = Date.now();
+        let lastSubmitAt = 0;
+        const contactForm = document.getElementById('contact-form');
+        const cntFeedback = document.getElementById('cnt-feedback');
+
+        function showFormMsg(ok, msg) {
+            cntFeedback.textContent = msg;
+            cntFeedback.className = ok
+                ? 'text-xs font-semibold p-3 rounded-lg bg-emerald-950/60 border border-emerald-500/40 text-emerald-300'
+                : 'text-xs font-semibold p-3 rounded-lg bg-rose-950/60 border border-rose-500/40 text-rose-300';
+            cntFeedback.classList.remove('hidden');
+        }
+
+        function validarFormulario() {
+            const honeypot = document.getElementById('website').value.trim();
+            if (honeypot !== '') {
+                return { ok: false, err: currentLang === 'en' ? 'Spam filter triggered.' : 'Filtro antispam activado.' };
+            }
+            if ((Date.now() - formLoadedAt) < 3000) {
+                return { ok: false, err: currentLang === 'en' ? 'Please wait a couple seconds before submitting.' : 'Espera un par de segundos antes de enviar.' };
+            }
+            if (lastSubmitAt && (Date.now() - lastSubmitAt) < 30000) {
+                return { ok: false, err: currentLang === 'en' ? 'Please wait 30 seconds before sending another message.' : 'Espera 30 segundos antes de enviar otro mensaje.' };
+            }
+            const name = document.getElementById('cnt-name').value.trim();
+            const email = document.getElementById('cnt-email').value.trim();
+            const topic = document.getElementById('cnt-topic').value.trim();
+            const msg = document.getElementById('cnt-msg').value.trim();
+            const consent = document.getElementById('cnt-consent').checked;
+            const emailRe = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+
+            if (name.length < 2) return { ok: false, err: currentLang === 'en' ? 'Enter a valid name (min 2 characters).' : 'Ingresa un nombre válido (mínimo 2 caracteres).' };
+            if (!emailRe.test(email)) return { ok: false, err: currentLang === 'en' ? 'Enter a valid email address.' : 'Ingresa un correo electrónico válido.' };
+            if (msg.length < 15) return { ok: false, err: currentLang === 'en' ? 'Message must be at least 15 characters.' : 'El mensaje debe tener al menos 15 caracteres.' };
+            if (!consent) return { ok: false, err: currentLang === 'en' ? 'Please accept the privacy notice.' : 'Marca la casilla de conformidad de privacidad.' };
+
+            return { ok: true, data: { name, email, topic, msg } };
+        }
+
+        contactForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const v = validarFormulario();
+            if (!v.ok) { showFormMsg(false, v.err); return; }
+            lastSubmitAt = Date.now();
+            const { name, email, topic, msg } = v.data;
+            const subj = encodeURIComponent(`[TREMEND Web] ${topic} — ${name}`);
+            const body = encodeURIComponent(`Nombre / Name: ${name}\nCorreo / Email: ${email}\nMotivo / Topic: ${topic}\n\nMensaje / Message:\n${msg}`);
+            window.location.href = `mailto:tremend67@gmail.com?subject=${subj}&body=${body}`;
+            showFormMsg(true, currentLang === 'en' ? 'Email draft opened! You can also use "Copy Message".' : '¡Borrador de correo abierto! También puedes usar "Copiar Mensaje".');
+        });
+
+        document.getElementById('btn-copy-msg').addEventListener('click', () => {
+            const v = validarFormulario();
+            if (!v.ok) { showFormMsg(false, v.err); return; }
+            const { name, email, topic, msg } = v.data;
+            const texto = `Para: tremend67@gmail.com\nAsunto: [TREMEND Web] ${topic} — ${name}\nCorreo: ${email}\n\n${msg}`;
+            navigator.clipboard?.writeText(texto);
+            showFormMsg(true, currentLang === 'en' ? 'Formatted message copied to clipboard.' : 'Mensaje formateado copiado al portapapeles.');
+        });
+
+        // 10. Catálogos dinámicos desde GitHub (con caché normal + sanitización XSS escapeHtml)
+        fetch('https://raw.githubusercontent.com/LennesVP/Encyclopedia-of-Tools/main/enciclopedia.json')
+            .then(res => res.ok ? res.json() : Promise.reject())
             .then(data => {
                 document.getElementById('grid-enciclopedia').innerHTML = data.map(item => `
-                    <div class="surface-card p-6 rounded-xl border-t-2 border-t-sky-400 flex flex-col h-full">
-                        <h3 class="text-lg font-bold text-slate-100 mb-1">${item.titulo || 'App'}</h3>
-                        <span class="font-mono-tech text-xs text-sky-400 mb-3">${item.categoria || 'Herramienta'}</span>
-                        <p class="text-sm text-slate-400 flex-grow mb-4">${item.descripcion || ''}</p>
-                        ${item.advertencia ? `<p class="text-xs text-rose-400 font-semibold mb-4 bg-rose-950/30 border border-rose-500/20 p-2 rounded">${item.advertencia}</p>` : ''}
+                    <article class="surface-card p-6 rounded-xl border-t-2 border-t-sky-400 flex flex-col h-full">
+                        <h3 class="text-lg font-bold text-slate-100 mb-1">${escapeHtml(item.titulo || 'App')}</h3>
+                        <span class="font-mono-tech text-xs text-sky-300 mb-3">${escapeHtml(item.categoria || 'Herramienta')}</span>
+                        <p class="text-sm text-slate-300 flex-grow mb-4">${escapeHtml(item.descripcion || '')}</p>
+                        ${item.advertencia ? `<p class="text-xs text-rose-300 font-semibold mb-4 bg-rose-950/40 border border-rose-500/30 p-2 rounded">${escapeHtml(item.advertencia)}</p>` : ''}
                         <div class="mt-auto">
-                            <span class="font-mono-tech text-xs text-slate-400 bg-[#0B111B] border border-[#1E2D42] px-2.5 py-1 rounded">Autor: ${item.autor || 'Desconocido'}</span>
+                            <span class="font-mono-tech text-xs text-slate-300 bg-[#0B111B] border border-[#1E2D42] px-2.5 py-1 rounded">Autor: ${escapeHtml(item.autor || 'Open Source')}</span>
                         </div>
-                    </div>
+                    </article>
                 `).join('');
-            }).catch(() => document.getElementById('grid-enciclopedia').innerHTML = '<p class="text-rose-400">No se pudo cargar la enciclopedia desde GitHub.</p>');
+            }).catch(() => { document.getElementById('grid-enciclopedia').innerHTML = '<p class="text-rose-300">No se pudo cargar la enciclopedia desde GitHub.</p>'; });
 
-        fetch(`https://raw.githubusercontent.com/LennesVP/Encyclopedia-of-Tools/main/manuales.json?t=${timestamp}`)
-            .then(res => res.json())
+        fetch('https://raw.githubusercontent.com/LennesVP/Encyclopedia-of-Tools/main/manuales.json')
+            .then(res => res.ok ? res.json() : Promise.reject())
             .then(data => {
                 document.getElementById('grid-manuales').innerHTML = data.map(item => `
-                    <div class="surface-card p-6 rounded-xl border-t-2 border-t-emerald-400 flex flex-col h-full">
-                        <h3 class="text-lg font-bold text-slate-100 mb-1">${item.titulo}</h3>
-                        <span class="font-mono-tech text-xs text-emerald-400 mb-3">${item.plataforma || 'General'}</span>
-                        <p class="text-sm text-slate-300 whitespace-pre-line mb-4 flex-grow">${item.descripcion}</p>
-                        ${item.advertencia ? `<p class="text-xs text-amber-400 font-semibold mt-4 bg-amber-950/30 border border-amber-500/20 p-2 rounded">${item.advertencia}</p>` : ''}
-                    </div>
+                    <article class="surface-card p-6 rounded-xl border-t-2 border-t-emerald-400 flex flex-col h-full">
+                        <h3 class="text-lg font-bold text-slate-100 mb-1">${escapeHtml(item.titulo)}</h3>
+                        <span class="font-mono-tech text-xs text-emerald-300 mb-3">${escapeHtml(item.plataforma || 'General')}</span>
+                        <p class="text-sm text-slate-300 whitespace-pre-line mb-4 flex-grow">${escapeHtml(item.descripcion)}</p>
+                        ${item.advertencia ? `<p class="text-xs text-amber-300 font-semibold mt-4 bg-amber-950/40 border border-amber-500/30 p-2 rounded">${escapeHtml(item.advertencia)}</p>` : ''}
+                    </article>
                 `).join('');
-            }).catch(() => document.getElementById('grid-manuales').innerHTML = '<p class="text-rose-400">No se pudieron cargar los manuales desde GitHub.</p>');
+            }).catch(() => { document.getElementById('grid-manuales').innerHTML = '<p class="text-rose-300">No se pudo cargar los manuales desde GitHub.</p>'; });
 
-        fetch(`https://raw.githubusercontent.com/LennesVP/Encyclopedia-of-Tools/main/tienda.json?t=${timestamp}`)
-            .then(res => res.json())
+        fetch('https://raw.githubusercontent.com/LennesVP/Encyclopedia-of-Tools/main/tienda.json')
+            .then(res => res.ok ? res.json() : Promise.reject())
             .then(data => {
-                const numeroWA = "573028384292";
+                const numeroWA = '573028384292';
                 document.getElementById('grid-tienda').innerHTML = data.map(item => {
-                    const mensajeWA = encodeURIComponent(`Hola Lennes, me interesa adquirir la licencia de: ${item.producto} que vi en la web de TREMEND.`);
+                    const mensajeWA = encodeURIComponent(`Hola Lennes, me interesa consultar sobre: ${item.producto || ''} (TREMEND Toolkit Web).`);
                     return `
-                    <div class="surface-card p-6 rounded-xl border-t-2 border-t-amber-400 flex flex-col h-full">
-                        <h3 class="text-base font-bold text-slate-100 mb-2">${item.producto}</h3>
+                    <article class="surface-card p-6 rounded-xl border-t-2 border-t-amber-400 flex flex-col h-full">
+                        <h3 class="text-base font-bold text-slate-100 mb-2">${escapeHtml(item.producto)}</h3>
                         <div class="flex items-baseline mb-3">
-                            <span class="font-mono-tech text-2xl font-bold text-emerald-400 mr-3">${item.precio_tremend}</span>
-                            <span class="text-sm text-slate-500 line-through">${item.precio_oficial}</span>
+                            <span class="font-mono-tech text-2xl font-bold text-emerald-400 mr-3">${escapeHtml(item.precio_tremend)}</span>
+                            <span class="text-sm text-slate-400 line-through">${escapeHtml(item.precio_oficial)}</span>
                         </div>
-                        <p class="text-sm text-slate-400 mb-4 flex-grow">${item.descripcion}</p>
-                        <p class="font-mono-tech text-xs text-slate-300 mb-4 bg-[#0B111B] border border-[#1E2D42] p-2.5 rounded">${item.caracteristicas}</p>
-                        <a href="https://wa.me/${numeroWA}?text=${mensajeWA}" target="_blank" class="w-full text-center bg-emerald-600 hover:bg-emerald-500 text-white font-semibold py-2.5 rounded-lg transition">
+                        <p class="text-sm text-slate-300 mb-4 flex-grow">${escapeHtml(item.descripcion)}</p>
+                        <p class="font-mono-tech text-xs text-slate-200 mb-4 bg-[#0B111B] border border-[#1E2D42] p-2.5 rounded">${escapeHtml(item.caracteristicas)}</p>
+                        <a href="https://wa.me/${numeroWA}?text=${mensajeWA}" target="_blank" rel="noopener noreferrer" class="w-full text-center bg-emerald-600 hover:bg-emerald-500 text-white font-semibold py-2.5 rounded-lg transition">
                             Consultar por WhatsApp
                         </a>
-                    </div>
+                    </article>
                     `;
                 }).join('');
-            }).catch(() => document.getElementById('grid-tienda').innerHTML = '<p class="text-rose-400">No se pudo cargar el catálogo de licencias.</p>');
+            }).catch(() => { document.getElementById('grid-tienda').innerHTML = '<p class="text-rose-300">No se pudo cargar el catálogo desde GitHub.</p>'; });
     </script>
 </body>
 </html>

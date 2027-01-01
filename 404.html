@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="Content-Security-Policy" content="upgrade-insecure-requests">
+    <title>404 — Página no encontrada | TREMEND Toolkit</title>
+    <meta name="robots" content="noindex, follow">
+    <meta name="theme-color" content="#0B111B">
+    <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+    <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=JetBrains+Mono:wght@600;700&display=swap">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body { font-family: 'Inter', 'Segoe UI', sans-serif; background-color: #0B111B; color: #F1F5F9; }
+        .font-mono-tech { font-family: 'JetBrains Mono', Consolas, monospace; }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col items-center justify-center px-6 text-center">
+    <div class="max-w-lg w-full bg-[#111A29] border border-[#1E2D42] rounded-2xl p-8 md:p-10 shadow-2xl">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#172554] text-sky-300 font-mono-tech text-xs font-bold border border-blue-500/30 mb-6">
+            ERR_404 · TREMEND TOOLKIT
+        </div>
+        <h1 class="font-mono-tech text-6xl md:text-7xl font-extrabold text-sky-400 mb-3">404</h1>
+        <h2 class="text-xl md:text-2xl font-bold text-slate-100 mb-3" data-i18n="h2">Ruta no encontrada</h2>
+        <p class="text-sm text-slate-300 mb-8 leading-relaxed" data-i18n="desc">
+            El enlace que buscas se movió o no existe. Regresa al inicio de TREMEND Toolkit para descargar la versión más reciente o consultar la documentación.
+        </p>
+        <div class="flex flex-col sm:flex-row gap-3 justify-center">
+            <a href="./" data-i18n="btn_home" class="bg-blue-600 hover:bg-blue-500 text-white font-semibold py-3 px-6 rounded-lg transition text-sm">Volver al inicio</a>
+            <a href="https://github.com/LennesVP/TREMEND" target="_blank" rel="noopener noreferrer" data-i18n="btn_gh" class="bg-[#0F1724] hover:bg-[#141F30] border border-[#2E476B] text-slate-200 font-semibold py-3 px-6 rounded-lg transition text-sm">Ir a GitHub</a>
+        </div>
+    </div>
+    <script>
+        const isEn = (localStorage.getItem('tremend_lang') || (navigator.language || '')).toLowerCase().startsWith('en');
+        if (isEn) {
+            document.documentElement.lang = 'en';
+            document.title = '404 — Page Not Found | TREMEND Toolkit';
+            document.querySelector('[data-i18n="h2"]').textContent = 'Page Not Found';
+            document.querySelector('[data-i18n="desc"]').textContent = 'The route you requested has moved or does not exist. Head back to TREMEND Toolkit home to download the latest release or browse docs.';
+            document.querySelector('[data-i18n="btn_home"]').textContent = 'Back to Home';
+            document.querySelector('[data-i18n="btn_gh"]').textContent = 'Open GitHub';
+        }
+    </script>
+</body>
+</html>
