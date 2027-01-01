@@ -71,6 +71,9 @@
     </script>
 
     <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Cloudflare Web Analytics -->
+    <script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "52be9a907e9b4d7e98b5654cc649d82e"}'></script>
+    <!-- End Cloudflare Web Analytics -->
     <style>
         body { font-family: 'Inter', 'Segoe UI', sans-serif; background-color: #0B111B; color: #F1F5F9; }
         .font-mono-tech { font-family: 'JetBrains Mono', Consolas, monospace; }
@@ -434,27 +437,11 @@
             window.location.replace(window.location.href.replace(/^http:/, 'https:'));
         }
 
-        // 2. Analítica Sin Cookies (Cloudflare Web Analytics)
-        const CF_WEB_ANALYTICS_TOKEN = "52be9a907e9b4d7e98b5654cc649d82e";
-
-        function activarCloudflareAnalytics() {
-            if (!CF_WEB_ANALYTICS_TOKEN || document.getElementById('cf-beacon-script')) return;
-            if (navigator.doNotTrack === '1' || window.doNotTrack === '1') return;
-            const s = document.createElement('script');
-            s.id = 'cf-beacon-script';
-            s.type = 'module';
-            s.src = 'https://static.cloudflareinsights.com/beacon.min.js';
-            s.setAttribute('data-cf-beacon', JSON.stringify({ token: CF_WEB_ANALYTICS_TOKEN }));
-            document.head.appendChild(s);
-        }
-
-        // 3. Banner de Privacidad y Cookies Internacional
+        // 2. Banner de Privacidad y Cookies Internacional (Cloudflare Web Analytics es 100% sin cookies)
         const privacyBanner = document.getElementById('privacy-banner');
         const savedConsent = localStorage.getItem('tremend_privacy_choice');
         if (!savedConsent) {
             privacyBanner.classList.remove('hidden');
-        } else if (savedConsent === 'all') {
-            activarCloudflareAnalytics();
         }
         document.getElementById('cookie-essential').addEventListener('click', () => {
             localStorage.setItem('tremend_privacy_choice', 'essential');
@@ -463,7 +450,6 @@
         document.getElementById('cookie-accept').addEventListener('click', () => {
             localStorage.setItem('tremend_privacy_choice', 'all');
             privacyBanner.classList.add('hidden');
-            activarCloudflareAnalytics();
         });
 
         // 4. Sanitización XSS obligatoria para JSON externos
